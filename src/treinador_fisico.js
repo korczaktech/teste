@@ -45,7 +45,7 @@ export class TreinadorFisico{
  resetEnvironment(env){
   env.fly.rb.setTranslation({x:0,y:1,z:0},true);env.fly.rb.setLinvel({x:0,y:0,z:0},true);env.fly.rb.setAngvel({x:0,y:0,z:0},true);
   env.fly.resetMetabolism();env.fly.lastCollision=0;env.fly.cpgPhase=0;
-  env.step=0;env.trajectoryId=env.index+":"+env.completed;env.episodeReward=0;env.target=this.randomTarget(env);env.previousDistance=this.distance(env);env.teacherDopamine=0;env.currentState=this.sensors(env);
+  env.step=0;env.trajectoryId=env.index+":"+env.completed;env.eventCooldowns=Object.create(null);env.episodeReward=0;env.target=this.randomTarget(env);env.previousDistance=this.distance(env);env.teacherDopamine=0;env.currentState=this.sensors(env);
  }
  concentration(x,z,target){return Math.exp(-Math.hypot(x-target.x,z-target.z)/1.8)}
  sensors(env){
@@ -66,7 +66,7 @@ export class TreinadorFisico{
   const reached=newDistance<.34&&p.y<.48,elapsed=env.step*dt;
   let collisionImpact=0;
   if(fly.boundaryContact>.65&&impactSpeed>1.1&&elapsed-fly.lastCollision>.35){collisionImpact=impactSpeed;fly.lastCollision=elapsed}
-  const wasFatigue=fly.fatigue,events=[];
+  const wasFatigue=fly.fatigue,events=[],emitEvent=(type,outcome,severity,details,cooldown=.8)=>{if(elapsed-(env.eventCooldowns[type]??-Infinity)<cooldown)return;env.eventCooldowns[type]=elapsed;events.push({type,outcome,severity,details})};
   const metabolism=fly.metabolize(dt,{
    grounded:p.y<=.36,
    food:reached&&previousTarget.type==="food",
@@ -74,9 +74,9 @@ export class TreinadorFisico{
    impact:collisionImpact,
    threat:0
   });
-  if(reached)events.push({type:previousTarget.type==="food"?"alimentacao":"hidratacao",outcome:1,severity:1,details:{alvo:previousTarget.type}});
-  if(p.y<=.36&&fly.fatigue<wasFatigue)events.push({type:"descanso",outcome:.35,severity:Math.min(1,wasFatigue-fly.fatigue),details:{fadiga:fly.fatigue}});
-  if(collisionImpact>0){const type=p.y>2.75?"colisao_teto":(Math.abs(p.x)>4.65||Math.abs(p.z)>4.65?"colisao_parede":"colisao_limite");events.push({type,outcome:-1,severity:Math.min(1,collisionImpact/3),details:{impacto:collisionImpact}})}
+  if(reached)emitEvent(previousTarget.type==="food"?"alimentacao":"hidratacao",1,1,{alvo:previousTarget.type},.5);
+  if(p.y<=.36&&fly.fatigue<wasFatigue)emitEvent("descanso",.35,Math.min(1,wasFatigue-fly.fatigue),{fadiga:fly.fatigue},2);
+  if(collisionImpact>0){const type=p.y>2.75?"colisao_teto":(Math.abs(p.x)>4.65||Math.abs(p.z)>4.65?"colisao_parede":"colisao_limite");emitEvent(type,-1,Math.min(1,collisionImpact/3),{impacto:collisionImpact},1.2)}
   let reward=progress*2+.015-Math.abs(p.y-1.15)*.025;
   reward-=Math.abs(v.y)*.0015;reward+=Math.min(.012,Math.hypot(v.x,v.z)*.002);
   reward+=metabolism.reward;reward-=metabolism.energyCost*90+metabolism.waterCost*70;
@@ -85,7 +85,7 @@ export class TreinadorFisico{
   const out=Math.abs(p.x)>4.72||Math.abs(p.z)>4.72||p.y<.12||p.y>2.85;
   if(out)reward-=1.5;
   if(reached)env.target=this.randomTarget(env);
-  if(metabolism.dead||out)events.push({type:"morte",outcome:-1,severity:1,details:{saidaDaArena:out}});
+  if(metabolism.dead||out)emitEvent("morte",-1,1,{saidaDaArena:out},120);
   const nextState=this.sensors(env);
   env.step++;env.episodeReward+=reward;env.previousDistance=this.distance(env);
   const dopamine=Math.max(-1,Math.min(1,metabolism.dopamine+reward*.12-fly.boundaryContact*.2-(out?.25:0)));
