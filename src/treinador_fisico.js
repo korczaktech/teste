@@ -12,7 +12,7 @@ export class TreinadorFisico{
   this.completedEpisodes=0;this.samples=0;this.updates=0;this.rewardTotal=0;
   this.episodeRewards=[];this.done=false;this.merged=false;
   this.envs=Array.from({length:this.parallel},(_,i)=>this.createEnvironment(i));
-  this.teachers=Array.from({length:this.parallel},(_,i)=>new RedeNeuronal({seed:(0xD2050+i*104729)>>>0}));
+  this.teachers=Array.from({length:this.parallel},()=>new RedeNeuronal({seed:0xD2050}));
   this.teacherError=0;this.teacherSamples=0;
  }
  random(env){env.seed=(Math.imul(env.seed,1664525)+1013904223)>>>0;return env.seed/4294967296}
