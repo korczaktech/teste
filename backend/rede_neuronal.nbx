@@ -1,0 +1,8 @@
+importar matematica(limitar);
+publico constante POTENCIAL_REPOUSO:d64= -70.0;
+publico constante LIMIAR_DISPARO:d64= -55.0;
+publico constante POTENCIAL_PICO:d64=30.0;
+publico estrutura NeuronioLIF:{potencial:d64,refratario:d64,trace:d64,disparou:booleano;};
+publico funcao neuronio_novo()->NeuronioLIF:{retornar NeuronioLIF(potencial=POTENCIAL_REPOUSO,refratario=0.0,trace=0.0,disparou=falso);};
+publico funcao passo_neuronio(n:NeuronioLIF,corrente:d64,dt_ms:d64)->NeuronioLIF:{var r:NeuronioLIF=n;r.disparou=falso;r.trace=limitar(n.trace-dt_ms*0.12,0.0,1.0);se (n.refratario>0.0): {r.refratario=limitar(n.refratario-dt_ms,0.0,2.0);r.potencial=POTENCIAL_REPOUSO;retornar r;};r.potencial=n.potencial+(POTENCIAL_REPOUSO-n.potencial)*(dt_ms/20.0)+corrente*dt_ms;if (r.potencial>=LIMIAR_DISPARO): {r.potencial=POTENCIAL_PICO;r.refratario=2.0;r.trace=1.0;r.disparou=verdadeiro;};retornar r;};
+publico funcao atualizar_peso_rstdp(peso:d64,trace_pre:d64,trace_pos:d64,dopamina:d64,taxa:d64)->d64:{var elegibilidade:d64=trace_pre*trace_pos;retornar limitar(peso+taxa*dopamina*elegibilidade,0.0,1.0);};
