@@ -13,13 +13,13 @@ export class MemoriaEventos {
  assignCredit(transitions,event){
   if(!Array.isArray(transitions)||!event||!event.outcome)return 0;
   let updated=0,age=0;
-  for(let i=transitions.length-2;i>=0&&age<this.horizon;i--){
-   const transition=transitions[i];if(!transition||(event.trajectoryId==null?transition.trajectoryId!=null:transition.trajectoryId!==event.trajectoryId))continue;
-   age++;
-   const credit=event.outcome*this.creditScale*Math.pow(this.decay,age-1);
+  for(let i=transitions.length-1;i>=0&&age<this.horizon;i--){
+   const transition=transitions[i];
+   if(!transition||(event.trajectoryId==null?transition.trajectoryId!=null:transition.trajectoryId!==event.trajectoryId))continue;
+   const credit=event.outcome*this.creditScale*Math.pow(this.decay,age);
    transition.reward=Math.max(-3,Math.min(3,transition.reward+credit));
    transition.events??=[];transition.events.push({type:event.type,age,outcome:event.outcome});
-   updated++;
+   updated++;age++;
   }
   return updated;
  }
