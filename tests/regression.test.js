@@ -469,4 +469,6 @@ test("velocidade 3D permanece em 1x ao concluir heurística e reiniciar após mo
  assert.doesNotMatch(main,/speed=20|value="20"/);
  assert.match(main,/function startNextGeneration\(\)\{speed=1;\$\("speed"\)\.value="1"/);
  assert.match(main,/function applyAndTestEvolution\(\)[\s\S]*?speed=1/);
+ assert.match(main,/speed=1,aiConnected=false/);
+ assert.match(main,/fly\.setMotorConnection\(aiConnected\)/);
 });
