@@ -1,0 +1,3 @@
+importar matematica(limitar);
+publico funcao mutar_gene(valor:d64,delta:d64)->d64:{retornar limitar(valor+delta,0.0,1.0);};
+publico funcao fitness(sobrevivencia:d64,comida:d64,agua:d64,descanso:d64,colisoes:d64)->d64:{retornar sobrevivencia*0.4+comida*0.18+agua*0.16+descanso*0.12-colisoes*0.14;};
