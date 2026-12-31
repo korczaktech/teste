@@ -8,8 +8,9 @@ export class CerebroIA{
  normalize(s){return s.map((v,i)=>(i>=11&&i<=13)||(i>=18&&i<=20)?Math.max(-1,Math.min(1,v)):Math.max(0,Math.min(1,v)))}
  sampleAction(mu,state){
   const sigma=this.sigma;
-  const action=mu.map(v=>{const u=Math.max(1e-8,Math.random()),z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());return Math.max(-1,Math.min(1,v+z*sigma))});
-  const logp=action.reduce((a,v,i)=>a-.5*Math.pow((v-mu[i])/sigma,2)-Math.log(sigma)-.91894,0);
+  const latent=mu.map(v=>{const u=Math.max(1e-8,Math.random()),z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());return v+z*sigma});
+  const action=latent.map(z=>Math.max(-.999999,Math.min(.999999,Math.tanh(z))));
+  const logp=latent.reduce((sum,z,i)=>sum-.5*Math.pow((z-mu[i])/sigma,2)-Math.log(sigma)-.91894-Math.log(1-action[i]*action[i]+1e-6),0);
   return {state,action,oldLogp:logp};
  }
  act(s){const state=this.normalize(s);const st=tf.tensor2d([state]);const mean=this.actor.predict(st);const mu=Array.from(mean.dataSync());st.dispose();mean.dispose();const sample=this.sampleAction(mu,state);this.lastMean=mu;this.last={state:sample.state,action:sample.action,oldLogp:sample.oldLogp};return sample.action}
@@ -37,7 +38,7 @@ export class CerebroIA{
  }
  train(){if(!this.ready||this.buffer.length<16)return false;const batch=this.buffer.splice(0,Math.min(64,this.buffer.length));const states=tf.tensor2d(batch.map(x=>x.state)),actions=tf.tensor2d(batch.map(x=>x.action)),old=tf.tensor1d(batch.map(x=>x.oldLogp));const rewards=batch.map(x=>x.reward);const next=tf.tensor2d(batch.map(x=>x.next));const values=this.critic.predict(states).reshape([-1]);const nextValues=this.critic.predict(next).reshape([-1]);const v=Array.from(values.dataSync()),nv=Array.from(nextValues.dataSync());const returns=rewards.map((reward,i)=>reward+(batch[i].terminal?0:.97*nv[i]));const adv=returns.map((r,i)=>r-v[i]);const mean=adv.reduce((a,b)=>a+b,0)/adv.length;const variance=adv.reduce((a,b)=>a+(b-mean)**2,0)/adv.length;const advantages=tf.tensor1d(adv.map(x=>(x-mean)/(Math.sqrt(variance)+1e-6)));const target=tf.tensor2d(returns,[returns.length,1]);const sigma=this.sigma,clip=.2;
  const vars=[...this.actor.trainableWeights.map(w=>w.val),...this.critic.trainableWeights.map(w=>w.val)];
- this.optimizer.minimize(()=>tf.tidy(()=>{const mu=this.actor.apply(states);const diff=actions.sub(mu);const logp=diff.square().sum(1).mul(-.5/(sigma*sigma)).sub(MOTOR_COUNT*(Math.log(sigma)+.91894));const ratio=logp.sub(old).exp();const clipped=ratio.clipByValue(1-clip,1+clip);const policy=tf.minimum(ratio.mul(advantages),clipped.mul(advantages)).mean().neg();const valueLoss=this.critic.apply(states).sub(target).square().mean().mul(.5);return policy.add(valueLoss)}),false,vars);
+ this.optimizer.minimize(()=>tf.tidy(()=>{const mu=this.actor.apply(states),bounded=actions.clipByValue(-.999999,.999999),latent=bounded.add(1).log().sub(tf.scalar(1).sub(bounded).log()).mul(.5),logJacobian=tf.scalar(1).sub(bounded.square()).add(1e-6).log().sum(1),diff=latent.sub(mu);const logp=diff.square().sum(1).mul(-.5/(sigma*sigma)).sub(MOTOR_COUNT*(Math.log(sigma)+.91894)).sub(logJacobian);const ratio=logp.sub(old).exp();const clipped=ratio.clipByValue(1-clip,1+clip);const policy=tf.minimum(ratio.mul(advantages),clipped.mul(advantages)).mean().neg();const valueLoss=this.critic.apply(states).sub(target).square().mean().mul(.5);return policy.add(valueLoss)}),false,vars);
  this.steps++;this.rewardHistory.push(rewards.reduce((a,b)=>a+b,0)/rewards.length);if(this.rewardHistory.length>120)this.rewardHistory.shift();this.sigma=Math.max(.12,this.sigma*.999);tf.dispose([states,actions,old,next,values,nextValues,advantages,target]);return true}
 
  getEventStats(){return this.eventMemory.getStats()}
