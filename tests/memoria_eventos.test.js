@@ -55,3 +55,19 @@ test("rejeita eventos sem identificação",()=>{
  const memory=new MemoriaEventos();
  assert.throws(()=>memory.record("",{}),/tipo identificado/);
 });
+
+test("crédito de evento não atravessa trajetórias paralelas",()=>{
+ const memory=new MemoriaEventos({horizon:4,creditScale:.5});
+ const transitions=[
+  {reward:0,events:[],trajectoryId:"arena-1"},
+  {reward:0,events:[],trajectoryId:"arena-2"},
+  {reward:0,events:[],trajectoryId:"arena-1"},
+  {reward:0,events:[],trajectoryId:"arena-2"}
+ ];
+ const event=memory.record("colisao_parede",{state:[1],action:[1],outcome:-1,trajectoryId:"arena-1"});
+ assert.equal(memory.assignCredit(transitions,event),1);
+ assert.ok(transitions[0].reward<0);
+ assert.equal(transitions[1].reward,0);
+ assert.equal(transitions[2].reward,0);
+ assert.equal(transitions[3].reward,0);
+});
