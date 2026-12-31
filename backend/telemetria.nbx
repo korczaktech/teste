@@ -1,3 +1,3 @@
 importar tipos(Organismo);
 publico estrutura Resumo:{passos:u64,idade:d64,energia:d64,agua:d64,fadiga:d64,recompensa:d64,vivo:booleano;};
-publico funcao resumir(e:Organismo)->Resumo:{retornar Resumo(passos=e.passos,idade=e.fisiologia.idade,energia=e.fisiologia.energia,agua=e.fisiologia.agua,fadiga=e.fisiologia.fadiga,recompensa=e.recompensa,vivo=e.fisiologia.vivo);};
+publico funcao resumir(organismo:Organismo)->Resumo:{retornar Resumo(passos=organismo.passos,idade=organismo.fisiologia.idade,energia=organismo.fisiologia.energia,agua=organismo.fisiologia.agua,fadiga=organismo.fisiologia.fadiga,recompensa=organismo.recompensa,vivo=organismo.fisiologia.vivo);};
