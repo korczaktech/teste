@@ -52,3 +52,26 @@ test("validação de sobrevivência mede ciclo completo de 120 segundos",()=>{
  assert.match(mainSource,/speed=20/);assert.match(mainSource,/fly\.apply\(actions,dt,wind,lastSensors\)/);
  for(const id of ["evolution-test-food","evolution-test-water","evolution-test-rest","evolution-survival","evolution-food-estimate","evolution-water-estimate"])assert.ok(html.includes('id="'+id+'"'));
 });
+
+test("reflexos genéticos procuram comida e água e acionam ingestão no solo",()=>{
+ const Corpo3D=loadBody(),fly=Object.create(Corpo3D.prototype);let impulses=[];
+ class Quaternion{constructor(x,y,z,w){Object.assign(this,{x,y,z,w})}}
+ class Euler{setFromQuaternion(){this.x=0;this.y=0;this.z=0;return this}}
+ const rb={translation:()=>({x:0,y:.2,z:0}),linvel:()=>({x:0,y:0,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),mass:()=>.03,angvel:()=>({x:0,y:0,z:0}),applyImpulse:v=>impulses.push(v),applyTorqueImpulse:()=>{},setAngvel:()=>{}};
+ Object.assign(fly,{T:{Quaternion,Euler},motor:new Float32Array(10),fatigue:0,cpgPhase:0,cpgFrequency:24,rb});
+ const genes={wingPower:.8,wingBalance:.5,wingFrequency:.5,pitchStability:.5,rollStability:.5,yawControl:.5,forwardThrust:.5,fatigueResistance:.5,energyEfficiency:.5,landingControl:.5,foodSensitivity:1,waterSensitivity:1,feedingDrive:.9,drinkingDrive:.8,restThreshold:.6,exploration:1,obstacleAvoidance:.5,navigation:1};
+ fly.applyEvolutionGenome({format:"drosophila-survival-genome-v2",genes});
+ const sensors=new Array(21).fill(0);sensors[0]=.8;sensors[1]=.2;sensors[15]=.5;sensors[16]=1;sensors[17]=0;
+ fly.apply(new Array(10).fill(0),1/60,{x:0,z:0},sensors);
+ assert.ok(fly.motor[8]>.8);assert.ok(impulses.some(v=>Math.hypot(v.x,v.z)>0));
+});
+test("reflex de descanso reduz a atividade das asas quando fatigada no solo",()=>{
+ const Corpo3D=loadBody(),fly=Object.create(Corpo3D.prototype);
+ class Quaternion{constructor(x,y,z,w){Object.assign(this,{x,y,z,w})}}
+ class Euler{setFromQuaternion(){this.x=0;this.y=0;this.z=0;return this}}
+ Object.assign(fly,{T:{Quaternion,Euler},motor:new Float32Array(10),fatigue:0,cpgPhase:0,cpgFrequency:24,rb:{translation:()=>({x:0,y:.2,z:0}),linvel:()=>({x:0,y:0,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),mass:()=>.03,angvel:()=>({x:0,y:0,z:0}),applyImpulse:()=>{},applyTorqueImpulse:()=>{},setAngvel:()=>{}}});
+ const genes={wingPower:.9,wingBalance:.5,wingFrequency:.5,pitchStability:.5,rollStability:.5,yawControl:.5,forwardThrust:.5,fatigueResistance:.5,energyEfficiency:.5,landingControl:.5,foodSensitivity:.5,waterSensitivity:.5,feedingDrive:.5,drinkingDrive:.5,restThreshold:.3,exploration:.5,obstacleAvoidance:.5,navigation:.5};
+ fly.applyEvolutionGenome({format:"drosophila-survival-genome-v2",genes});const sensors=new Array(21).fill(0);sensors[17]=.9;sensors[15]=1;sensors[16]=1;
+ fly.apply(new Array(10).fill(0),1/60,{x:0,z:0},sensors);
+ assert.ok(fly.motor[0]<=.12&&fly.motor[1]<=.12);
+});
