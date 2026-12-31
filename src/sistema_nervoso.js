@@ -1,0 +1,8 @@
+const names=["Asa esquerda · frequência","Asa direita · frequência","Asa esquerda · ângulo","Asa direita · ângulo","Abdômen · leme","Pernas dianteiras","Pernas médias","Pernas traseiras","Probóscide","Cabeça · pescoço"];
+export class SistemaNervoso{
+ constructor(onChange){this.channels=names.map((name,i)=>({id:i,name,delay:[.035,.035,.025,.025,.04,.055,.06,.07,.08,.025][i],fatigue:0,blocked:false,queue:[]}));this.onChange=onChange}
+ send(commands,dt){const output=new Float32Array(10);for(let i=0;i<10;i++){const n=this.channels[i];n.fatigue=Math.max(0,n.fatigue-dt*(n.fatigue>.8?.025:.012));if(!n.blocked){n.queue.push({t:n.delay,v:commands[i]*(1-n.fatigue)});for(const q of n.queue)q.t-=dt;while(n.queue.length&&n.queue[0].t<=0){output[i]=n.queue.shift().v;n.fatigue=Math.min(.96,n.fatigue+Math.abs(output[i])*dt*.055)}}else n.queue.length=0}return output}
+ setBlocked(id,value){this.channels[id].blocked=value;this.channels[id].queue=[];this.onChange?.()}
+ reset(){for(const n of this.channels){n.fatigue=0;n.queue=[]}}
+ render(el){el.innerHTML="";this.channels.forEach(n=>{const row=document.createElement("div");row.className="nerve";const label=document.createElement("label");const input=document.createElement("input");input.type="checkbox";input.checked=!n.blocked;input.addEventListener("change",()=>this.setBlocked(n.id,!input.checked));const span=document.createElement("span");span.textContent=n.name;label.append(input,span);const out=document.createElement("output");out.id="nerve-"+n.id;out.textContent="0%";row.append(label,out);el.append(row)})}
+}
