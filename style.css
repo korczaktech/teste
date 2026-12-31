@@ -4,3 +4,5 @@
 @media(max-width:650px){.camera-help{line-height:1.5}.training-config{grid-template-columns:1fr 1fr}}
 
 .turbo-count{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:10px}.turbo-count input{width:100%;background:#0c151e;border:1px solid #34495a;border-radius:5px;color:var(--text);padding:8px;font:inherit;font-size:12px}.turbo-panel .live{color:var(--green)}
+
+#life-bar{background:var(--red)}
