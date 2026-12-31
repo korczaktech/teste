@@ -92,7 +92,7 @@ test("herança combina pesos das arenas sem substituir o buffer sináptico",()=>
 test("punição de morte enfraquece elegibilidades recentes e mutação preserva herança",()=>{
  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=neutralSensors(),target=new Array(10).fill(0);
  sensors[1]=1;target[0]=1;for(let i=0;i<20;i++)network.step(sensors,1/60,1,target);
- const before=network.synapsesModified;network.punishRecentEligibility(-1);assert.ok(network.synapsesModified>=before);
+ const before=network.synapsesModified;network.punishRecentEligibility(-1);assert.ok(network.synapsesModified>before,"dopamina negativa deve deprimir traços recentes");
  const buffer=network.synapseWeight;network.mutateSynapses(.015);assert.equal(network.synapseWeight,buffer);
 });
 
