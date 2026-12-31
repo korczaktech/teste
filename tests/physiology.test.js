@@ -99,7 +99,7 @@ test("punição de morte enfraquece elegibilidades recentes e mutação preserva
 test("treinamento físico usa dopamina por recompensa e transfere pesos para a rede ativa",()=>{
  const trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8"),main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
  assert.match(trainer,/teacher\.step\(states\[i\],1\/60,result\.dopamine,batch\.teacherActions\[i\]\)/);
- assert.match(trainer,/mergeTeachersInto\(network\)/);assert.match(trainer,/network\.mergeSynapses\(this\.teachers\)/);
+ assert.match(trainer,/mergeTeachersInto\(network\)/);assert.match(trainer,/network\.mergeSynapses\(this\.teachers\)/);assert.match(trainer,/teacher\.synapseWeight\.set\(lifNetwork\.synapseWeight\)/);assert.match(main,/lifNetwork:neuralNetwork/);
  assert.match(main,/physicsTrainer\.mergeTeachersInto\(neuralNetwork\)/);
  assert.match(main,/neuralNetwork\.punishRecentEligibility\(-1\)/);
 });
