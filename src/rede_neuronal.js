@@ -28,6 +28,7 @@ export class RedeNeuronal {
     this.spiked=new Uint8Array(NEURON_COUNT);
     this.inputCurrent=new Float32Array(NEURON_COUNT);
     this.spikeCounts=new Uint32Array(CHANNELS*LANES);
+    this.motorTrace=new Float32Array(CHANNELS*LANES);
     this.output=new Float32Array(MOTOR_COUNT);
     this.totalSpikes=0;
     this.lastSpikes=0;
@@ -131,9 +132,11 @@ export class RedeNeuronal {
       }else this.membrane[i]=Math.max(-100,Math.min(20,voltage));
     }
     const previous=this.synapticInput;this.synapticInput=this.nextSynapticInput;this.nextSynapticInput=previous;this.nextSynapticInput.fill(0);
+    const traceDecay=Math.exp(-dt/.12);
+    for(let i=0;i<this.motorTrace.length;i++)this.motorTrace[i]=this.motorTrace[i]*traceDecay+this.spikeCounts[i];
     for(let channel=0;channel<MOTOR_COUNT;channel++){
-      const positive=this.spikeCounts[channel*LANES];
-      const negative=this.spikeCounts[channel*LANES+1];
+      const positive=this.motorTrace[channel*LANES];
+      const negative=this.motorTrace[channel*LANES+1];
       this.output[channel]=Math.max(-1,Math.min(1,(positive-negative)/OUTPUT_PER_LANE));
     }
     this.lastSpikes=fired;
@@ -152,7 +155,7 @@ export class RedeNeuronal {
   }
 
   reset(){
-    this.membrane.fill(RESTING_MV);this.refractory.fill(0);this.synapticInput.fill(0);this.nextSynapticInput.fill(0);this.inputCurrent.fill(0);this.spiked.fill(0);this.output.fill(0);this.spikeCounts.fill(0);
+    this.membrane.fill(RESTING_MV);this.refractory.fill(0);this.synapticInput.fill(0);this.nextSynapticInput.fill(0);this.inputCurrent.fill(0);this.spiked.fill(0);this.output.fill(0);this.spikeCounts.fill(0);this.motorTrace.fill(0);
     this.totalSpikes=0;this.lastSpikes=0;this.elapsed=0;this.simulatedMs=0;this.steps=0;this.maxFiringRateHz=0;
   }
 }
