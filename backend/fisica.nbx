@@ -13,4 +13,4 @@ publico funcao integrar(estado: Fisica, aceleracao: Vetor3, dt: d64) -> Fisica: 
  se (r.pos.y<0.19): {r.pos.y=0.19;se (r.vel.y<0.0): {r.vel.y=0.0;};r.contato=verdadeiro;}; senao: {r.contato=falso;};
  retornar r;
 };
-publico funcao aderencia_passiva(e: Fisica, asa: d64)->Fisica: {var r:Fisica=e;se (e.contato e asa<0.05): {r.vel.x=limitar(e.vel.x,-0.03,0.03);r.vel.z=limitar(e.vel.z,-0.03,0.03);};retornar r;};
+publico funcao aderencia_passiva(estado: Fisica, asa: d64)->Fisica: {var r:Fisica=estado;se (estado.contato e asa<0.05): {r.vel.x=limitar(estado.vel.x,-0.03,0.03);r.vel.z=limitar(estado.vel.z,-0.03,0.03);};retornar r;};
