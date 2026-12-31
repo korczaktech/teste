@@ -33,6 +33,9 @@ let incomingEdges;
 let dopamine = 0;
 let simTime = 0;
 let spikeCount = 0;
+let spikesInWindow = 0;
+let rateWindowStart = 0;
+let spikeRate = 0;
 let recentSpikes = [];
 let eegHistory = new Array(300).fill(0);
 let motorLeft = 0;
@@ -100,6 +103,9 @@ function buildBrain() {
   dopamine = 0;
   simTime = 0;
   spikeCount = 0;
+  spikesInWindow = 0;
+  rateWindowStart = 0;
+  spikeRate = 0;
   recentSpikes = [];
   eegHistory.fill(0);
   motorLeft = 0;
@@ -192,6 +198,7 @@ function biologicalStep() {
       postTrace[n] += 1;
       lastSpike[n] = simTime;
       spikeCount++;
+      spikesInWindow++;
       frameSpikeCount++;
       recentSpikes.push([simTime, n]);
       propagate(n);
@@ -309,10 +316,15 @@ function drawEEG() {
 }
 
 function updateHud(cpuMs) {
+  if (simTime - rateWindowStart >= 1000) {
+    spikeRate = spikesInWindow;
+    spikesInWindow = 0;
+    rateWindowStart = simTime;
+  }
   let sum = 0;
   for (let n = 0; n < NEURONS; n++) sum += voltage[n];
   meanVoltage = sum / NEURONS;
-  document.getElementById("spikes-sec").textContent = Math.round(spikeCount) + " Hz";
+  document.getElementById("spikes-sec").textContent = Math.round(spikeRate) + " Hz";
   document.getElementById("sim-time").textContent = Math.round(simTime) + " ms";
   document.getElementById("cpu-ms").textContent = cpuMs.toFixed(2) + " ms";
   document.getElementById("mean-v").textContent = meanVoltage.toFixed(1) + " mV";
