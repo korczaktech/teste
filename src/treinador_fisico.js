@@ -88,7 +88,7 @@ export class TreinadorFisico{
   if(metabolism.dead||out)emitEvent("morte",-1,1,{saidaDaArena:out},120);
   const nextState=this.sensors(env);
   env.step++;env.episodeReward+=reward;env.previousDistance=this.distance(env);
-  const dopamine=Math.max(-1,Math.min(1,metabolism.dopamine+reward*.12-fly.boundaryContact*.2-(out?.25:0)));
+  const eventSignal=events.reduce((sum,event)=>sum+event.outcome*event.severity*.08,0),dopamine=Math.max(-1,Math.min(1,metabolism.dopamine+reward*.12-fly.boundaryContact*.2-(out?.25:0)+eventSignal));
   return {reward,dopamine,terminal:out||metabolism.dead||env.step>=this.episodeSteps,nextState,events};
  }
  stepChunk(maxTicks=4){
