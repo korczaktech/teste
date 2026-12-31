@@ -29,7 +29,7 @@ function startTraining(){trainingEpochs=Math.max(1,Math.min(1000,Number($("epoch
 async function reset(){physicsTraining=false;physicsTrainer?.dispose();physicsTrainer=null;$("physics-train").textContent="Iniciar treinamento físico";$("pause").disabled=false;$("train").disabled=false;trainingActive=false;trainingEpoch=0;$("train").textContent="Iniciar treinamento";brain.dispose();brain=new CerebroIA();await brain.init();fly.rb.setTranslation({x:0,y:1,z:0},true);fly.rb.setLinvel({x:0,y:0,z:0},true);fly.rb.setAngvel({x:0,y:0,z:0},true);fly.resetMetabolism();nerves.reset();neuralNetwork.reset();generation=1;aliveTime=0;bestAliveTime=0;lastDopamine=brain.dopamine;simTime=0;collisions=0;telemetry.reward=0;telemetry.samples=[];telemetry.last=0;rewardWindow=0;lastRewardAt=0;acc=0;fly.sync()}
 function startPhysicalTraining(){
  const episodes=Math.max(1,Math.min(500,Number($("physics-episodes").value)||12));
- physicsTrainer?.dispose();trainingActive=false;$("train").textContent="Iniciar treinamento";$("train").disabled=true;brain.buffer.length=0;brain.last=null;physicsTrainer=new TreinadorFisico({RAPIER:window.RAPIER,THREE,brain,parallel:4,episodeSteps:240,episodes});
+ physicsTrainer?.dispose();trainingActive=false;$("train").textContent="Iniciar treinamento";$("train").disabled=true;brain.buffer.length=0;brain.last=null;physicsTrainer=new TreinadorFisico({RAPIER:window.RAPIER,THREE,brain,lifNetwork:neuralNetwork,parallel:4,episodeSteps:240,episodes});
  physicsUpdates=0;physicsWasRunning=running;brain.sigma=.6;running=false;physicsTraining=true;
  $("pause").disabled=true;$("pause").textContent="Treinando…";$("physics-train").textContent="Pausar treinamento físico";
  $("status").textContent="Treinamento físico PPO iniciado · 4 arenas Rapier";
