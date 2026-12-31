@@ -1,0 +1,8 @@
+importar sistema(exibir_linha);
+importar sistema(texto_de_u64);
+importar runtime_texto(texto_de_d64);
+importar simulacao(novo_organismo);
+importar simulacao(passo);
+importar telemetria(Resumo);
+importar telemetria(resumir);
+publico funcao principal()->i32:{var e=novo_organismo();var i:u64=0;enquanto (i<1200 e e.fisiologia.vivo): {e=passo(e,0.0166666667,0.0,0.0);i=i+1;};var t:Resumo=resumir(e);exibir_linha("NEBULA_CORE_OK");exibir_linha("steps="+texto_de_u64(t.passos));exibir_linha("age="+texto_de_d64(t.idade));retornar 0;};
