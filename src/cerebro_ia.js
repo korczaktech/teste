@@ -25,9 +25,9 @@ export class CerebroIA{
  rememberTransition(sample,reward,nextState,terminal=false,events=[],trajectoryId=null){
   if(!sample)return;
   const transition={state:sample.state,action:sample.action,oldLogp:sample.oldLogp,reward:Math.max(-3,Math.min(3,reward)),next:this.normalize(nextState),terminal,events:[],trajectoryId};this.buffer.push(transition);
-  for(const item of events){if(!item?.type)continue;const event=this.eventMemory.record(item.type,{state:sample.state,action:sample.action,outcome:item.outcome,severity:item.severity,step:this.steps,details:item.details,trajectoryId});this.dopamine=Math.max(0,Math.min(1,this.dopamine+event.outcome*.04));this.eventMemory.assignCredit(this.buffer,event)}
+  for(const item of events){if(!item?.type)continue;const event=this.eventMemory.record(item.type,{state:sample.state,action:sample.action,outcome:item.outcome,severity:item.severity,step:this.steps,details:item.details,trajectoryId});this.dopamine=Math.max(-1,Math.min(1,this.dopamine+event.outcome*.08));this.eventMemory.assignCredit(this.buffer,event)}
   this.totalReward+=reward;
-  this.dopamine=Math.max(0,Math.min(1,this.dopamine+Math.max(-.08,reward*.025)-.002));
+  this.dopamine=Math.max(-1,Math.min(1,this.dopamine+Math.max(-.08,Math.min(.08,reward*.025))-.001));
  }
  remember(reward,nextState,terminal=false,events=[],trajectoryId=null){
   if(!this.last)return;
