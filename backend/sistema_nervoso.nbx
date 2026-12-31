@@ -1,0 +1,3 @@
+importar matematica(limitar);
+publico estrutura Canal:{comando:d64,saida:d64,fadiga:d64,bloqueado:booleano;};
+publico funcao transmitir(c:Canal,dt:d64)->Canal:{var r:Canal=c;r.fadiga=limitar(c.fadiga-dt*0.012,0.0,0.96);se (c.bloqueado): {r.saida=0.0;};senao: {r.saida=limitar(c.comando,-1.0,1.0)*(1.0-r.fadiga);r.fadiga=limitar(r.fadiga+r.saida*r.saida*dt*0.055,0.0,0.96);};retornar r;};
