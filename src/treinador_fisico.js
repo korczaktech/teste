@@ -41,7 +41,7 @@ export class TreinadorFisico{
   fly.apply(action,dt,{x:0,z:0});env.world.step();
   const p=fly.rb.translation(),v=fly.rb.linvel();fly.contact=p.y<=.25?1:0;
   const newDistance=this.distance(env),progress=Math.max(-.2,Math.min(.2,oldDistance-newDistance));
-  let reward=progress*.65+.045-Math.abs(p.y-1.15)*.045;
+  let reward=progress*2+.015-Math.abs(p.y-1.15)*.025;
   reward-=Math.abs(v.y)*.0015;reward+=Math.min(.012,Math.hypot(v.x,v.z)*.002);
   const cost=(Math.abs(action[0])+Math.abs(action[1]))*.0008;fly.energy=Math.max(0,fly.energy-cost);fly.hydration=Math.max(0,fly.hydration-.0001);reward-=cost*2;
   if(newDistance<.34&&p.y<.48){reward+=3;fly.energy=Math.min(1,fly.energy+.35);fly.hydration=Math.min(1,fly.hydration+.25);env.target=this.randomTarget(env)}
