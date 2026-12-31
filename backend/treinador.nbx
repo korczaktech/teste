@@ -1,0 +1,5 @@
+importar cerebro(PoliticaLinear);
+importar cerebro(inferir);
+importar cerebro(atualizar_recompensa);
+publico estrutura ResultadoTreino:{politica:PoliticaLinear,acao:lista_d64,recompensa:d64,passos:u64;};
+publico funcao treinar_transicao(p:PoliticaLinear,estado:lista_d64,recompensa:d64)->ResultadoTreino:{var acao:lista_d64=inferir(p,estado);var atualizada:PoliticaLinear=atualizar_recompensa(p,estado,acao,recompensa);retornar ResultadoTreino(politica=atualizada,acao=acao,recompensa=recompensa,passos=atualizada.passos);};
