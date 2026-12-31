@@ -18,7 +18,7 @@ export class Corpo3D{
   const stroke=.5+.5*Math.sin(this.cpgPhase);
   const fatigueLimit=Math.max(0,1-this.fatigue*(g?1-.85*g.fatigueResistance:1)),cpgEnvelope=.92+.08*stroke;
   const wingPower=g?.wingPower??1,wingBalance=g?.wingBalance??.5;
-  const left=Math.max(0,c[0])*cpgEnvelope*fatigueLimit*(.65+.7*wingPower)*(1+(wingBalance-.5)*.1);
+  const left=Math.max(0,c[0])*cpgEnvelope*fatigueLimit*(.7+.3*wingPower)*(1+(wingBalance-.5)*.1);
   const right=Math.max(0,c[1])*cpgEnvelope*fatigueLimit*(.65+.7*wingPower)*(1-(wingBalance-.5)*.1);
   const lift=(left+right)*.5;
   this.appliedLift=lift;
