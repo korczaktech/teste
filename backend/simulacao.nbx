@@ -1,0 +1,13 @@
+importar tipos(Vetor3);
+importar tipos(Fisica);
+importar tipos(Fisiologia);
+importar tipos(Organismo);
+importar fisica(integrar);
+importar fisica(aderencia_passiva);
+importar fisiologia(passo_fisiologico);
+importar ambiente(Ambiente);
+importar ambiente(ambiente_padrao);
+importar ambiente(conter);
+importar ambiente(atracao_recurso);
+publico funcao novo_organismo()->Organismo:{retornar Organismo(fisica=Fisica(pos=Vetor3(x=0.0,y=1.0,z=0.0),vel=Vetor3(x=0.0,y=0.0,z=0.0),contato=falso),fisiologia=Fisiologia(idade=0.0,energia=1.0,agua=1.0,fadiga=0.0,saude=1.0,descansando=falso,vivo=verdadeiro),passos=0,recompensa=0.0,colisoes=0);};
+publico funcao passo(e:Organismo,dt:d64,asa:d64,pernas:d64)->Organismo:{var r:Organismo=e;se (nao e.fisiologia.vivo): {retornar e;};var a:Ambiente=ambiente_padrao();var atividade:d64=asa*asa+pernas*pernas;r.fisica=integrar(e.fisica,Vetor3(x=pernas*0.8,y=asa*12.0,z=0.0),dt);r.fisica.pos=conter(r.fisica.pos,a);r.fisica=aderencia_passiva(r.fisica,asa);r.fisiologia=passo_fisiologico(e.fisiologia,dt,atividade,falso,falso);r.recompensa=e.recompensa+(atracao_recurso(r.fisica.pos,a.comida)+atracao_recurso(r.fisica.pos,a.agua))*dt*0.001;r.passos=e.passos+1;retornar r;};
