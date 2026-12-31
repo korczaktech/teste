@@ -14,8 +14,8 @@ function loadBody(){
 }
 test("genoma é validado e convertido em parâmetros físicos reais",()=>{
  const Corpo3D=loadBody(),fly=Object.create(Corpo3D.prototype);
- fly.cpgFrequency=24;const genes={wingPower:.9,wingBalance:.6,wingFrequency:.8,pitchStability:.7,rollStability:.8,yawControl:.5,forwardThrust:.7,fatigueResistance:.9,energyEfficiency:.8,landingControl:.6};
- const applied=fly.applyEvolutionGenome({format:"drosophila-evolved-genome-v1",genes});
+ fly.cpgFrequency=24;const genes={wingPower:.9,wingBalance:.6,wingFrequency:.8,pitchStability:.7,rollStability:.8,yawControl:.5,forwardThrust:.7,fatigueResistance:.9,energyEfficiency:.8,landingControl:.6,foodSensitivity:.7,waterSensitivity:.7,feedingDrive:.72,drinkingDrive:.72,restThreshold:.62,exploration:.55,obstacleAvoidance:.7,navigation:.65};
+ const applied=fly.applyEvolutionGenome({format:"drosophila-survival-genome-v2",genes});
  assert.equal(applied.wingPower,.9);assert.ok(Math.abs(fly.cpgFrequency-29.2)<1e-9);assert.equal(fly.evolutionGenome.energyEfficiency,.8);
  assert.throws(()=>fly.applyEvolutionGenome({format:"wrong",genes}),/inválido/);
 });
@@ -25,13 +25,13 @@ test("o genoma gera comando de asa e sustentação no corpo físico",()=>{
  class Euler{setFromQuaternion(){this.x=0;this.y=0;this.z=0;return this}}
  Object.assign(fly,{T:{Quaternion,Euler},motor:new Float32Array(10),fatigue:0,cpgPhase:0,cpgFrequency:24,rb:{translation:()=>({x:0,y:1,z:0}),linvel:()=>({x:0,y:0,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),mass:()=>.03,angvel:()=>({x:0,y:0,z:0}),applyImpulse:value=>{impulse=value},applyTorqueImpulse:()=>{},setAngvel:()=>{}}});
  const genes={wingPower:.9,wingBalance:.5,wingFrequency:.8,pitchStability:.7,rollStability:.8,yawControl:.5,forwardThrust:.7,fatigueResistance:.9,energyEfficiency:.8,landingControl:.6};
- fly.applyEvolutionGenome({format:"drosophila-evolved-genome-v1",genes});fly.apply(new Array(10).fill(0),1/60,{x:0,z:0});
+ fly.applyEvolutionGenome({format:"drosophila-survival-genome-v2",genes});fly.apply(new Array(10).fill(0),1/60,{x:0,z:0});
  assert.ok(fly.motor[0]>.6&&fly.motor[1]>.6);assert.ok(fly.appliedLift>.5);assert.ok(impulse.y>0);
 });
 test("limpar genoma restaura frequência e remove reflexos evoluídos",()=>{
  const Corpo3D=loadBody(),fly=Object.create(Corpo3D.prototype);fly.cpgFrequency=24;
- const genes=Object.fromEntries(["wingPower","wingBalance","wingFrequency","pitchStability","rollStability","yawControl","forwardThrust","fatigueResistance","energyEfficiency","landingControl"].map(k=>[k,.5]));
- fly.applyEvolutionGenome({format:"drosophila-evolved-genome-v1",genes});fly.clearEvolutionGenome();
+ const genes=Object.fromEntries(["wingPower","wingBalance","wingFrequency","pitchStability","rollStability","yawControl","forwardThrust","fatigueResistance","energyEfficiency","landingControl","foodSensitivity","waterSensitivity","feedingDrive","drinkingDrive","restThreshold","exploration","obstacleAvoidance","navigation"].map(k=>[k,.5]));
+ fly.applyEvolutionGenome({format:"drosophila-survival-genome-v2",genes});fly.clearEvolutionGenome();
  assert.equal(fly.evolutionGenome,null);assert.equal(fly.cpgFrequency,24);
 });
 test("conclusão da evolução aplica o genoma e inicia teste com Rapier",()=>{
