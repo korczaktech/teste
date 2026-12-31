@@ -29,8 +29,8 @@ export class Corpo3D{
   if(grounded&&Math.abs(legDrive)>.001)this.rb.applyImpulse({x:forwardX*legDrive*1.4*impulseScale,y:0,z:forwardZ*legDrive*1.4*impulseScale},true);
   let roll=(right-left)*3,pitch=(c[3]-c[2])*2,yaw=c[4]*2+c[9]*.5+(grounded?legSteer*.7:0);
   if(g){const euler=new this.T.Euler().setFromQuaternion(new this.T.Quaternion(q.x,q.y,q.z,q.w));roll+=-euler.z*g.rollStability*2.4;yaw-=this.rb.angvel().y*g.yawControl*.45;pitch+=-euler.x*g.pitchStability*2.4;}
-  const angular=this.rb.angvel(),damping=1.35;if(g){roll-=angular.x*g.rollStability*.75;pitch-=angular.z*g.pitchStability*.75;}
-  this.rb.applyTorqueImpulse({x:(roll-angular.x*damping)*torqueScale,y:(yaw-angular.y*damping)*torqueScale,z:(pitch-angular.z*damping)*torqueScale},true);
+  const angular=this.rb.angvel(),damping=1.35;if(g){roll-=angular.z*g.rollStability*.75;pitch-=angular.x*g.pitchStability*.75;}
+  this.rb.applyTorqueImpulse({x:(pitch-angular.x*damping)*torqueScale,y:(yaw-angular.y*damping)*torqueScale,z:(roll-angular.z*damping)*torqueScale},true);
   const after=this.rb.angvel(),speed=Math.hypot(after.x,after.y,after.z),maxSpeed=2.2;
   if(speed>maxSpeed){const scale=maxSpeed/speed;this.rb.setAngvel({x:after.x*scale,y:after.y*scale,z:after.z*scale},true)}
  }
