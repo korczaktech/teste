@@ -240,7 +240,8 @@ test("plasticidade R-STDP mantém traços esparsos e usa modulação dopaminérg
   const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=new Array(21).fill(0);sensors[1]=1;
   for(let i=0;i<12;i++)network.step(sensors,1/60,1);
   assert.ok(network.eligibility.size>0);assert.ok(network.eligibility.size<=100000);
-  assert.ok(network.synapseWeight instanceof Uint8Array);
+  assert.ok(network.synapseWeight instanceof Uint8Array);assert.ok(network.synapseWeight.some(v=>v>180),"dopamina positiva deve potencializar sinapses elegíveis");
+  const depressed=new RedeNeuronal();for(let i=0;i<12;i++)depressed.step(sensors,1/60,-1);assert.ok(depressed.synapseWeight.some(v=>v<180),"modulação negativa deve deprimir sinapses elegíveis");
 });
 test("loop integra sensores LIF, nervos, mistura PPO/LIF e controle de CPG",()=>{
   const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8"),body=fs.readFileSync(path.join(root,"src/corpo_3d.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
