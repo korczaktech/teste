@@ -24,7 +24,7 @@ export class RedeNeuronal {
     this.inputCurrent=new Float32Array(NEURON_COUNT);this.synapticInput=new Float32Array(NEURON_COUNT);this.nextSynapticInput=new Float32Array(NEURON_COUNT);
     this.spikeCounts=new Uint32Array(CHANNELS*LANES);
     this.motorTrace=new Float32Array(CHANNELS*LANES);this.output=new Float32Array(MOTOR_COUNT);
-    this.preTrace=new Float32Array(NEURON_COUNT);this.postTrace=new Float32Array(NEURON_COUNT);
+    this.postTrace=new Float32Array(NEURON_COUNT);
     this.traceStep=new Uint32Array(NEURON_COUNT);this.lastSpikeStep=new Uint32Array(NEURON_COUNT);this.eligibility=new Map();
     this.activeList=new Int32Array(NEURON_COUNT);this.nextActiveList=new Int32Array(NEURON_COUNT);
     this.activeMask=new Uint8Array(NEURON_COUNT);this.nextActiveMask=new Uint8Array(NEURON_COUNT);
@@ -55,7 +55,7 @@ export class RedeNeuronal {
   }
 
   _activate(index){if(index<0||index>=NEURON_COUNT||this.activeMask[index])return;this.activeMask[index]=1;this.activeList[this.activeCount++]=index}
-  _refreshTrace(index,step){const elapsed=step-this.traceStep[index];if(elapsed>0){const decay=Math.exp(-elapsed/TRACE_TAU_STEPS);this.preTrace[index]*=decay;this.postTrace[index]*=decay;this.traceStep[index]=step}}
+  _refreshTrace(index,step){const elapsed=step-this.traceStep[index];if(elapsed>0){const decay=Math.exp(-elapsed/TRACE_TAU_STEPS);this.postTrace[index]*=decay;this.traceStep[index]=step}}
   _encodeSensors(sensors){
     if(!sensors||sensors.length!==21)throw new RangeError("A rede LIF exige exatamente 21 sensores.");
     const s=sensors,clamp=v=>Math.max(-1,Math.min(1,Number(v)||0));
@@ -85,7 +85,7 @@ export class RedeNeuronal {
       this.synapticInput[i]=0;this.inputCurrent[i]=0;
       if(voltage>=THRESHOLD_MV){
         this.membrane[i]=SPIKE_MV;this.refractory[i]=REFRACTORY_MS;fired++;
-        this._refreshTrace(i,step);this.preTrace[i]=1;this.postTrace[i]=1;this.lastSpikeStep[i]=step;
+        this._refreshTrace(i,step);this.postTrace[i]=1;this.lastSpikeStep[i]=step;
         if(i>=NEURON_COUNT-OUTPUT_SIZE){const local=i-(NEURON_COUNT-OUTPUT_SIZE);this.spikeCounts[Math.floor(local/OUTPUT_PER_LANE)]++}
         const begin=this.rowPtr[i],end=this.rowPtr[i+1],sign=this.neuronSign[i];
         for(let edge=begin;edge<end;edge++){
@@ -110,5 +110,5 @@ export class RedeNeuronal {
   }
   _queueNext(index){if(index<0||index>=NEURON_COUNT||this.nextActiveMask[index])return;this.nextActiveMask[index]=1;this.nextActiveList[this.nextActiveCount++]=index}
   getStats(){return {neurons:NEURON_COUNT,active:this.lastSpikes,lastSpikes:this.lastSpikes,totalSpikes:this.totalSpikes,frequencyHz:this.elapsed>0?this.totalSpikes/(NEURON_COUNT*this.elapsed):0,steps:this.steps,activeNeurons:this.activeCount,synapses:this.colIdx.length,eligibilityTraces:this.eligibility.size,restingMv:RESTING_MV,thresholdMv:THRESHOLD_MV,spikeMv:SPIKE_MV}}
-  reset(){this.membrane.fill(RESTING_MV);this.refractory.fill(0);this.synapticInput.fill(0);this.nextSynapticInput.fill(0);this.inputCurrent.fill(0);this.output.fill(0);this.spikeCounts.fill(0);this.motorTrace.fill(0);this.preTrace.fill(0);this.postTrace.fill(0);this.traceStep.fill(0);this.lastSpikeStep.fill(0);this.eligibility.clear();this.activeMask.fill(0);this.nextActiveMask.fill(0);this.activeCount=0;this.nextActiveCount=0;this.totalSpikes=0;this.lastSpikes=0;this.elapsed=0;this.simulatedMs=0;this.steps=0;this.maxFiringRateHz=0}
+  reset(){this.membrane.fill(RESTING_MV);this.refractory.fill(0);this.synapticInput.fill(0);this.nextSynapticInput.fill(0);this.inputCurrent.fill(0);this.output.fill(0);this.spikeCounts.fill(0);this.motorTrace.fill(0);this.postTrace.fill(0);this.traceStep.fill(0);this.lastSpikeStep.fill(0);this.eligibility.clear();this.activeMask.fill(0);this.nextActiveMask.fill(0);this.activeCount=0;this.nextActiveCount=0;this.totalSpikes=0;this.lastSpikes=0;this.elapsed=0;this.simulatedMs=0;this.steps=0;this.maxFiringRateHz=0}
 }
