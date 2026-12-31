@@ -20,8 +20,8 @@ test("associa consequência negativa às ações anteriores com decaimento tempo
  const updated=memory.assignCredit(transitions,event);
  assert.equal(updated,3);
  assert.ok(transitions[2].reward<0);
- assert.ok(transitions[1].reward<transitions[2].reward);
- assert.ok(transitions[0].reward<transitions[1].reward);
+ assert.ok(transitions[2].reward<transitions[1].reward);
+ assert.ok(transitions[1].reward<transitions[0].reward);
  assert.equal(transitions[3].reward,0);
  assert.equal(transitions[2].events[0].type,"colisao_parede");
 });
