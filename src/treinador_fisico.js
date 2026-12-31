@@ -2,12 +2,13 @@ import {Corpo3D} from "./corpo_3d.js";
 import {RedeNeuronal} from "./rede_neuronal.js";
 
 export class TreinadorFisico{
- constructor({RAPIER,THREE,brain,lifNetwork=null,parallel=4,episodeSteps=240,episodes=12}){
+ constructor({RAPIER,THREE,brain,lifNetwork=null,parallel=4,episodeSteps=240,episodes=12,teacherInterval=3}){
   if(!RAPIER||!THREE||!brain)throw new Error("Treinador exige Rapier, Three.js e cérebro.");
   this.R=RAPIER;this.THREE=THREE;this.brain=brain;
   this.parallel=Math.max(1,Math.min(8,Math.floor(parallel)));
   this.episodeSteps=Math.max(60,Math.floor(episodeSteps));
   this.episodesPerEnv=Math.max(1,Math.floor(episodes));
+  this.teacherInterval=Math.max(1,Math.min(3,Math.floor(teacherInterval)||3));
   this.targetEpisodes=this.parallel*this.episodesPerEnv;
   this.completedEpisodes=0;this.samples=0;this.updates=0;this.rewardTotal=0;
   this.episodeRewards=[];this.done=false;this.merged=false;
@@ -36,7 +37,7 @@ export class TreinadorFisico{
   const desc=this.R.RigidBodyDesc.dynamic().setTranslation(0,1,0).setLinearDamping(.45).setAngularDamping(4.5).enabledRotations(true,true,true).setCcdEnabled(true);
   fly.rb=world.createRigidBody(desc);
   fly.collider=world.createCollider(this.R.ColliderDesc.ball(.19).setDensity(1.1).setFriction(.7).setRestitution(.12),fly.rb);
-  const env={index,world,fly,seed:(0x91e10da5+index*7919)>>>0,step:0,completed:0,active:true,episodeReward:0,target:null,previousDistance:0};
+  const env={index,world,fly,seed:(0x91e10da5+index*7919)>>>0,step:0,completed:0,active:true,episodeReward:0,target:null,previousDistance:0,currentState:null,teacherDopamine:0};
   this.resetEnvironment(env);return env;
  }
  randomTarget(env){return {x:this.random(env)*6-3,z:this.random(env)*6-3,type:this.random(env)<.5?"food":"water"}}
@@ -44,7 +45,7 @@ export class TreinadorFisico{
  resetEnvironment(env){
   env.fly.rb.setTranslation({x:0,y:1,z:0},true);env.fly.rb.setLinvel({x:0,y:0,z:0},true);env.fly.rb.setAngvel({x:0,y:0,z:0},true);
   env.fly.resetMetabolism();env.fly.lastCollision=0;env.fly.cpgPhase=0;
-  env.step=0;env.episodeReward=0;env.target=this.randomTarget(env);env.previousDistance=this.distance(env);
+  env.step=0;env.episodeReward=0;env.target=this.randomTarget(env);env.previousDistance=this.distance(env);env.teacherDopamine=0;env.currentState=this.sensors(env);
  }
  concentration(x,z,target){return Math.exp(-Math.hypot(x-target.x,z-target.z)/1.8)}
  sensors(env){
@@ -91,12 +92,13 @@ export class TreinadorFisico{
   for(;ticks<maxTicks&&!this.done;ticks++){
    const active=this.envs.filter(env=>env.active);
    if(!active.length){this.done=true;break}
-   const states=active.map(env=>this.sensors(env)),batch=this.brain.actBatch(states);
+   const states=active.map(env=>env.currentState),batch=this.brain.actBatch(states);
    for(let i=0;i<active.length;i++){
     const env=active[i],teacher=this.teachers[env.index],result=this.stepEnvironment(env,batch.actions[i]);
-    teacher.step(states[i],1/60,result.dopamine,batch.teacherActions[i]);
+    env.currentState=result.nextState;env.teacherDopamine+=result.dopamine;
+    if(env.step%this.teacherInterval===0){teacher.step(states[i],this.teacherInterval/60,env.teacherDopamine/this.teacherInterval,batch.teacherActions[i]);env.teacherDopamine=0;this.teacherSamples++;this.teacherError+=teacher.lastTeacherError;}
     this.brain.rememberTransition(batch.samples[i],result.reward,result.nextState,result.terminal);
-    this.samples++;samples++;this.rewardTotal+=result.reward;this.teacherError+=teacher.lastTeacherError;this.teacherSamples++;
+    this.samples++;samples++;this.rewardTotal+=result.reward;
     if(result.terminal){
      this.completedEpisodes++;this.episodeRewards.push(env.episodeReward);
      if(this.episodeRewards.length>40)this.episodeRewards.shift();
