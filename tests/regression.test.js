@@ -359,3 +359,5 @@ test("vida máxima da mosca é limitada a 120 segundos simulados",()=>{
 });
 
 test("amostra online preserva oldLogp exigido pelo PPO",()=>{const brain=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");assert.match(brain,/this\.last=\{state:sample\.state,action:sample\.action,oldLogp:sample\.oldLogp\}/);assert.doesNotMatch(brain,/this\.last=\{state:sample\.state,action:sample\.action,logp:/)});
+
+test("obstáculos são percebidos, mas não acionam desvio motor programado",()=>{const body=fs.readFileSync(path.join(root,"src/corpo_3d.js"),"utf8");assert.match(body,/distances=\[forward,right\.clone\(\)\.negate\(\),right,up,up\.clone\(\)\.negate\(\),forward\.clone\(\)\.add\(right\)\.normalize\(\)\]/);assert.doesNotMatch(body,/obstacleAvoidance\*\(sensors\[1\]-sensors\[0\]\)/);});
