@@ -21,7 +21,7 @@ test("contrato sensorial e motor permanece 21 → 10",()=>{
   assert.match(source,/SENSOR_COUNT\s*=\s*21/);
   assert.match(source,/MOTOR_COUNT\s*=\s*10/);
   const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
-  for(const id of ["pause","speed","reset","save","load","brain-file","add-food","add-water","wind","predator","learning-chart","nerves"]) assert.match(html,new RegExp('id="'+id+'"'));
+  for(const id of ["pause","ai-connection","speed","reset","save","load","brain-file","add-food","add-water","wind","predator","learning-chart","nerves"]) assert.match(html,new RegExp('id="'+id+'"'));
 });
 
 test("SistemaNervoso tem dez canais e todos iniciam sem disparo",()=>{
@@ -445,4 +445,28 @@ test("rolagem das asas atua no eixo longitudinal e arfagem no eixo transversal",
  roll.fly.apply(rollAction,1/60,{x:0,z:0});pitch.fly.apply(pitchAction,1/60,{x:0,z:0});
  assert.ok(roll.torques[0].z<0);assert.equal(roll.torques[0].x,0);
  assert.ok(pitch.torques[0].x>0);assert.equal(pitch.torques[0].z,0);
+});
+
+
+test("desconectar IA zera motores e congela todos os atuadores ativos",()=>{
+ const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
+ const fly=Object.create(Corpo3D.prototype);fly.motor=new Float32Array(10).fill(.8);fly.motorConnection=true;fly.appliedLift=1;fly.cpgPhase=4;fly.fatigue=0;let impulses=0,torques=0;
+ fly.rb={mass:()=>.03,rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0}),applyImpulse:()=>impulses++,applyTorqueImpulse:()=>torques++,setAngvel:()=>{}};
+ fly.setMotorConnection(false);fly.apply(new Array(10).fill(1),1/60,{x:0,z:0});
+ assert.deepEqual(Array.from(fly.motor),new Array(10).fill(0));assert.equal(fly.appliedLift,0);assert.equal(fly.cpgPhase,4);assert.equal(impulses,0);assert.equal(torques,0);
+});
+test("descanso só recupera energia e fadiga quando explicitamente em repouso",()=>{
+ const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");const fly=Object.create(Corpo3D.prototype);fly.energy=.1;fly.hydration=1;fly.fatigue=.9;fly.health=1;fly.appliedLift=0;fly.evolutionGenome=null;
+ const moving=fly.metabolize(1,{grounded:true,resting:false});assert.ok(fly.energy<.1);assert.equal(fly.fatigue,.9);assert.equal(moving.needsRest,true);assert.equal(moving.resting,false);
+ const resting=fly.metabolize(1,{grounded:true,resting:true});assert.ok(fly.energy>.1);assert.ok(fly.fatigue<.9);assert.equal(resting.resting,true);
+});
+test("descanso encerra apenas quando energia e fadiga chegam aos limites completos",()=>{
+ const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");const fly=Object.create(Corpo3D.prototype);fly.energy=.99;fly.hydration=1;fly.fatigue=.01;fly.health=1;fly.appliedLift=0;fly.evolutionGenome=null;
+ const result=fly.metabolize(1,{grounded:true,resting:true});assert.equal(fly.energy,1);assert.equal(fly.fatigue,0);assert.equal(result.resting,false);
+});
+test("velocidade 3D permanece em 1x ao concluir heurística e reiniciar após morte",()=>{
+ const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+ assert.doesNotMatch(main,/speed=20|value="20"/);
+ assert.match(main,/function startNextGeneration\(\)\{speed=1;\$\("speed"\)\.value="1"/);
+ assert.match(main,/function applyAndTestEvolution\(\)[\\s\\S]*?speed=1/);
 });
