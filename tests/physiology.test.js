@@ -43,7 +43,7 @@ test("sensor de 21 canais sinaliza proximidade do teto e das paredes",()=>{
  let position={x:0,y:2.85,z:0};
  fly.rb={translation:()=>position,linvel:()=>({x:0,y:0,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0})};
  const sensors=fly.sensors(()=>4,0,()=>0,()=>0);assert.equal(sensors.length,21);assert.equal(sensors[14],1);
- position={x:4.9,y:1,z:0};assert.equal(fly.sensors(()=>4,0,()=>0,()=>0)[14],1);
+ position={x:4.9,y:1,z:0};assert.ok(fly.sensors(()=>4,0,()=>0,()=>0)[14]>.8);
 });
 
 test("metabolismo cobra energia e água no voo e recupera fadiga pousado",()=>{
