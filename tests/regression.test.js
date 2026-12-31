@@ -317,6 +317,13 @@ test("velocidade angular é limitada mesmo diante de rotação externa excessiva
   assert.ok(Math.hypot(clamped.x,clamped.y,clamped.z)<=2.2+1e-9);
 });
 
+test("leme e assimetria das asas produzem torque de orientação",()=>{
+  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
+  const torques=[];const fly=Object.create(Corpo3D.prototype);fly.motor=new Float32Array(10);fly.fatigue=0;
+  fly.rb={mass:()=>.03,rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0}),applyImpulse:()=>{},applyTorqueImpulse:v=>torques.push(v),setAngvel:()=>{}};
+  const action=new Array(10).fill(0);action[4]=1;fly.apply(action,1/60,{x:0,z:0});
+  assert.ok(torques[0].y>0,"abdominal rudder must generate yaw torque");
+});
 test("pernas e probóscide não aplicam torque diretamente ao corpo",()=>{
   const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
   const torques=[];
