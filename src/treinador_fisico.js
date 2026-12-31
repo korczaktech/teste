@@ -60,7 +60,7 @@ export class TreinadorFisico{
    const states=active.map(e=>this.sensors(e)),batch=this.brain.actBatch(states);
    for(let i=0;i<active.length;i++){
     const env=active[i],teacher=this.teachers[env.index];teacher.step(states[i],1/60,0,batch.actions[i]);const result=this.stepEnvironment(env,batch.actions[i]),next=this.sensors(env);
-    this.brain.rememberTransition(batch.samples[i],result.reward,next,result.terminal);this.samples++;samples++;this.rewardTotal+=result.reward;const error=batch.actions[i].reduce((sum,value,j)=>sum+Math.abs(value-teacher.output[j]),0)/10;this.teacherError+=error;this.teacherSamples++;
+    this.brain.rememberTransition(batch.samples[i],result.reward,next,result.terminal);this.samples++;samples++;this.rewardTotal+=result.reward;this.teacherError+=teacher.lastTeacherError;this.teacherSamples++;
     if(result.terminal){this.completedEpisodes++;this.episodeRewards.push(env.episodeReward);if(this.episodeRewards.length>40)this.episodeRewards.shift();env.completed++;if(env.completed>=this.episodesPerEnv)env.active=false;else this.resetEnvironment(env)}
    }
    if(this.brain.buffer.length>=256)while(this.brain.buffer.length>=64){if(this.brain.train())this.updates++;else break}
