@@ -203,7 +203,7 @@ test("rede spiking aloca 150 mil neurônios e CSR compacto",()=>{
   const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal();
   assert.equal(network.count,150000);assert.equal(network.membrane.length,150000);
   assert.ok(network.membrane.every(v=>v===-70));assert.equal(network.rowPtr.length,150001);
-  assert.equal(network.colIdx.length,150000*8);assert.equal(network.synapseWeight.length,150000*8);
+  assert.equal(network.colIdx.length,150000*8);assert.equal(network.synapseWeight.length,150000*8);assert.equal(network.inputCurrent.length,150000);assert.ok(network.rowPtr.byteLength+network.colIdx.byteLength+network.synapseWeight.byteLength+network.neuronSign.byteLength<7_000_000);
   assert.equal(network.neuronSign.length,150000);
   assert.ok(network.rowPtr[network.rowPtr.length-1]===network.colIdx.length);
 });
@@ -246,7 +246,7 @@ test("loop integra sensores LIF, nervos, mistura PPO/LIF e controle de CPG",()=>
   const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8"),body=fs.readFileSync(path.join(root,"src/corpo_3d.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
   assert.match(main,/neuralNetwork\.step\(lastSensors,dt,dopamineDelta\)/);
   assert.match(main,/nerves\.send\(neuralMotor,dt\)/);assert.match(main,/ppoActions\.map\(\(v,i\)=>v\*\(1-alpha\)\+nervousOutput\[i\]\*alpha\)/);
-  assert.match(body,/cpgPhase/);assert.match(body,/cpgFrequency/);
+  assert.match(body,/cpgPhase/);assert.match(body,/cpgFrequency/);assert.doesNotMatch(body,/c\[5\]-c\[6\]/);
   for(const id of ["brain-blend","brain-blend-value","neuron-count","neuron-active","neuron-spikes","neuron-hz"])assert.match(html,new RegExp('id="'+id+'"'));
 });
 test("comandos motores não geram impulsos de rotação ilimitados",()=>{
