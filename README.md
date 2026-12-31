@@ -37,3 +37,14 @@ Abra a página publicada pelo GitHub Pages. O navegador precisa permitir módulo
 O cérebro começa com pesos aleatórios e atualiza uma política online a partir de recompensas observadas. O treinamento PPO aqui é uma implementação compacta de laboratório, não um pipeline de pesquisa com rollout buffer extenso, GAE completo, múltiplas épocas e validação estatística. O corpo possui dinâmica rígida para o tronco; asas e pernas são apêndices visuais articulados, não um modelo completo de músculos, aerodinâmica de asas ou articulações rígidas independentes. A sala usa unidades métricas aproximadas.
 
 O sistema é bioinspirado, não é um cérebro de mosca real e não deve ser interpretado como uma simulação fisiológica validada.
+
+
+## Testes automatizados
+
+Execute localmente com Node.js 20 ou superior:
+
+\`\`\`bash
+npm test
+\`\`\`
+
+A suíte de regressão cobre contrato 18→10, latência e bloqueio nervoso, fadiga e recuperação, configuração CCD do Rapier, dimensão e finitude dos sensores, gradientes e consumo de fontes, vento, ameaças, telemetria, normalização do cérebro, formato de persistência, passo fixo de física, imports e referências DOM. O workflow do GitHub Actions executa os testes antes de publicar; uma falha impede o deploy.
