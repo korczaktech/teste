@@ -361,3 +361,47 @@ test("vida máxima da mosca é limitada a 120 segundos simulados",()=>{
 test("amostra online preserva oldLogp exigido pelo PPO",()=>{const brain=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");assert.match(brain,/this\.last=\{state:sample\.state,action:sample\.action,oldLogp:sample\.oldLogp\}/);assert.doesNotMatch(brain,/this\.last=\{state:sample\.state,action:sample\.action,logp:/)});
 
 test("obstáculos são percebidos, mas não acionam desvio motor programado",()=>{const body=fs.readFileSync(path.join(root,"src/corpo_3d.js"),"utf8");assert.match(body,/distances=\[forward,right\.clone\(\)\.negate\(\),right,up,up\.clone\(\)\.negate\(\),forward\.clone\(\)\.add\(right\)\.normalize\(\)\]/);assert.doesNotMatch(body,/obstacleAvoidance\*\(sensors\[1\]-sensors\[0\]\)/);});
+
+test("genoma não corta asas durante busca de alimento ou descanso",()=>{
+ const body=fs.readFileSync(path.join(root,"src/corpo_3d.js"),"utf8");
+ assert.doesNotMatch(body,/c\[0\]=Math\.min\(c\[0\],\.12\)/);
+ assert.doesNotMatch(body,/c\[1\]=Math\.min\(c\[1\],\.12\)/);
+ assert.doesNotMatch(body,/seekFood|seekWater|restThreshold\)\{c\[0\]/);
+ assert.match(body,/const lift=\(left\+right\)\*\.5/);
+});
+test("genoma altera propriedades físicas, mas preserva os comandos neurais das asas",()=>{
+ const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D",{
+  window:{RAPIER:{}},
+ });
+ const fly=Object.create(Corpo3D.prototype),calls=[];
+ fly.motor=new Float32Array(10);fly.fatigue=.8;fly.evolutionGenome={wingPower:.8,wingBalance:.5,wingFrequency:.7,fatigueResistance:.8,forwardThrust:.6,energyEfficiency:.7,rollStability:.5,pitchStability:.5,yawControl:.5,restThreshold:.1};fly.cpgFrequency=27;
+ fly.T={Quaternion:class{constructor(x,y,z,w){Object.assign(this,{x,y,z,w})}},Euler:class{setFromQuaternion(){this.x=0;this.y=0;this.z=0;return this}}};
+ fly.rb={translation:()=>({x:0,y:1,z:0}),linvel:()=>({x:0,y:0,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),mass:()=>.03,angvel:()=>({x:0,y:0,z:0}),applyImpulse:v=>calls.push(v),applyTorqueImpulse:()=>{},setAngvel:()=>{}};
+ const actions=[.8,.75,0,0,0,0,0,0,0,0],sensors=new Array(21).fill(1);sensors[15]=.2;sensors[16]=.2;sensors[17]=.95;
+ fly.apply(actions,1/60,{x:0,z:0},sensors);
+ assert.equal(fly.motor[0],.8);assert.equal(fly.motor[1],.75);
+ assert.ok(fly.appliedLift>0,"fadiga e busca não desligam as asas");
+});
+test("motores das pernas produzem locomoção apenas pela ação neural no solo",()=>{
+ const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D"),calls=[];
+ const fly=Object.create(Corpo3D.prototype);fly.motor=new Float32Array(10);fly.fatigue=0;fly.evolutionGenome=null;
+ fly.rb={translation:()=>({x:0,y:.19,z:0}),linvel:()=>({x:0,y:0,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),mass:()=>.03,angvel:()=>({x:0,y:0,z:0}),applyImpulse:v=>calls.push(v),applyTorqueImpulse:()=>{},setAngvel:()=>{}};
+ const actions=new Array(10).fill(0);actions[5]=1;actions[6]=1;actions[7]=1;
+ fly.apply(actions,1/60,{x:0,z:0});
+ assert.ok(calls.some(v=>Math.abs(v.z)>.0001),"os comandos das pernas devem deslocar o corpo no solo");
+});
+test("detecção de parede usa posição pós-física, não exige velocidade residual",()=>{
+ const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+ const trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8");
+ assert.match(main,/beforeVelocity=fly\.rb\.linvel\(\)/);
+ assert.match(main,/wallPressure=Math\.max\(0,Math\.min\(1,\(maxHorizontal-4\.45\)\/.26\)\)/);
+ assert.match(main,/maxHorizontal>=4\.68\?"colisao_parede"/);
+ assert.doesNotMatch(main,/fly\.boundaryContact>\.65&&impactSpeed>1\.1/);
+ assert.match(trainer,/maxHorizontal>=4\.68\?"colisao_parede"/);
+ assert.doesNotMatch(trainer,/fly\.boundaryContact>\.65&&impactSpeed>1\.1/);
+});
+test("nova geração remove genoma e cooldowns herdados",()=>{
+ const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+ assert.match(main,/function startNextGeneration\(\)\{[^}]*fly\.clearEvolutionGenome\?\.\(\);evolutionGenomeApplied=null;eventCooldowns=Object\.create\(null\)/);
+ assert.match(main,/evolutionTestActive=false;evolutionGenomeApplied=null;fly\.clearEvolutionGenome\?\.\(\)/);
+});
