@@ -23,7 +23,6 @@ export class Corpo3D{
   if(g&&sensors.length>=18){
    const foodSignal=Math.max(0,sensors[0])+Math.max(0,sensors[1]),waterSignal=Math.max(0,sensors[2])+Math.max(0,sensors[3]);
    const energy=Math.max(0,Math.min(1,sensors[15])),hydration=Math.max(0,Math.min(1,sensors[16])),fatigue=Math.max(0,Math.min(1,sensors[17]));
-   const threat=Math.max(0,Math.min(1,sensors[10])),obstacle=Math.max(0,Math.min(1,sensors[14]));
    const grounded=this.rb.translation().y<.42,seekFood=energy<.88&&foodSignal>.025,seekWater=hydration<.9&&waterSignal>.025,seek=seekFood||seekWater;
    if(seek){
     const left=(seekFood?Math.max(0,sensors[0])*g.foodSensitivity:0)+(seekWater?Math.max(0,sensors[2])*g.waterSensitivity:0);
@@ -33,7 +32,6 @@ export class Corpo3D{
     if(grounded){const p=this.rb.translation(),q=this.rb.rotation(),fx=-2*(q.x*q.z+q.w*q.y),fz=-(1-2*(q.x*q.x+q.y*q.y)),drive=Math.min(1,(foodSignal+waterSignal)*g.exploration*2);this.rb.applyImpulse({x:fx*drive*.018,y:0,z:fz*drive*.018},true)}
     c[8]=Math.max(c[8],grounded?Math.max(seekFood?g.feedingDrive:0,seekWater?g.drinkingDrive:0):0);
    }else if(fatigue>g.restThreshold){c[0]=Math.min(c[0],.12);c[1]=Math.min(c[1],.12)}
-   if(threat>.15||obstacle>.2)c[4]=Math.max(-1,Math.min(1,c[4]+Math.max(threat,obstacle)*g.obstacleAvoidance*(sensors[1]-sensors[0])));
   }
   this.motor.set(c);
   this.cpgPhase=(this.cpgPhase||0)+dt*2*Math.PI*(this.cpgFrequency||24);
