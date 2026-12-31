@@ -48,5 +48,5 @@ export class EvolucaoDrosophila{
  }
  run(generations=1){const count=Math.max(0,Math.floor(generations));for(let i=0;i<count;i++)this.nextGeneration();this.rank();return this.getProgress()}
  getProgress(){return {generation:this.generation,population:this.populationSize,bestFitness:this.bestFitness,bestMetrics:this.bestMetrics?{...this.bestMetrics}:null,bestGenome:this.bestGenome?Array.from(this.bestGenome):null}}
- exportBest(){if(!this.bestGenome)this.rank();const genes=Object.fromEntries(GENE_NAMES.map((name,i)=>[name,this.bestGenome[i]]));return {format:"drosophila-survival-genome-v2",generation:this.generation,fitness:this.bestFitness,metrics:this.bestMetrics,genes}}
+ exportBest(){if(!this.bestGenome)this.rank();const genes=Object.fromEntries(GENE_NAMES.map((name,i)=>[name,this.bestGenome[i]]));return {format:"drosophila-survival-genome-v2",evaluation:"heuristic-estimate-not-physics",generation:this.generation,fitness:this.bestFitness,metrics:this.bestMetrics,genes}}
 }
