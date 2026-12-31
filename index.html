@@ -1,55 +1,29 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mosca — Rede Neural de Disparos</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#090c10;color:#c9d1d9;font:14px system-ui,sans-serif;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 330px}
-main{padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-width:0}
-canvas{display:block;max-width:100%;background:#11161d;border:1px solid #30363d;border-radius:6px}
-#world{width:min(750px,100%);height:auto;aspect-ratio:1}#eeg{width:min(680px,100%);height:auto;aspect-ratio:2.3}
-aside{background:#161b22;border-left:1px solid #30363d;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
-h1{font-size:18px;color:#58a6ff;margin:0}h2{font-size:13px;color:#8b949e;margin:0 0 8px}
-.card{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:11px}
-.metric{display:flex;justify-content:space-between;gap:8px;margin:5px 0}.metric b{font-variant-numeric:tabular-nums}
-button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:5px;padding:9px;cursor:pointer;flex:1}button:hover{background:#30363d}.green{background:#238636}.blue{background:#1f6feb}.red{background:#b62324}
-.controls{display:flex;gap:6px;flex-wrap:wrap}.muted{color:#8b949e;font-size:12px;line-height:1.45}
-@media(max-width:850px){body{display:flex;flex-direction:column}main{padding:10px}aside{border-left:0;border-top:1px solid #30363d;overflow:visible}.card{padding:10px}}
-</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d13">
+<title>Drosophila 3D — Aprendizado ao Vivo</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-<canvas id="world" width="750" height="500"></canvas>
-<canvas id="eeg" width="680" height="290"></canvas>
-<div class="muted">Mapa: verde = alimento · azul = água · mova o ponteiro perto da mosca para estímulo visual.</div>
-</main>
-<aside>
-<h1>Cérebro da mosca — SNN + STDP</h1>
-<div class="card">
-<div class="metric"><span>Neurônios</span><b>2.000</b></div>
-<div class="metric"><span>Sinapses</span><b>40.000</b></div>
-<div class="metric"><span>Excitatórios / inibitórios</span><b>80% / 20%</b></div>
-<div class="metric"><span>Disparos por segundo</span><b id="spikes-sec">0 Hz</b></div>
-<div class="metric"><span>Simulação</span><b id="sim-time">0 ms</b></div>
-<div class="metric"><span>Tempo do passo</span><b id="cpu-ms">0 ms</b></div>
-<div class="metric"><span>Plasticidade STDP</span><b id="plasticity">Ativa</b></div>
-</div>
-<div class="card">
-<h2>Potenciais e estado corporal</h2>
-<div class="metric"><span>Potencial médio</span><b id="mean-v">-70 mV</b></div>
-<div class="metric"><span>Energia</span><b id="energy">80%</b></div>
-<div class="metric"><span>Recompensa / dopamina</span><b id="dopamine">0.00</b></div>
-<div class="metric"><span>Atividade motora E / D</span><b id="motors">0 / 0</b></div>
-</div>
-<div class="card">
-<h2>Intervenções</h2>
-<div class="controls"><button class="green" id="reward">Injetar dopamina</button><button class="red" id="shock">Choque sensorial</button></div>
-<div class="controls" style="margin-top:6px"><button class="blue" id="food">Repor comida</button><button id="reset">Reiniciar cérebro</button></div>
-<p class="muted">Clique no ambiente para acrescentar alimento. A proximidade do ponteiro ativa os sensores visuais.</p>
-</div>
-<div class="card muted">Modelo computacional inspirado em neurônios de disparo. Não é tecido biológico nem uma reprodução fiel do cérebro de Drosophila.</div>
+<header class="topbar"><div><span class="eyebrow">LABORATÓRIO DE NEUROFÍSICA COMPUTACIONAL</span><h1>Drosophila <em>3D</em></h1></div><div class="status"><i id="status-dot"></i><span id="status">Inicializando organismo…</span></div></header>
+<main class="layout">
+<section class="stage panel">
+  <div class="stage-head"><div><span class="eyebrow">AMBIENTE EXPERIMENTAL</span><h2>Sala física · 10 × 10 × 3 m</h2></div><div class="toolbar"><button id="pause">Pausar</button><label>Velocidade <select id="speed"><option value="1">1×</option><option value="5">5×</option><option value="20">20×</option></select></label><button id="reset" class="quiet">Novo cérebro</button></div></div>
+  <div id="viewport"><div id="loading">Carregando física e renderização 3D…</div><div class="legend"><span><i class="food-dot"></i> Glicose</span><span><i class="water-dot"></i> Água</span><span><i class="fly-dot"></i> Drosophila</span></div></div>
+  <div class="stage-foot"><span id="sim-clock">0.0 s simulados</span><span id="fps">— FPS</span><span id="position">x 0.0 · y 0.0 · z 0.0</span></div>
+</section>
+<aside class="sidebar">
+<section class="panel"><div class="section-title"><h2>Estado do organismo</h2><span class="live">AO VIVO</span></div>
+<div class="stats-grid"><div class="stat"><small>Energia</small><b id="energy">100%</b><div class="meter"><i id="energy-bar"></i></div></div><div class="stat"><small>Hidratação</small><b id="hydration">100%</b><div class="meter"><i id="hydration-bar"></i></div></div><div class="stat"><small>Fadiga</small><b id="fatigue">0%</b><div class="meter"><i id="fatigue-bar"></i></div></div><div class="stat"><small>Dopamina</small><b id="dopamine">0.00</b><div class="meter"><i id="dopamine-bar"></i></div></div></div>
+<div class="metrics"><div><small>Recompensa acumulada</small><b id="reward-total">0.00</b></div><div><small>Colisões</small><b id="collisions">0</b></div><div><small>Passos de treino</small><b id="updates">0</b></div><div><small>Altura</small><b id="altitude">0.0 m</b></div></div>
+</section>
+<section class="panel"><div class="section-title"><h2>Sistema nervoso periférico</h2><small>10 canais</small></div><div id="nerves" class="nerves"></div><p class="hint">Desative um nervo para simular bloqueio experimental. Os canais só conduzem sinais emitidos pelo cérebro.</p></section>
+<section class="panel"><div class="section-title"><h2>Aprendizado online</h2><span id="brain-state" class="tag">Exploração</span></div><canvas id="learning-chart" width="560" height="130"></canvas><div class="metrics"><div><small>Última recompensa</small><b id="last-reward">0.000</b></div><div><small>Taxa de aprendizado</small><b>0.0003</b></div><div><small>Algoritmo</small><b>PPO online</b></div><div><small>Dispositivo</small><b id="backend">CPU / GPU</b></div></div><div class="actions"><button id="save">Salvar cérebro JSON</button><button id="load">Carregar cérebro</button><input id="brain-file" type="file" accept="application/json" hidden></div></section>
+<section class="panel"><div class="section-title"><h2>Ambiente</h2><small>Intervenções</small></div><div class="actions"><button id="add-food">Adicionar glicose</button><button id="add-water">Adicionar água</button><button id="wind">Vento: desligado</button><button id="predator" class="danger">Predador: lançar</button></div><label class="slider-label">Intensidade do vento <input id="wind-power" type="range" min="0" max="8" step=".2" value="2"></label></section>
 </aside>
-<script src="mosca.js"></script>
-</body>
-</html>
+</main>
+<footer>Modelo artificial bioinspirado para experimentação computacional. Não representa um cérebro biológico real nem reproduz integralmente a fisiologia de Drosophila.</footer>
+<script type="module" src="src/main.js"></script>
+</body></html>
