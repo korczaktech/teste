@@ -49,7 +49,7 @@ test("interface mostra resultados medidos no teste físico",()=>{
 test("validação de sobrevivência mede ciclo completo de 120 segundos",()=>{
  assert.match(mainSource,/evolutionTestDuration=MAX_LIFESPAN_SECONDS/);
  assert.match(mainSource,/evolutionTestFood\+\+/);assert.match(mainSource,/evolutionTestWater\+\+/);assert.match(mainSource,/evolutionTestRest\+=dt/);
- assert.match(mainSource,/speed=20/);assert.match(mainSource,/fly\.apply\(actions,dt,wind,lastSensors\)/);
+ assert.doesNotMatch(mainSource,/speed=20|value="20"/);assert.match(mainSource,/speed=1;\$\("speed"\)\.value="1"/);assert.match(mainSource,/fly\.apply\(actions,dt,wind,lastSensors\)/);
  for(const id of ["evolution-test-food","evolution-test-water","evolution-test-rest","evolution-survival","evolution-food-estimate","evolution-water-estimate"])assert.ok(html.includes('id="'+id+'"'));
 });
 
