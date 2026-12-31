@@ -12,7 +12,7 @@ export class CerebroIA{
   const logp=action.reduce((a,v,i)=>a-.5*Math.pow((v-mu[i])/sigma,2)-Math.log(sigma)-.91894,0);
   return {state,action,oldLogp:logp};
  }
- act(s){const state=this.normalize(s);const st=tf.tensor2d([state]);const mean=this.actor.predict(st);const mu=Array.from(mean.dataSync());st.dispose();mean.dispose();const sample=this.sampleAction(mu,state);this.lastMean=mu;this.last={state:sample.state,action:sample.action,logp:sample.oldLogp};return sample.action}
+ act(s){const state=this.normalize(s);const st=tf.tensor2d([state]);const mean=this.actor.predict(st);const mu=Array.from(mean.dataSync());st.dispose();mean.dispose();const sample=this.sampleAction(mu,state);this.lastMean=mu;this.last={state:sample.state,action:sample.action,oldLogp:sample.oldLogp};return sample.action}
  actBatch(states){
   if(!this.ready)throw new Error("Cérebro ainda não inicializado.");
   if(!Array.isArray(states)||states.length===0)throw new RangeError("Lote de estados vazio.");
