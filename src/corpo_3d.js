@@ -25,7 +25,7 @@ export class Corpo3D{
   const thrust=lift*2.2*(g ? .5+g.forwardThrust : 1),q=this.rb.rotation(),forwardX=-2*(q.x*q.z+q.w*q.y),forwardZ=-(1-2*(q.x*q.x+q.y*q.y));
   const mass=Math.max(.001,this.rb.mass?.()||1),impulseScale=mass*dt,inertia=mass*.4*.19*.19,torqueScale=inertia*dt;
   this.rb.applyImpulse({x:(forwardX*thrust+(wind?.x||0)*.12)*impulseScale,y:lift*19.62*impulseScale,z:(forwardZ*thrust+(wind?.z||0)*.12)*impulseScale},true);
-  const grounded=this.rb.translation().y<.42,legDrive=(c[5]+c[6]+c[7])/3,legSteer=(c[5]-c[7])*.5;
+  const grounded=(this.rb.translation?.().y??1)<.42,legDrive=(c[5]+c[6]+c[7])/3,legSteer=(c[5]-c[7])*.5;
   if(grounded&&Math.abs(legDrive)>.001)this.rb.applyImpulse({x:forwardX*legDrive*1.4*impulseScale,y:0,z:forwardZ*legDrive*1.4*impulseScale},true);
   let roll=(right-left)*3,pitch=(c[3]-c[2])*2,yaw=c[4]*2+c[9]*.5+(grounded?legSteer*.7:0);
   if(g){const euler=new this.T.Euler().setFromQuaternion(new this.T.Quaternion(q.x,q.y,q.z,q.w));roll+=-euler.z*g.rollStability*2.4;yaw-=this.rb.angvel().y*g.yawControl*.45;pitch+=-euler.x*g.pitchStability*2.4;}
