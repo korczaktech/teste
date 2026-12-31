@@ -116,3 +116,19 @@ test("UI expõe vida, geração, recorde e contagem de sinapses modificadas",()=
  for(const id of ["life","life-bar","generation","alive-time","best-alive","neuron-changes","physics-lif-updates"])assert.ok(html.includes('id="'+id+'"'));
  assert.match(main,/synapsesModified/);
 });
+
+
+test("hidratação basal cai a zero em 120 segundos sem água",()=>{
+ const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D"),fly=Object.create(Corpo3D.prototype);
+ Object.assign(fly,{energy:1,hydration:1,fatigue:0,health:1,appliedLift:0});
+ for(let i=0;i<120*60;i++)fly.metabolize(1/60,{grounded:true});
+ assert.equal(fly.hydration,0);
+});
+
+test("voo consome água mais rápido que repouso",()=>{
+ const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D"),rest=Object.create(Corpo3D.prototype),flight=Object.create(Corpo3D.prototype);
+ for(const fly of [rest,flight])Object.assign(fly,{energy:1,hydration:1,fatigue:0,health:1,appliedLift:0});
+ flight.appliedLift=1;
+ for(let i=0;i<600;i++){rest.metabolize(1/60,{grounded:true});flight.metabolize(1/60,{grounded:false})}
+ assert.ok(flight.hydration<rest.hydration);
+});
