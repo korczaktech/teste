@@ -260,13 +260,13 @@ test("teacher forcing gera traços sem falsificar a saída LIF avaliada",()=>{
 test("PPO ensina a rede LIF por alvos motores sem acionar o PPO no lugar do corpo",()=>{
  const lif=fs.readFileSync(path.join(root,"src/rede_neuronal.js"),"utf8"),trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8"),main=fs.readFileSync(path.join(root,"src/main.js"),"utf8"),brain=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");
  assert.match(lif,/_stimulateTeacher\(actions\)/);assert.match(lif,/lastTeacherError/);assert.match(lif,/eligEdgeIdx/);
- assert.match(trainer,/this\.teachers=Array\.from/);assert.match(trainer,/teacher\.step\(states\[i\],1\/60,0,batch\.teacherActions\[i\]\)/);
+ assert.match(trainer,/this\.teachers=Array\.from/);assert.match(trainer,/teacher\.step\(states\[i\],1\/60,result\.dopamine,batch\.teacherActions\[i\]\)/);
  assert.match(main,/alpha<0\.001\?\(brain\.lastMean\|\|ppoActions\):null/);assert.match(brain,/teacherActions:means\.map/);assert.match(brain,/this\.lastMean=mu/);
 });
 
 test("loop integra sensores LIF, nervos, mistura PPO/LIF e controle de CPG",()=>{
   const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8"),body=fs.readFileSync(path.join(root,"src/corpo_3d.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
-  assert.match(main,/neuralNetwork\.step\(lastSensors,dt,dopamineDelta,alpha<0\.001\?\(brain\.lastMean\|\|ppoActions\):null\)/);
+  assert.match(main,/neuralNetwork\.step\(lastSensors,dt,dopamineDelta-fly\.boundaryContact\*\.25,alpha<0\.001\?\(brain\.lastMean\|\|ppoActions\):null\)/);
   assert.match(main,/nerves\.send\(neuralMotor,dt\)/);assert.match(main,/ppoActions\.map\(\(v,i\)=>v\*\(1-alpha\)\+nervousOutput\[i\]\*alpha\)/);
   assert.match(body,/cpgPhase/);assert.match(body,/cpgFrequency/);assert.doesNotMatch(body,/c\[5\]-c\[6\]/);
   for(const id of ["brain-blend","brain-blend-value","neuron-count","neuron-active","neuron-spikes","neuron-hz","physics-teacher-error"])assert.match(html,new RegExp('id="'+id+'"'));
