@@ -29,7 +29,7 @@ export class RedeNeuronal{
   this.activeList=new Int32Array(NEURON_COUNT);this.nextActiveList=new Int32Array(NEURON_COUNT);
   this.activeMask=new Uint8Array(NEURON_COUNT);this.nextActiveMask=new Uint8Array(NEURON_COUNT);
   this.sensorCommands=new Float32Array(CHANNELS);
-  this.activeCount=0;this.nextActiveCount=0;this.totalSpikes=0;this.lastSpikes=0;this.lastTeacherError=0;this.elapsed=0;this.steps=0;this.maxFiringRateHz=0;
+  this.activeCount=0;this.nextActiveCount=0;this.totalSpikes=0;this.lastSpikes=0;this.lastTeacherError=0;this.synapsesModified=0;this.elapsed=0;this.steps=0;this.maxFiringRateHz=0;
   this._build(seed>>>0);this.membrane.fill(RESTING_MV);
  }
  _build(seed){
@@ -55,7 +55,7 @@ export class RedeNeuronal{
  _encodeSensors(s){
   if(!s||s.length!==21)throw new RangeError("A rede LIF exige exatamente 21 sensores.");
   const c=this.sensorCommands;
-  c[0]=s[1]-s[0];c[1]=s[3]-s[2];c[2]=(s[4]-.5)*2;c[3]=s[10];c[4]=s[11];c[5]=s[12];c[6]=s[13];c[7]=s[18];c[8]=s[20];c[9]=s[15]+s[16]-1;
+  c[0]=s[1]-s[0];c[1]=s[3]-s[2];c[2]=Math.max(-1,Math.min(1,(s[7]-.5)*2-Math.max(0,Math.min(1,s[14]))*1.5));c[3]=s[10];c[4]=s[11];c[5]=s[12];c[6]=s[13];c[7]=s[18];c[8]=s[20];c[9]=s[15]+s[16]-1;
   for(let i=0;i<CHANNELS;i++)c[i]=Math.max(-1,Math.min(1,Number(c[i])||0));
   return c;
  }
@@ -95,7 +95,7 @@ export class RedeNeuronal{
    const slot=(head+n)%TRACE_LIMIT,age=step-this.eligStep[slot];
    const trace=this.eligValue[slot]*Math.exp(-age/TRACE_TAU_STEPS);
    const delta=Math.round(this.learningRate*signal*trace*255);
-   if(delta){const edge=this.eligEdgeIdx[slot];this.synapseWeight[edge]=Math.max(1,Math.min(255,this.synapseWeight[edge]+delta))}
+   if(delta){const edge=this.eligEdgeIdx[slot],previous=this.synapseWeight[edge],next=Math.max(1,Math.min(255,previous+delta));this.synapseWeight[edge]=next;if(next!==previous)this.synapsesModified++}
   }
  }
  step(sensors,dt=1/60,dopamine=0,teacherActions=null){
@@ -144,8 +144,20 @@ export class RedeNeuronal{
   this.lastSpikes=fired;this.totalSpikes+=fired;this.elapsed+=dt;this.maxFiringRateHz=Math.max(this.maxFiringRateHz,fired/(NEURON_COUNT*dt));
   return this.output;
  }
- mutateSynapses(rate=.015){const probability=Math.max(0,Math.min(.1,Number(rate)||0));let changed=0;for(let edge=0;edge<this.synapseWeight.length;edge++){if(Math.random()<probability){const delta=(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*12));this.synapseWeight[edge]=Math.max(1,Math.min(255,this.synapseWeight[edge]+delta));changed++}}return changed}
- getStats(){return {neurons:NEURON_COUNT,active:this.lastSpikes,lastSpikes:this.lastSpikes,totalSpikes:this.totalSpikes,frequencyHz:this.elapsed>0?this.totalSpikes/(NEURON_COUNT*this.elapsed):0,steps:this.steps,activeNeurons:this.activeCount,synapses:EDGE_COUNT,eligibilityTraces:this.eligibilityCount,eligibilityCapacity:TRACE_LIMIT,restingMv:RESTING_MV,thresholdMv:THRESHOLD_MV,spikeMv:SPIKE_MV}}
+ mutateSynapses(rate=.015){const probability=Math.max(0,Math.min(.1,Number(rate)||0));let changed=0;for(let edge=0;edge<this.synapseWeight.length;edge++){if(Math.random()<probability){const delta=(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*12)),previous=this.synapseWeight[edge],next=Math.max(1,Math.min(255,previous+delta));this.synapseWeight[edge]=next;if(next!==previous)changed++}}this.synapsesModified+=changed;return changed}
+ mergeSynapses(networks){
+  const sources=Array.isArray(networks)?networks.filter(network=>network?.synapseWeight?.length===this.synapseWeight.length):[];
+  if(!sources.length)return 0;
+  let changed=0;
+  for(let edge=0;edge<this.synapseWeight.length;edge++){
+   let total=0;for(let i=0;i<sources.length;i++)total+=sources[i].synapseWeight[edge];
+   const next=Math.max(1,Math.min(255,Math.round(total/sources.length))),previous=this.synapseWeight[edge];
+   if(next!==previous){this.synapseWeight[edge]=next;changed++}
+  }
+  this.synapsesModified+=changed;return changed;
+ }
+ punishRecentEligibility(signal=-1){const before=this.synapsesModified;this._applyPlasticity(Math.max(-1,Math.min(1,Number(signal)||0)),this.steps);return this.synapsesModified-before}
+ getStats(){return {neurons:NEURON_COUNT,active:this.lastSpikes,lastSpikes:this.lastSpikes,totalSpikes:this.totalSpikes,frequencyHz:this.elapsed>0?this.totalSpikes/(NEURON_COUNT*this.elapsed):0,steps:this.steps,activeNeurons:this.activeCount,synapses:EDGE_COUNT,synapsesModified:this.synapsesModified,eligibilityTraces:this.eligibilityCount,eligibilityCapacity:TRACE_LIMIT,restingMv:RESTING_MV,thresholdMv:THRESHOLD_MV,spikeMv:SPIKE_MV}}
  reset(){
   this.membrane.fill(RESTING_MV);this.refractory.fill(0);this.synapticInput.fill(0);this.nextSynapticInput.fill(0);this.inputCurrent.fill(0);
   this.output.fill(0);this.spikeCounts.fill(0);this.teacherDrive.fill(0);this.motorTrace.fill(0);this.postTrace.fill(0);this.traceStep.fill(0);this.lastSpikeStep.fill(0);
