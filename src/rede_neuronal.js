@@ -146,7 +146,7 @@ export class RedeNeuronal{
  }
  mutateSynapses(rate=.015){const probability=Math.max(0,Math.min(.1,Number(rate)||0));let changed=0;for(let edge=0;edge<this.synapseWeight.length;edge++){if(Math.random()<probability){const delta=(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*12)),previous=this.synapseWeight[edge],next=Math.max(1,Math.min(255,previous+delta));this.synapseWeight[edge]=next;if(next!==previous)changed++}}this.synapsesModified+=changed;return changed}
  mergeSynapses(networks){
-  const sources=Array.isArray(networks)?networks.filter(network=>network?.synapseWeight?.length===this.synapseWeight.length):[];
+  const sources=Array.isArray(networks)?networks.filter(network=>network?.synapseWeight?.length===this.synapseWeight.length&&network.colIdx?.length===this.colIdx.length&&network.colIdx.every((target,index)=>target===this.colIdx[index])):[];
   if(!sources.length)return 0;
   let changed=0;
   for(let edge=0;edge<this.synapseWeight.length;edge++){
