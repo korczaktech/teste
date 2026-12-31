@@ -29,7 +29,7 @@ export class RedeNeuronal{
   this.activeList=new Int32Array(NEURON_COUNT);this.nextActiveList=new Int32Array(NEURON_COUNT);
   this.activeMask=new Uint8Array(NEURON_COUNT);this.nextActiveMask=new Uint8Array(NEURON_COUNT);
   this.sensorCommands=new Float32Array(CHANNELS);
-  this.activeCount=0;this.nextActiveCount=0;this.totalSpikes=0;this.lastSpikes=0;this.elapsed=0;this.steps=0;this.maxFiringRateHz=0;
+  this.activeCount=0;this.nextActiveCount=0;this.totalSpikes=0;this.lastSpikes=0;this.lastTeacherError=0;this.elapsed=0;this.steps=0;this.maxFiringRateHz=0;
   this._build(seed>>>0);this.membrane.fill(RESTING_MV);
  }
  _build(seed){
@@ -102,14 +102,14 @@ export class RedeNeuronal{
   let teacherSignal=0;
   if(teacherActions){
    for(let i=0;i<MOTOR_COUNT;i++)teacherSignal+=Math.abs((Number(teacherActions[i])||0)-this.output[i]);
-   teacherSignal=teacherSignal/MOTOR_COUNT;
+   teacherSignal=teacherSignal/MOTOR_COUNT;this.lastTeacherError=teacherSignal;
    this._stimulateTeacher(teacherActions);
   }
   const dtMs=dt*1000,leak=Math.min(1,dtMs/20),step=++this.steps;
   this.spikeCounts.fill(0);this.nextActiveCount=0;let fired=0;
   for(let n=0;n<this.activeCount;n++){
    const i=this.activeList[n];this.activeMask[i]=0;
-   if(this.refractory[i]>0){this.refractory[i]=Math.max(0,this.refractory[i]-dtMs);this.membrane[i]=RESTING_MV;this._queueNext(i);continue}
+   if(this.refractory[i]>0){this.refractory[i]=Math.max(0,this.refractory[i]-dtMs);this.membrane[i]=RESTING_MV;this.inputCurrent[i]=0;this.synapticInput[i]=0;this._queueNext(i);continue}
    const synaptic=this.synapticInput[i];this.synapticInput[i]=0;
    const current=this.inputCurrent[i];this.inputCurrent[i]=0;
    const voltage=this.membrane[i]+(RESTING_MV-this.membrane[i])*leak+synaptic+current*dtMs;
@@ -145,6 +145,6 @@ export class RedeNeuronal{
   this.membrane.fill(RESTING_MV);this.refractory.fill(0);this.synapticInput.fill(0);this.nextSynapticInput.fill(0);this.inputCurrent.fill(0);
   this.output.fill(0);this.spikeCounts.fill(0);this.motorTrace.fill(0);this.postTrace.fill(0);this.traceStep.fill(0);this.lastSpikeStep.fill(0);
   this.eligibilityHead=0;this.eligibilityCount=0;this.activeMask.fill(0);this.nextActiveMask.fill(0);this.activeCount=0;this.nextActiveCount=0;
-  this.totalSpikes=0;this.lastSpikes=0;this.elapsed=0;this.steps=0;this.maxFiringRateHz=0;
+  this.totalSpikes=0;this.lastSpikes=0;this.lastTeacherError=0;this.elapsed=0;this.steps=0;this.maxFiringRateHz=0;
  }
 }
