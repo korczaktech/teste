@@ -13,32 +13,14 @@ export class Corpo3D{
  clearEvolutionGenome(){this.evolutionGenome=null;this.cpgFrequency=24}
  apply(commands,dt,wind,sensors=[]){
   const c=Array.from({length:10},(_,i)=>Math.max(-1,Math.min(1,Number(commands[i])||0))),g=this.evolutionGenome;
-  if(g){
-   const p=this.rb.translation(),v=this.rb.linvel(),heightError=1.25-p.y;
-   let wing=Math.max(.5,Math.min(1,(.5+(g.wingPower-.5)*.18+heightError*.22-v.y*.12)));
-   if(p.y<.58&&v.y<-.1)wing=Math.max(.5,wing-g.landingControl*.12);
-   const imbalance=(g.wingBalance-.5)*.08;
-   c[0]=Math.max(c[0],Math.min(1,wing+imbalance));c[1]=Math.max(c[1],Math.min(1,wing-imbalance));
-  }
-  if(g&&sensors.length>=18){
-   const foodSignal=Math.max(0,sensors[0])+Math.max(0,sensors[1]),waterSignal=Math.max(0,sensors[2])+Math.max(0,sensors[3]);
-   const energy=Math.max(0,Math.min(1,sensors[15])),hydration=Math.max(0,Math.min(1,sensors[16])),fatigue=Math.max(0,Math.min(1,sensors[17]));
-   const grounded=this.rb.translation().y<.42,seekFood=energy<.88&&foodSignal>.025,seekWater=hydration<.9&&waterSignal>.025,seek=seekFood||seekWater;
-   if(seek){
-    const left=(seekFood?Math.max(0,sensors[0])*g.foodSensitivity:0)+(seekWater?Math.max(0,sensors[2])*g.waterSensitivity:0);
-    const right=(seekFood?Math.max(0,sensors[1])*g.foodSensitivity:0)+(seekWater?Math.max(0,sensors[3])*g.waterSensitivity:0);
-    c[4]=Math.max(-1,Math.min(1,(right-left)*5*g.navigation));
-    c[0]=Math.min(c[0],.12);c[1]=Math.min(c[1],.12);
-    if(grounded){const p=this.rb.translation(),q=this.rb.rotation(),fx=-2*(q.x*q.z+q.w*q.y),fz=-(1-2*(q.x*q.x+q.y*q.y)),drive=Math.min(1,(foodSignal+waterSignal)*g.exploration*2);this.rb.applyImpulse({x:fx*drive*.018,y:0,z:fz*drive*.018},true)}
-    c[8]=Math.max(c[8],grounded?Math.max(seekFood?g.feedingDrive:0,seekWater?g.drinkingDrive:0):0);
-   }else if(fatigue>g.restThreshold){c[0]=Math.min(c[0],.12);c[1]=Math.min(c[1],.12)}
-  }
   this.motor.set(c);
   this.cpgPhase=(this.cpgPhase||0)+dt*2*Math.PI*(this.cpgFrequency||24);
-  const stroke=.5+.5*Math.sin(this.cpgPhase),verticalCommand=Math.max(0,Math.min(1,(c[0]+c[1])*.5));
+  const stroke=.5+.5*Math.sin(this.cpgPhase);
   const fatigueLimit=Math.max(0,1-this.fatigue*(g?1-.85*g.fatigueResistance:1)),cpgEnvelope=.92+.08*stroke;
-  const left=Math.max(0,c[0])*cpgEnvelope*fatigueLimit,right=Math.max(0,c[1])*cpgEnvelope*fatigueLimit;
-  const lift=verticalCommand*cpgEnvelope*fatigueLimit;
+  const wingPower=g?.wingPower??1,wingBalance=g?.wingBalance??.5;
+  const left=Math.max(0,c[0])*cpgEnvelope*fatigueLimit*(.65+.7*wingPower)*(1+(wingBalance-.5)*.1);
+  const right=Math.max(0,c[1])*cpgEnvelope*fatigueLimit*(.65+.7*wingPower)*(1-(wingBalance-.5)*.1);
+  const lift=(left+right)*.5;
   this.appliedLift=lift;
   const thrust=lift*2.2*(g ? .5+g.forwardThrust : 1),q=this.rb.rotation(),forwardX=-2*(q.x*q.z+q.w*q.y),forwardZ=-(1-2*(q.x*q.x+q.y*q.y));
   const mass=Math.max(.001,this.rb.mass?.()||1),impulseScale=mass*dt,inertia=mass*.4*.19*.19,torqueScale=inertia*dt;
