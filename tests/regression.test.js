@@ -427,3 +427,12 @@ test("otimização genética declara que seus resultados são heurísticos",()=>
  assert.match(html,/MODELO MATEMÁTICO · NÃO FÍSICO/);
  assert.match(html,/não simulam a mosca, não ensinam navegação/);
 });
+
+test("recompensa o progresso sensorial e o afastamento de limites sem comandar a direção",()=>{
+ const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+ const trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8");
+ assert.match(main,/resourceProgress=Math\.max\(-\.05,Math\.min\(\.05,\(resourceSignal-previousResourceSignal\)\*1\.5\)\)/);
+ assert.match(main,/boundaryProgress=Math\.max\(-\.06,Math\.min\(\.06,\(previousBoundary-fly\.boundaryContact\)\*\.8\)\)/);
+ assert.match(trainer,/previousBoundary-fly\.boundaryContact/);
+ assert.doesNotMatch(main,/c\[4\]=Math\.max\(-1,Math\.min\(1,\(right-left\)/);
+});
