@@ -19,11 +19,13 @@ test("associa consequência negativa às ações anteriores com decaimento tempo
  const event=memory.record("colisao_parede",{state:[1,0],action:[1,0],outcome:-1});
  const updated=memory.assignCredit(transitions,event);
  assert.equal(updated,3);
+ assert.ok(transitions[3].reward<0,"a ação que causou o evento recebe crédito");
  assert.ok(transitions[2].reward<0);
+ assert.ok(transitions[1].reward<0);
+ assert.ok(transitions[3].reward<transitions[2].reward);
  assert.ok(transitions[2].reward<transitions[1].reward);
- assert.ok(transitions[1].reward<transitions[0].reward);
- assert.equal(transitions[3].reward,0);
- assert.equal(transitions[2].events[0].type,"colisao_parede");
+ assert.equal(transitions[0].reward,0);
+ assert.equal(transitions[3].events[0].type,"colisao_parede");
 });
 
 test("consequências positivas reforçam experiências anteriores sem regra motora fixa",()=>{
@@ -31,7 +33,7 @@ test("consequências positivas reforçam experiências anteriores sem regra moto
  const transitions=[{reward:0,events:[]},{reward:0,events:[]}];
  const event=memory.record("alimentacao",{state:[.2],action:[-.3,.7],outcome:1});
  memory.assignCredit(transitions,event);
- assert.ok(transitions[0].reward>transitions[1].reward);
+ assert.ok(transitions[1].reward>transitions[0].reward,"a ação que causou o evento recebe o maior reforço");
  assert.deepEqual(event.action,[-.3,.7]);
  assert.deepEqual(event.state,[.2]);
 });
@@ -65,9 +67,11 @@ test("crédito de evento não atravessa trajetórias paralelas",()=>{
   {reward:0,events:[],trajectoryId:"arena-1"}
  ];
  const event=memory.record("colisao_parede",{state:[1],action:[1],outcome:-1,trajectoryId:"arena-1"});
- assert.equal(memory.assignCredit(transitions,event),1);
+ assert.equal(memory.assignCredit(transitions,event),2);
  assert.ok(transitions[0].reward<0);
- assert.equal(transitions[1].reward,0);
+ assert.ok(transitions[3].reward<0);
  assert.equal(transitions[1].reward,0);
  assert.equal(transitions[2].reward,0);
 });
+
+test("a ação atual recebe crédito mesmo sem transições anteriores",()=>{const memory=new MemoriaEventos({creditScale:.4});const transitions=[{reward:0,events:[],trajectoryId:"life-1"}];const event=memory.record("colisao_parede",{state:[1],action:[.8],outcome:-1,trajectoryId:"life-1"});assert.equal(memory.assignCredit(transitions,event),1);assert.ok(transitions[0].reward<0);assert.equal(transitions[0].events[0].age,0)});
