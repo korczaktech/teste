@@ -264,3 +264,58 @@ test("HUD expõe a rede neuronal e o loop conecta IA → neurônios → nervos",
   assert.match(main,/nerves\.send\(neuralMotor,dt\)/);
   for(const id of ["neuron-count","neuron-active","neuron-spikes","neuron-hz"])assert.match(html,new RegExp('id="'+id+'"'));
 });
+
+
+test("comandos motores não geram impulsos de rotação ilimitados",()=>{
+  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
+  const makeFly=()=>{
+    const calls=[];let angular={x:0,y:0,z:0};
+    const rb={
+      rotation:()=>({x:0,y:0,z:0,w:1}),
+      angvel:()=>angular,
+      applyImpulse:(v)=>calls.push({type:"linear",v}),
+      applyTorqueImpulse:(v)=>{calls.push({type:"torque",v});angular={x:v.x,y:v.y,z:v.z}},
+      setAngvel:(v)=>{calls.push({type:"clamp",v});angular=v}
+    };
+    const fly=Object.create(Corpo3D.prototype);fly.rb=rb;fly.motor=new Float32Array(10);fly.fatigue=0;
+    return {fly,calls,getAngular:()=>angular};
+  };
+  const a=makeFly(),b=makeFly(),commands=[1,1,1,-1,1,1,1,1,1,1];
+  a.fly.apply(commands,1/60,{x:0,z:0});
+  b.fly.apply(commands,1/30,{x:0,z:0});
+  const ta=a.calls.find(x=>x.type==="torque").v;
+  const tb=b.calls.find(x=>x.type==="torque").v;
+  assert.ok(Math.hypot(ta.x,ta.y,ta.z)<.01);
+  assert.ok(Math.abs(tb.x/ta.x-2)<1e-6);
+  assert.ok(Math.abs(tb.y/ta.y-2)<1e-6);
+});
+
+test("velocidade angular é limitada mesmo diante de rotação externa excessiva",()=>{
+  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
+  let angular={x:20,y:-10,z:5},clamped=null;
+  const fly=Object.create(Corpo3D.prototype);fly.motor=new Float32Array(10);fly.fatigue=0;
+  fly.rb={
+    rotation:()=>({x:0,y:0,z:0,w:1}),
+    angvel:()=>angular,
+    applyImpulse:()=>{},
+    applyTorqueImpulse:()=>{},
+    setAngvel:v=>{clamped=v;angular=v}
+  };
+  fly.apply(new Array(10).fill(0),1/60,{x:0,z:0});
+  assert.ok(clamped);
+  assert.ok(Math.hypot(clamped.x,clamped.y,clamped.z)<=2.2+1e-9);
+});
+
+test("pernas e probóscide não aplicam torque diretamente ao corpo",()=>{
+  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
+  const torques=[];
+  const fly=Object.create(Corpo3D.prototype);fly.motor=new Float32Array(10);fly.fatigue=0;
+  fly.rb={
+    rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0}),
+    applyImpulse:()=>{},applyTorqueImpulse:v=>torques.push(v),setAngvel:()=>{}
+  };
+  const commands=new Array(10).fill(0);commands[5]=1;commands[6]=-1;commands[7]=1;commands[8]=1;
+  fly.apply(commands,1/60,{x:0,z:0});
+  assert.equal(torques.length,1);
+  assert.deepEqual([torques[0].x,torques[0].y,torques[0].z],[0,0,0]);
+});
