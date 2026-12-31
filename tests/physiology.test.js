@@ -113,6 +113,6 @@ test("buffer de elegibilidade permanece pré-alocado em TypedArrays",()=>{
 
 test("UI expõe vida, geração, recorde e contagem de sinapses modificadas",()=>{
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8"),main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
- for(const id of ["life","life-bar","generation","alive-time","best-alive","neuron-changes"])assert.ok(html.includes('id="'+id+'"'));
+ for(const id of ["life","life-bar","generation","alive-time","best-alive","neuron-changes","physics-lif-updates"])assert.ok(html.includes('id="'+id+'"'));
  assert.match(main,/synapsesModified/);
 });
