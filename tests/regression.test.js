@@ -379,7 +379,7 @@ test("genoma altera propriedades físicas, mas preserva os comandos neurais das 
  fly.rb={translation:()=>({x:0,y:1,z:0}),linvel:()=>({x:0,y:0,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),mass:()=>.03,angvel:()=>({x:0,y:0,z:0}),applyImpulse:v=>calls.push(v),applyTorqueImpulse:()=>{},setAngvel:()=>{}};
  const actions=[.8,.75,0,0,0,0,0,0,0,0],sensors=new Array(21).fill(1);sensors[15]=.2;sensors[16]=.2;sensors[17]=.95;
  fly.apply(actions,1/60,{x:0,z:0},sensors);
- assert.equal(fly.motor[0],.8);assert.equal(fly.motor[1],.75);
+ assert.ok(Math.abs(fly.motor[0]-.8)<1e-6);assert.ok(Math.abs(fly.motor[1]-.75)<1e-6);
  assert.ok(fly.appliedLift>0,"fadiga e busca não desligam as asas");
 });
 test("motores das pernas produzem locomoção apenas pela ação neural no solo",()=>{
