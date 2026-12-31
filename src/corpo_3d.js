@@ -9,14 +9,14 @@ export class Corpo3D{
   this.motor.set(c);
   const left=Math.max(0,c[0]),right=Math.max(0,c[1]);
   const lift=(left+right)*.5;
-  const thrust=(left+right)*.5*.22;
+  const thrust=lift*2.2;
   const q=this.rb.rotation();
   const forwardX=-2*(q.x*q.z+q.w*q.y);
   const forwardZ=-(1-2*(q.x*q.x+q.y*q.y));
   const impulseScale=dt;
   this.rb.applyImpulse({
    x:(forwardX*thrust+(wind?.x||0)*.12)*impulseScale,
-   y:(lift*9.81-9.81*.48)*impulseScale,
+   y:(lift*19.62)*impulseScale,
    z:(forwardZ*thrust+(wind?.z||0)*.12)*impulseScale
   },true);
   // Only wing asymmetry, wing pitch and abdomen/head steering affect body attitude.
