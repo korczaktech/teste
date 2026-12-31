@@ -58,7 +58,7 @@ export class TreinadorFisico{
   return fly.sensors(rayDistance,0,odor,water);
  }
  stepEnvironment(env,action){
-  const dt=1/60,fly=env.fly,oldDistance=this.distance(env),previousTarget=env.target,before=fly.rb.linvel();
+  const dt=1/60,fly=env.fly,oldDistance=this.distance(env),previousTarget=env.target,previousBoundary=fly.boundaryContact,before=fly.rb.linvel();
   fly.apply(action,dt,{x:0,z:0});env.world.step();
   const p=fly.rb.translation(),v=fly.rb.linvel(),impactSpeed=Math.hypot(v.x-before.x,v.y-before.y,v.z-before.z);
   fly.contact=p.y<=.25?1:0;
@@ -83,6 +83,7 @@ export class TreinadorFisico{
   reward+=metabolism.reward;reward-=metabolism.energyCost*90+metabolism.waterCost*70;
   reward-=Math.max(0,.3-fly.energy)*.04+Math.max(0,.3-fly.hydration)*.04;
   reward-=Math.max(fly.boundaryContact,boundaryPressure)*.35;
+  reward+=Math.max(-.06,Math.min(.06,(previousBoundary-fly.boundaryContact)*.8));
   if(boundaryPressure>.65&&Math.hypot(v.x,v.z)<.08)reward-=.04;
   const out=maxHorizontal>4.82||p.y<.12||p.y>2.85;
   if(out)reward-=1.5;
