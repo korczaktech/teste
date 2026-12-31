@@ -44,7 +44,7 @@ export class RedeNeuronal{
    if(layer===-1){group=Math.floor(source/INPUT_PER_LANE);groupStart=group*INPUT_PER_LANE;nextStart=layerStarts[0]+group*GROUP_SIZE;nextSize=GROUP_SIZE}
    else{const start=layerStarts[layer],within=source-start;group=Math.floor(within/GROUP_SIZE);groupStart=start+group*GROUP_SIZE;nextStart=layerStarts[layer+1]+group*(layer===3?OUTPUT_PER_LANE:GROUP_SIZE);nextSize=layer===3?OUTPUT_PER_LANE:GROUP_SIZE}
    const targetCount=Math.min(ACTIVE_TARGETS,nextSize);
-   for(let k=0;k<FANOUT;k++){const edge=source*FANOUT+k;this.colIdx[edge]=k<6?nextStart+Math.floor(random()*targetCount):groupStart+Math.floor(random()*(layer===-1?INPUT_PER_LANE:GROUP_SIZE));this.synapseWeight[edge]=180}
+   for(let k=0;k<FANOUT;k++){const edge=source*FANOUT+k;let target;if(layer===-1&&k>=3&&k<6)target=OUTPUT_START+group*OUTPUT_PER_LANE+Math.floor(random()*OUTPUT_PER_LANE);else if(k<6)target=nextStart+Math.floor(random()*targetCount);else target=groupStart+Math.floor(random()*(layer===-1?INPUT_PER_LANE:GROUP_SIZE));this.colIdx[edge]=target;this.synapseWeight[edge]=180}
   }
   for(let source=OUTPUT_START;source<NEURON_COUNT;source++)this.rowPtr[source]=EDGE_COUNT;
   this.rowPtr[NEURON_COUNT]=EDGE_COUNT;
