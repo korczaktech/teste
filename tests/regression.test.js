@@ -203,7 +203,7 @@ test("rede spiking aloca 150 mil neurônios e CSR compacto",()=>{
   const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal();
   assert.equal(network.count,150000);assert.equal(network.membrane.length,150000);
   assert.ok(network.membrane.every(v=>v===-70));assert.equal(network.rowPtr.length,150001);
-  assert.equal(network.colIdx.length,150000*8);assert.equal(network.synapseWeight.length,150000*8);assert.equal(network.inputCurrent.length,150000);assert.ok(network.rowPtr.byteLength+network.colIdx.byteLength+network.synapseWeight.byteLength+network.neuronSign.byteLength<7_000_000);
+  assert.equal(network.colIdx.length,(150000-1280)*8);assert.equal(network.synapseWeight.length,(150000-1280)*8);assert.equal(network.inputCurrent.length,150000);assert.ok(network.rowPtr.byteLength+network.colIdx.byteLength+network.synapseWeight.byteLength+network.neuronSign.byteLength<7_000_000);
   assert.equal(network.neuronSign.length,150000);
   assert.ok(network.rowPtr[network.rowPtr.length-1]===network.colIdx.length);
 });
@@ -234,21 +234,34 @@ test("reset limpa estado ativo, traços e potenciais neuronais",()=>{
   network.step(sensors,1/60,1);network.reset();
   assert.ok(network.membrane.every(v=>v===-70));assert.equal(network.totalSpikes,0);
   assert.equal(network.lastSpikes,0);assert.equal(network.output.every(v=>v===0),true);
-  assert.equal(network.eligibility.size,0);assert.equal(network.activeCount,0);
+  assert.equal(network.eligibilityCount,0);assert.equal(network.activeCount,0);
 });
 test("plasticidade R-STDP mantém traços esparsos e usa modulação dopaminérgica",()=>{
   const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=new Array(21).fill(0);sensors[1]=1;
   for(let i=0;i<12;i++)network.step(sensors,1/60,1);
-  assert.ok(network.eligibility.size>0);assert.ok(network.eligibility.size<=100000);
-  assert.ok(network.synapseWeight instanceof Uint8Array);assert.ok(network.synapseWeight.some(v=>v>180),"dopamina positiva deve potencializar sinapses elegíveis");
+  assert.ok(network.eligibilityCount>0);assert.ok(network.eligibilityCount<=100000);
+  assert.equal(Object.prototype.toString.call(network.synapseWeight),"[object Uint8Array]");assert.ok(network.synapseWeight.some(v=>v>180),"dopamina positiva deve potencializar sinapses elegíveis");
   const depressed=new RedeNeuronal();for(let i=0;i<12;i++)depressed.step(sensors,1/60,-1);assert.ok(depressed.synapseWeight.some(v=>v<180),"modulação negativa deve deprimir sinapses elegíveis");
 });
-test("loop integra sensores LIF, nervos, mistura PPO/LIF e controle de CPG",()=>{
+
+test("buffer circular R-STDP é pré-alocado e não usa Map",()=>{
+ const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal();
+ assert.equal(network.eligEdgeIdx.length,100000);assert.equal(network.eligValue.length,100000);assert.equal(network.eligStep.length,100000);
+ assert.equal(network.eligEdgeIdx.byteLength+network.eligValue.byteLength+network.eligStep.byteLength,1200000);
+ assert.doesNotMatch(fs.readFileSync(path.join(root,"src/rede_neuronal.js"),"utf8"),/new Map\\s*\\(/);
+});
+test("PPO ensina a rede LIF por alvos motores sem acionar o PPO no lugar do corpo",()=>{
+ const lif=fs.readFileSync(path.join(root,"src/rede_neuronal.js"),"utf8"),trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8"),main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+ assert.match(lif,/_stimulateTeacher\\(actions\\)/);assert.match(lif,/lastTeacherError/);assert.match(lif,/eligEdgeIdx/);
+ assert.match(trainer,/this\\.teachers=Array\\.from/);assert.match(trainer,/teacher\\.step\\(states\\[i\\],1\\/60,0,batch\\.actions\\[i\\]\\)/);
+ assert.match(main,/alpha<0\\.001\\?ppoActions:null/);
+});
+\ntest("loop integra sensores LIF, nervos, mistura PPO/LIF e controle de CPG",()=>{
   const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8"),body=fs.readFileSync(path.join(root,"src/corpo_3d.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
   assert.match(main,/neuralNetwork\.step\(lastSensors,dt,dopamineDelta\)/);
   assert.match(main,/nerves\.send\(neuralMotor,dt\)/);assert.match(main,/ppoActions\.map\(\(v,i\)=>v\*\(1-alpha\)\+nervousOutput\[i\]\*alpha\)/);
   assert.match(body,/cpgPhase/);assert.match(body,/cpgFrequency/);assert.doesNotMatch(body,/c\[5\]-c\[6\]/);
-  for(const id of ["brain-blend","brain-blend-value","neuron-count","neuron-active","neuron-spikes","neuron-hz"])assert.match(html,new RegExp('id="'+id+'"'));
+  for(const id of ["brain-blend","brain-blend-value","neuron-count","neuron-active","neuron-spikes","neuron-hz","physics-teacher-error"])assert.match(html,new RegExp('id="'+id+'"'));
 });
 test("comandos motores não geram impulsos de rotação ilimitados",()=>{
   const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
@@ -327,5 +340,5 @@ test("mosca é autônoma e nenhum comando do teclado altera sua física",()=>{co
 test("treinamento por épocas preserva o cérebro e reinicia apenas o episódio",()=>{const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");assert.match(main,/function finishTrainingEpoch\(\)/);assert.match(main,/while\(brain\.buffer\.length>=16\)brain\.train\(true\)/);assert.match(main,/else resetEpisode\(\)/);assert.match(main,/trainingEpoch>=trainingEpochs/)});
 
 
-test("treinamento físico usa arenas Rapier, sensores e ações reais do corpo",()=>{const trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8");const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");const html=fs.readFileSync(path.join(root,"index.html"),"utf8");assert.match(trainer,/new this\.R\.World/);assert.match(trainer,/env\.world\.step\(\)/);assert.match(trainer,/fly\.apply\(action,dt/);assert.match(trainer,/this\.brain\.actBatch\(states\)/);assert.match(trainer,/rememberTransition/);assert.match(trainer,/progress\*2/);assert.match(main,/new TreinadorFisico/);assert.match(main,/\$\("train"\)\.disabled=true/);assert.match(main,/fly\.apply\(actions,dt,wind\)/);assert.match(html,/id="physics-train"/);assert.match(html,/id="physics-episodes"/)});
+test("treinamento físico usa arenas Rapier, sensores e ações reais do corpo",()=>{const trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8");const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");const html=fs.readFileSync(path.join(root,"index.html"),"utf8");assert.match(trainer,/new this\.R\.World/);assert.match(trainer,/env\.world\.step\(\)/);assert.match(trainer,/fly\.apply\(action,dt/);assert.match(trainer,/this\.brain\.actBatch\(states\)/);assert.match(trainer,/rememberTransition/);assert.match(trainer,/progress\*2/);assert.match(main,/new TreinadorFisico/);assert.match(main,/physics-teacher-error/);assert.match(main,/\$\("train"\)\.disabled=true/);assert.match(main,/fly\.apply\(actions,dt,wind\)/);assert.match(html,/id="physics-train"/);assert.match(html,/id="physics-episodes"/)});
 test("pré-treino sintético foi removido e inferência em lote alimenta PPO",()=>{const brain=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");assert.doesNotMatch(brain,/fastPretrain/);assert.match(brain,/actBatch\(states\)/);assert.match(brain,/rememberTransition\(sample,reward,nextState,terminal=false\)/);assert.match(brain,/format:"drosophila-brain-v2"/)});
