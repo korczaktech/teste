@@ -149,9 +149,7 @@ export class RedeNeuronal {
   }
 
   getStats(){
-    let active=0;
-    for(let i=0;i<NEURON_COUNT;i++)if(this.membrane[i]>RESTING_MV+0.1||this.refractory[i]>0)active++;
-    return {neurons:NEURON_COUNT,active,lastSpikes:this.lastSpikes,totalSpikes:this.totalSpikes,frequencyHz:this.elapsed>0?this.totalSpikes/(NEURON_COUNT*this.elapsed):0,steps:this.steps,restingMv:RESTING_MV,thresholdMv:THRESHOLD_MV,spikeMv:SPIKE_MV};
+    return {neurons:NEURON_COUNT,active:this.lastSpikes,lastSpikes:this.lastSpikes,totalSpikes:this.totalSpikes,frequencyHz:this.elapsed>0?this.totalSpikes/(NEURON_COUNT*this.elapsed):0,steps:this.steps,restingMv:RESTING_MV,thresholdMv:THRESHOLD_MV,spikeMv:SPIKE_MV};
   }
 
   reset(){
