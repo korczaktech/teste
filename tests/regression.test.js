@@ -1,0 +1,189 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+function loadClass(file,className,globals={}) {
+  let source=fs.readFileSync(path.join(root,file),"utf8");
+  source=source.replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(class|const|function))/g,"");
+  const context={...globals};
+  vm.createContext(context);
+  vm.runInContext(source+";globalThis.__exported="+className+";",context,{filename:file});
+  return context.__exported;
+}
+
+test("contrato sensorial e motor permanece 18 → 10",()=>{
+  const source=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");
+  assert.match(source,/SENSOR_COUNT\s*=\s*18/);
+  assert.match(source,/MOTOR_COUNT\s*=\s*10/);
+  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+  for(const id of ["pause","speed","reset","save","load","brain-file","add-food","add-water","wind","predator","learning-chart","nerves"]) assert.match(html,new RegExp('id="'+id+'"'));
+});
+
+test("SistemaNervoso tem dez canais e todos iniciam sem disparo",()=>{
+  const SistemaNervoso=loadClass("src/sistema_nervoso.js","SistemaNervoso");
+  const nerves=new SistemaNervoso();
+  assert.equal(nerves.channels.length,10);
+  assert.ok(nerves.channels.every(n=>n.fatigue===0&&!n.blocked&&n.queue.length===0));
+  assert.deepEqual(Array.from(nerves.send(new Array(10).fill(0),1/60)),new Array(10).fill(0));
+});
+
+test("nervo respeita latência antes de conduzir o pulso",()=>{
+  const SistemaNervoso=loadClass("src/sistema_nervoso.js","SistemaNervoso");
+  const nerves=new SistemaNervoso();
+  const command=new Array(10).fill(0);command[0]=1;
+  assert.equal(nerves.send(command,1/60)[0],0);
+  assert.equal(nerves.send(command,1/60)[0],0);
+  assert.ok(nerves.send(command,1/60)[0]>0);
+});
+
+test("bloqueio interrompe o nervo e descarta pulsos pendentes",()=>{
+  const SistemaNervoso=loadClass("src/sistema_nervoso.js","SistemaNervoso");
+  const nerves=new SistemaNervoso();
+  const command=new Array(10).fill(0);command[0]=1;
+  nerves.send(command,1/60);
+  nerves.setBlocked(0,true);
+  assert.equal(nerves.channels[0].queue.length,0);
+  for(let i=0;i<8;i++)assert.equal(nerves.send(command,1/60)[0],0);
+  nerves.setBlocked(0,false);
+  assert.equal(nerves.send(command,1/60)[0],0);
+});
+
+test("fadiga aumenta com uso e recuperação reduz fadiga",()=>{
+  const SistemaNervoso=loadClass("src/sistema_nervoso.js","SistemaNervoso");
+  const nerves=new SistemaNervoso();
+  const command=new Array(10).fill(0);command[0]=1;
+  for(let i=0;i<120;i++)nerves.send(command,1/60);
+  assert.ok(nerves.channels[0].fatigue>0);
+  const before=nerves.channels[0].fatigue;
+  nerves.send(new Array(10).fill(0),10);
+  assert.ok(nerves.channels[0].fatigue<before);
+});
+
+test("reset limpa fadiga e filas de todos os nervos",()=>{
+  const SistemaNervoso=loadClass("src/sistema_nervoso.js","SistemaNervoso");
+  const nerves=new SistemaNervoso();
+  for(const n of nerves.channels){n.fatigue=.7;n.queue.push({t:.1,v:1})}
+  nerves.reset();
+  assert.ok(nerves.channels.every(n=>n.fatigue===0&&n.queue.length===0));
+});
+
+test("configuração CCD pertence ao descritor Rapier, não ao corpo criado",()=>{
+  const calls=[];
+  const desc={setTranslation(){return this},setLinearDamping(){return this},setAngularDamping(){return this},enabledRotations(){return this},setCcdEnabled(v){calls.push(["descriptor",v]);return this}};
+  const R={RigidBodyDesc:{dynamic:()=>desc},ColliderDesc:{ball:()=>({setDensity(){return this},setFriction(){return this},setRestitution(){return this}})}};
+  const rb={};
+  const world={createRigidBody(d){assert.equal(d,desc);return rb},createCollider(){return {}}};
+  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D",{window:{RAPIER:R}});
+  const fly=Object.create(Corpo3D.prototype);
+  fly.attachPhysics(world);
+  assert.deepEqual(calls,[["descriptor",true]]);
+  assert.equal(fly.rb,rb);
+  assert.equal(typeof fly.rb.setCcdEnabled,"undefined");
+});
+
+test("vetor sensorial do corpo tem exatamente 18 valores finitos",()=>{
+  class Vector3 {
+    constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z})}
+    applyQuaternion(){return this}
+    clone(){return new Vector3(this.x,this.y,this.z)}
+    negate(){this.x=-this.x;this.y=-this.y;this.z=-this.z;return this}
+    add(v){this.x+=v.x;this.y+=v.y;this.z+=v.z;return this}
+    normalize(){return this}
+  }
+  class Quaternion{constructor(x,y,z,w){Object.assign(this,{x,y,z,w})}}
+  class Euler{setFromQuaternion(){this.x=0;this.z=0;return this}}
+  const T={Vector3,Quaternion,Euler};
+  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
+  const fly=Object.create(Corpo3D.prototype);fly.T=T;fly.energy=.8;fly.hydration=.7;fly.fatigue=.2;fly.contact=1;
+  fly.rb={translation:()=>({x:0,y:1,z:0}),linvel:()=>({x:0,y:0,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0})};
+  const sensors=fly.sensors(()=>2,.3,()=>.4,()=>.5);
+  assert.equal(sensors.length,18);
+  assert.ok(sensors.every(Number.isFinite));
+  assert.deepEqual(sensors.slice(0,4),[.4,.4,.5,.5]);
+  assert.deepEqual(sensors.slice(15),[.8,.7,.2]);
+});
+
+test("ambiente calcula gradiente e consome cada fonte uma única vez",()=>{
+  const Ambiente3D=loadClass("src/ambiente_3d.js","Ambiente3D");
+  const env=Object.create(Ambiente3D.prototype);env.food=[{x:0,z:0,group:{id:1}}];env.water=[];env.scene={removed:[],remove(g){this.removed.push(g)}};
+  assert.equal(env.concentration(0,0,"food"),1);
+  assert.ok(env.concentration(1,0,"food")>0);
+  assert.equal(env.consume(0,0),"food");
+  assert.equal(env.consume(0,0),null);
+  assert.equal(env.food.length,0);
+  assert.equal(env.scene.removed.length,1);
+});
+
+test("vento desligado é zero e vento ligado respeita intensidade",()=>{
+  const Ambiente3D=loadClass("src/ambiente_3d.js","Ambiente3D");
+  const env=Object.create(Ambiente3D.prototype);env.windOn=false;env.windPower=5;
+  assert.deepEqual(env.wind(0,0,1),{x:0,z:0});
+  env.windOn=true;
+  const wind=env.wind(0,0,1);
+  assert.ok(Number.isFinite(wind.x)&&Number.isFinite(wind.z));
+  assert.ok(Math.hypot(wind.x,wind.z)<=5*.12*Math.SQRT2+1e-9);
+});
+
+test("ameaça retorna intensidade limitada a 0..1",()=>{
+  const Ambiente3D=loadClass("src/ambiente_3d.js","Ambiente3D");
+  const env=Object.create(Ambiente3D.prototype);env.predators=[{group:{position:{x:0,z:0}}}];
+  assert.equal(env.nearestThreat(0,0),1);
+  assert.equal(env.nearestThreat(10,10),0);
+});
+
+test("telemetria acumula recompensa e limita histórico a 120 amostras",()=>{
+  const Telemetria=loadClass("src/telemetria.js","Telemetria");
+  const telemetry=new Telemetria();
+  for(let i=0;i<125;i++)telemetry.record(i);
+  assert.equal(telemetry.samples.length,120);
+  assert.equal(telemetry.last,124);
+  assert.equal(telemetry.reward,7750);
+});
+
+test("normalização do cérebro limita canais contínuos e orientações",()=>{
+  const CerebroIA=loadClass("src/cerebro_ia.js","CerebroIA",{tf:{}});
+  const brain=Object.create(CerebroIA.prototype);
+  const values=brain.normalize([-4,2,...new Array(9).fill(.5),-2,2,4,-1,2,.5,.7]);
+  assert.equal(values.length,18);
+  assert.equal(values[0],0);
+  assert.equal(values[1],1);
+  assert.equal(values[11],-1);
+  assert.equal(values[12],1);
+  assert.equal(values[13],1);
+  assert.equal(values[14],0);
+  assert.equal(values[15],1);
+});
+
+test("estado salvo declara versão e dimensões do contrato",()=>{
+  const source=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");
+  assert.match(source,/format:"drosophila-brain-v1"/);
+  assert.match(source,/sensorCount:SENSOR_COUNT/);
+  assert.match(source,/motorCount:MOTOR_COUNT/);
+  assert.match(source,/Arquivo de cérebro incompatível/);
+});
+
+test("loop de física usa passo fixo de 60 Hz e limite de passos por frame",()=>{
+  const source=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+  assert.match(source,/const fixed=1\/60/);
+  assert.match(source,/world\.timestep=fixed/);
+  assert.match(source,/steps<40/);
+  assert.match(source,/speed=1/);
+});
+
+test("todos os módulos importados pelo ponto de entrada existem",()=>{
+  const source=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+  const imports=[...source.matchAll(/from\s+["'](\.\/[^"']+)["']/g)].map(m=>m[1]);
+  for(const specifier of imports)assert.ok(fs.existsSync(path.join(root,"src",specifier.slice(2))),specifier);
+});
+
+test("todos os seletores estáticos usados pelo main existem na interface",()=>{
+  const source=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+  const ids=[...source.matchAll(/\$\(["']([^"']+)["']\)/g)].map(m=>m[1]);
+  const missing=[...new Set(ids)].filter(id=>!html.includes('id="'+id+'"')&&!html.includes("id='"+id+"'")&&!id.startsWith("nerve-"));
+  assert.deepEqual(missing,[]);
+});
