@@ -7,6 +7,7 @@ import {fileURLToPath} from "node:url";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8");
 const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 
 test("treinador reutiliza sensores calculados no passo físico anterior",()=>{
  assert.match(trainer,/env\.currentState=this\.sensors\(env\)/);
@@ -34,4 +35,9 @@ test("treinamento acelerado mantém PPO e transfere sinapses LIF ao concluir",()
  assert.match(main,/physicsTrainer\.getProgress\(\)/);
  assert.match(trainer,/this\.brain\.rememberTransition/);
  assert.match(trainer,/this\.brain\.train\(\)/);
+});
+
+test("lote padrão executa mil episódios em quatro arenas",()=>{
+ assert.match(html,/id="physics-episodes"[^>]*value="250"/);
+ assert.match(main,/parallel:4,episodeSteps:240,episodes,teacherInterval:3/);
 });
