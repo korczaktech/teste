@@ -453,7 +453,7 @@ test("desconectar IA zera motores e congela todos os atuadores ativos",()=>{
  const fly=Object.create(Corpo3D.prototype);fly.motor=new Float32Array(10).fill(.8);fly.motorConnection=true;fly.appliedLift=1;fly.cpgPhase=4;fly.fatigue=0;let impulses=0,torques=0;
  fly.rb={mass:()=>.03,rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0}),applyImpulse:()=>impulses++,applyTorqueImpulse:()=>torques++,setLinvel:v=>fly.linearVelocity=v,setAngvel:v=>fly.angularVelocity=v};
  fly.setMotorConnection(false);fly.apply(new Array(10).fill(1),1/60,{x:0,z:0});
- assert.deepEqual(Array.from(fly.motor),new Array(10).fill(0));assert.equal(fly.appliedLift,0);assert.equal(fly.cpgPhase,4);assert.equal(impulses,0);assert.equal(torques,0);assert.deepEqual(fly.linearVelocity,{x:0,y:0,z:0});assert.deepEqual(fly.angularVelocity,{x:0,y:0,z:0});
+ assert.deepEqual(Array.from(fly.motor),new Array(10).fill(0));assert.equal(fly.appliedLift,0);assert.equal(fly.cpgPhase,4);assert.equal(impulses,0);assert.equal(torques,0);assert.equal(fly.linearVelocity.x,0);assert.equal(fly.linearVelocity.y,0);assert.equal(fly.linearVelocity.z,0);assert.equal(fly.angularVelocity.x,0);assert.equal(fly.angularVelocity.y,0);assert.equal(fly.angularVelocity.z,0);
 });
 test("descanso só recupera energia e fadiga quando explicitamente em repouso",()=>{
  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");const fly=Object.create(Corpo3D.prototype);fly.energy=.1;fly.hydration=1;fly.fatigue=.9;fly.health=1;fly.appliedLift=0;fly.evolutionGenome=null;
