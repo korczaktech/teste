@@ -6,7 +6,7 @@ export class MemoriaEventos {
  record(type,{state=[],action=[],outcome=0,severity=1,step=0,details=null}={}){
   if(typeof type!=="string"||!type.trim())throw new TypeError("Evento precisa ter um tipo identificado.");
   if(!Array.isArray(state)||!Array.isArray(action))throw new TypeError("Contexto do evento inválido.");
-  const event={type,state:state.map(Number),action:action.map(Number),outcome:Math.max(-1,Math.min(1,Number(outcome)||0)),severity:Math.max(0,Math.min(1,Number(severity)||0)),step:Number(step)||0,details:details&&typeof details==="object"?{...details}:null};
+  const event={type,state:state.map(Number),action:action.map(Number),outcome:Math.max(-1,Math.min(1,(Number(outcome)||0)*Math.max(0,Math.min(1,Number(severity)||0)))),severity:Math.max(0,Math.min(1,Number(severity)||0)),step:Number(step)||0,details:details&&typeof details==="object"?{...details}:null};
   this.records.push(event);if(this.records.length>this.capacity)this.records.shift();
   this.counts[type]=(this.counts[type]||0)+1;this.lastEvent=event;return event;
  }
@@ -23,7 +23,7 @@ export class MemoriaEventos {
   return updated;
  }
  getStats(){
-  return {total:this.records.length,counts:{...this.counts},lastEvent:this.lastEvent?.type||"—",lastOutcome:this.lastEvent?.outcome??0};
+  return {total:Object.values(this.counts).reduce((sum,count)=>sum+count,0),stored:this.records.length,counts:{...this.counts},lastEvent:this.lastEvent?.type||"—",lastOutcome:this.lastEvent?.outcome??0};
  }
  exportState(){return {format:"drosophila-event-memory-v1",records:this.records,counts:{...this.counts}}}
  importState(data){
