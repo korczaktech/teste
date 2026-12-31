@@ -1,128 +1,55 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <title>Simulação Biológica: Drosophila (10m x 10m | 150k Neurônios)</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #0d1117;
-      color: #c9d1d9;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      display: flex;
-      height: 100vh;
-      overflow: hidden;
-    }
-    #area-simulacao {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      background: #090c10;
-    }
-    canvas {
-      background: #161b22;
-      border: 2px solid #30363d;
-      border-radius: 6px;
-      cursor: crosshair;
-      box-shadow: 0 0 40px rgba(0,0,0,0.8);
-    }
-    #hud {
-      width: 340px;
-      background: #161b22;
-      border-left: 1px solid #30363d;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-      font-size: 13px;
-    }
-    h2 { margin: 0; font-size: 16px; color: #58a6ff; border-bottom: 1px solid #30363d; padding-bottom: 8px; }
-    .card {
-      background: #0d1117;
-      border: 1px solid #21262d;
-      border-radius: 6px;
-      padding: 10px 12px;
-    }
-    .linha { display: flex; justify-content: space-between; margin-bottom: 6px; }
-    .barra-fundo { width: 100%; height: 8px; background: #21262d; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
-    .barra { height: 100%; transition: width 0.1s; }
-    .controles { display: flex; gap: 6px; flex-wrap: wrap; }
-    button {
-      background: #21262d;
-      color: #c9d1d9;
-      border: 1px solid #30363d;
-      padding: 6px 10px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 12px;
-      flex: 1;
-    }
-    button:hover { background: #30363d; }
-    button.ativo { background: #1f6feb; border-color: #388bfd; color: white; }
-    .badge { padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 11px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mosca — Rede Neural de Disparos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090c10;color:#c9d1d9;font:14px system-ui,sans-serif;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 330px}
+main{padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-width:0}
+canvas{display:block;max-width:100%;background:#11161d;border:1px solid #30363d;border-radius:6px}
+#world{width:min(750px,100%);height:auto;aspect-ratio:1}#eeg{width:min(680px,100%);height:auto;aspect-ratio:2.3}
+aside{background:#161b22;border-left:1px solid #30363d;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+h1{font-size:18px;color:#58a6ff;margin:0}h2{font-size:13px;color:#8b949e;margin:0 0 8px}
+.card{background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:11px}
+.metric{display:flex;justify-content:space-between;gap:8px;margin:5px 0}.metric b{font-variant-numeric:tabular-nums}
+button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:5px;padding:9px;cursor:pointer;flex:1}button:hover{background:#30363d}.green{background:#238636}.blue{background:#1f6feb}.red{background:#b62324}
+.controls{display:flex;gap:6px;flex-wrap:wrap}.muted{color:#8b949e;font-size:12px;line-height:1.45}
+@media(max-width:850px){body{display:flex;flex-direction:column}main{padding:10px}aside{border-left:0;border-top:1px solid #30363d;overflow:visible}.card{padding:10px}}
+</style>
 </head>
 <body>
-
-  <div id="area-simulacao">
-    <canvas id="ambiente" width="750" height="750"></canvas>
-    <div style="margin-top: 8px; font-size: 12px; color: #8b949e;">
-      Escala do Ambiente: <b>10,0m × 10,0m</b> (Cada grade = 1,0 metro) | Clique no mapa conforme a ferramenta selecionada
-    </div>
-  </div>
-
-  <div id="hud">
-    <h2>Conectoma Drosophila (150k)</h2>
-
-    <div class="card">
-      <div class="linha"><span>Estado Comportamental:</span> <span id="estado" class="badge" style="background:#238636;color:#fff;">VOANDO</span></div>
-      <div class="linha"><span>Modo Locomoção:</span> <b id="locomocao">Voo Livre</b></div>
-      <div class="linha"><span>Posição Real:</span> <b id="pos-metros">5.00m, 5.00m</b></div>
-      <div class="linha"><span>Velocidade Real:</span> <b id="vel-real">0.00 m/s</b></div>
-      <div class="linha"><span>Tick Cerebral (150k):</span> <b id="cpu-ms" style="color:#58a6ff;">0.00 ms</b></div>
-    </div>
-
-    <div class="card">
-      <div class="linha"><span>Energia (Glicose):</span> <b id="txt-energia">80%</b></div>
-      <div class="barra-fundo"><div id="bar-energia" class="barra" style="width:80%; background:#3fb950;"></div></div>
-
-      <div class="linha"><span>Hidratação (Água):</span> <b id="txt-agua">85%</b></div>
-      <div class="barra-fundo"><div id="bar-agua" class="barra" style="width:85%; background:#58a6ff;"></div></div>
-
-      <div class="linha"><span>Fadiga Muscular (Asas):</span> <b id="txt-fadiga">10%</b></div>
-      <div class="barra-fundo"><div id="bar-fadiga" class="barra" style="width:10%; background:#d29922;"></div></div>
-
-      <div class="linha"><span>Estresse / Medo:</span> <b id="txt-medo">0%</b></div>
-      <div class="barra-fundo"><div id="bar-medo" class="barra" style="width:0%; background:#f85149;"></div></div>
-    </div>
-
-    <div class="card">
-      <div style="margin-bottom:6px; font-weight:bold;">Atividade dos Lobos Cerebrais:</div>
-      <div class="linha"><span>Lobo Óptico (Visão):</span> <b id="lobo-visao">0%</b></div>
-      <div class="linha"><span>Lobo Antenal (Olfato):</span> <b id="lobo-olfato">0%</b></div>
-      <div class="linha"><span>Corpos Cogumelo (Memória):</span> <b id="lobo-memoria">0 zonas</b></div>
-      <div class="linha"><span>Vento Atual:</span> <b id="info-vento">Leste (0.4 m/s)</b></div>
-    </div>
-
-    <div class="card">
-      <div style="margin-bottom:6px; font-weight:bold;">Ferramenta do Clique no Mapa:</div>
-      <div class="controles">
-        <button id="btn-comida" class="ativo" onclick="setFerramenta('comida')">🍎 + Comida</button>
-        <button id="btn-agua" onclick="setFerramenta('agua')">💧 + Água</button>
-        <button id="btn-susto" onclick="setFerramenta('susto')">👋 Tapa/Susto</button>
-      </div>
-      <div class="controles" style="margin-top:6px;">
-        <button onclick="mudarVento()">💨 Mudar Vento</button>
-        <button onclick="resetarMosca()">🔄 Nova Mosca</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="mosca.js"></script>
+<main>
+<canvas id="world" width="750" height="500"></canvas>
+<canvas id="eeg" width="680" height="290"></canvas>
+<div class="muted">Mapa: verde = alimento · azul = água · mova o ponteiro perto da mosca para estímulo visual.</div>
+</main>
+<aside>
+<h1>Cérebro da mosca — SNN + STDP</h1>
+<div class="card">
+<div class="metric"><span>Neurônios</span><b>2.000</b></div>
+<div class="metric"><span>Sinapses</span><b>40.000</b></div>
+<div class="metric"><span>Excitatórios / inibitórios</span><b>80% / 20%</b></div>
+<div class="metric"><span>Disparos por segundo</span><b id="spikes-sec">0 Hz</b></div>
+<div class="metric"><span>Simulação</span><b id="sim-time">0 ms</b></div>
+<div class="metric"><span>Tempo do passo</span><b id="cpu-ms">0 ms</b></div>
+<div class="metric"><span>Plasticidade STDP</span><b id="plasticity">Ativa</b></div>
+</div>
+<div class="card">
+<h2>Potenciais e estado corporal</h2>
+<div class="metric"><span>Potencial médio</span><b id="mean-v">-70 mV</b></div>
+<div class="metric"><span>Energia</span><b id="energy">80%</b></div>
+<div class="metric"><span>Recompensa / dopamina</span><b id="dopamine">0.00</b></div>
+<div class="metric"><span>Atividade motora E / D</span><b id="motors">0 / 0</b></div>
+</div>
+<div class="card">
+<h2>Intervenções</h2>
+<div class="controls"><button class="green" id="reward">Injetar dopamina</button><button class="red" id="shock">Choque sensorial</button></div>
+<div class="controls" style="margin-top:6px"><button class="blue" id="food">Repor comida</button><button id="reset">Reiniciar cérebro</button></div>
+<p class="muted">Clique no ambiente para acrescentar alimento. A proximidade do ponteiro ativa os sensores visuais.</p>
+</div>
+<div class="card muted">Modelo computacional inspirado em neurônios de disparo. Não é tecido biológico nem uma reprodução fiel do cérebro de Drosophila.</div>
+</aside>
+<script src="mosca.js"></script>
 </body>
 </html>
