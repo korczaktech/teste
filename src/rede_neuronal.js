@@ -103,8 +103,9 @@ export class RedeNeuronal{
   this.stimulate(sensors);
   let teacherSignal=0;
   if(teacherActions){
-   for(let i=0;i<MOTOR_COUNT;i++)teacherSignal+=Math.abs((Number(teacherActions[i])||0)-this.output[i]);
-   teacherSignal=teacherSignal/MOTOR_COUNT;this.lastTeacherError=teacherSignal;
+   let absoluteError=0,signedError=0;
+   for(let i=0;i<MOTOR_COUNT;i++){const target=Math.max(-1,Math.min(1,Number(teacherActions[i])||0)),prediction=this.output[i];absoluteError+=Math.abs(target-prediction);signedError+=Math.abs(target)<.05?-Math.abs(prediction):Math.sign(target)*(target-prediction)}
+   this.lastTeacherError=absoluteError/MOTOR_COUNT;teacherSignal=Math.max(-1,Math.min(1,signedError*.25));
    this._stimulateTeacher(teacherActions);
   }
   const dtMs=dt*1000,leak=Math.min(1,dtMs/20),step=++this.steps;
@@ -127,6 +128,7 @@ export class RedeNeuronal{
      this._pushEligibility(edge,this.postTrace[target]>.02?1:.35,step);
     }
    }else{
+    if(i>=OUTPUT_START)this.teacherDrive[i-OUTPUT_START]=0;
     this.membrane[i]=Math.max(-100,Math.min(20,voltage));
     if(Math.abs(this.membrane[i]-RESTING_MV)>.08||this.nextSynapticInput[i]!==0)this._queueNext(i);
    }
