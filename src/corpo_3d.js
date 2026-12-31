@@ -13,7 +13,7 @@ export class Corpo3D{
   const q=this.rb.rotation();
   const forwardX=-2*(q.x*q.z+q.w*q.y);
   const forwardZ=-(1-2*(q.x*q.x+q.y*q.y));
-  const impulseScale=dt;
+  const mass=Math.max(.001,this.rb.mass?.()||1),impulseScale=mass*dt,inertia=mass*.4*.19*.19,torqueScale=inertia*dt;
   this.rb.applyImpulse({
    x:(forwardX*thrust+(wind?.x||0)*.12)*impulseScale,
    y:(lift*19.62)*impulseScale,
