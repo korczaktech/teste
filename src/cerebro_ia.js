@@ -1,22 +1,24 @@
 import * as tf from "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/+esm";
 export const SENSOR_COUNT=21, MOTOR_COUNT=10;
 export class CerebroIA{
- constructor(){this.ready=false;this.steps=0;this.totalReward=0;this.dopamine=0;this.buffer=[];this.rewardHistory=[];this.sigma=.32;this.actor=null;this.critic=null;this.optimizer=null;this.backend="cpu";}
+ constructor(){this.ready=false;this.steps=0;this.totalReward=0;this.dopamine=0;this.buffer=[];this.rewardHistory=[];this.sigma=.6;this.actor=null;this.critic=null;this.optimizer=null;this.backend="cpu";}
  async init(){try{await tf.ready();try{await tf.setBackend("webgl");await tf.ready()}catch{}this.backend=tf.getBackend();this.actor=this.network(MOTOR_COUNT);this.critic=this.network(1);this.optimizer=tf.train.adam(.0003);this.ready=true;return this.backend}catch(e){console.error("TensorFlow.js:",e);throw e}}
  network(output){const m=tf.sequential();m.add(tf.layers.dense({inputShape:[SENSOR_COUNT],units:64,activation:"tanh",kernelInitializer:"glorotUniform"}));m.add(tf.layers.dense({units:64,activation:"tanh"}));m.add(tf.layers.dense({units:output,activation:output===1?"linear":"tanh"}));return m}
  normalize(s){return s.map((v,i)=>(i>=11&&i<=13)||(i>=18&&i<=20)?Math.max(-1,Math.min(1,v)):Math.max(0,Math.min(1,v)))}
- act(s){const state=this.normalize(s);const st=tf.tensor2d([state]);const mean=this.actor.predict(st);const mu=Array.from(mean.dataSync());st.dispose();mean.dispose();const action=mu.map(v=>Math.max(-1,Math.min(1,v+(Math.random()*2-1)*this.sigma)));const logp=action.reduce((a,v,i)=>a-.5*Math.pow((v-mu[i])/this.sigma,2)-Math.log(this.sigma)-.91894,0);this.last={state,action,logp};return action}
+ sampleAction(mu,state){
+  const sigma=this.sigma;
+  const action=mu.map(v=>{const u=Math.max(1e-8,Math.random()),z=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());return Math.max(-1,Math.min(1,v+z*sigma))});
+  const logp=action.reduce((a,v,i)=>a-.5*Math.pow((v-mu[i])/sigma,2)-Math.log(sigma)-.91894,0);
+  return {state,action,oldLogp:logp};
+ }
+ act(s){const state=this.normalize(s);const st=tf.tensor2d([state]);const mean=this.actor.predict(st);const mu=Array.from(mean.dataSync());st.dispose();mean.dispose();const sample=this.sampleAction(mu,state);this.last={state:sample.state,action:sample.action,logp:sample.oldLogp};return sample.action}
  actBatch(states){
   if(!this.ready)throw new Error("Cérebro ainda não inicializado.");
   if(!Array.isArray(states)||states.length===0)throw new RangeError("Lote de estados vazio.");
   const normalized=states.map(s=>this.normalize(s));
   const input=tf.tensor2d(normalized),prediction=this.actor.predict(input),means=prediction.arraySync();
   input.dispose();prediction.dispose();
-  const samples=means.map((mu,i)=>{
-   const action=mu.map(v=>Math.max(-1,Math.min(1,v+(Math.random()*2-1)*this.sigma)));
-   const logp=action.reduce((a,v,j)=>a-.5*Math.pow((v-mu[j])/this.sigma,2)-Math.log(this.sigma)-.91894,0);
-   return {state:normalized[i],action,oldLogp:logp};
-  });
+  const samples=means.map((mu,i)=>this.sampleAction(mu,normalized[i]));
   return {actions:samples.map(s=>s.action),samples};
  }
  rememberTransition(sample,reward,nextState,terminal=false){
