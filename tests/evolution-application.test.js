@@ -72,7 +72,7 @@ test("fadiga não sobrescreve os comandos neurais das asas no solo",()=>{
  class Euler{setFromQuaternion(){this.x=0;this.y=0;this.z=0;return this}}
  Object.assign(fly,{T:{Quaternion,Euler},motor:new Float32Array(10),fatigue:0,cpgPhase:0,cpgFrequency:24,rb:{translation:()=>({x:0,y:.2,z:0}),linvel:()=>({x:0,y:0,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),mass:()=>.03,angvel:()=>({x:0,y:0,z:0}),applyImpulse:()=>{},applyTorqueImpulse:()=>{},setAngvel:()=>{}}});
  const genes={wingPower:.9,wingBalance:.5,wingFrequency:.5,pitchStability:.5,rollStability:.5,yawControl:.5,forwardThrust:.5,fatigueResistance:.5,energyEfficiency:.5,landingControl:.5,foodSensitivity:.5,waterSensitivity:.5,feedingDrive:.5,drinkingDrive:.5,restThreshold:.3,exploration:.5,obstacleAvoidance:.5,navigation:.5};
- fly.applyEvolutionGenome({format:"drosophila-survival-genome-v2",genes});const sensors=new Array(21).fill(0);sensors[17]=.9;sensors[15]=1;sensors[16]=1;
+ fly.applyEvolutionGenome({format:"drosophila-survival-genome-v2",genes});fly.fatigue=.9;const sensors=new Array(21).fill(0);sensors[17]=.9;sensors[15]=1;sensors[16]=1;
  const action=new Array(10).fill(0);action[0]=.8;action[1]=.7;fly.apply(action,1/60,{x:0,z:0},sensors);
  assert.ok(Math.abs(fly.motor[0]-.8)<1e-6&&Math.abs(fly.motor[1]-.7)<1e-6);
 });
