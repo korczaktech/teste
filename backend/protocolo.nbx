@@ -1,3 +1,3 @@
 publico constante VERSAO_PROTOCOLO:u64=1;
-publico estrutura Envelope:{versao:u64,tipo: texto,sequencia:u64,payload: texto;};
-publico funcao envelope_valido(e:Envelope)->booleano:{retornar e.versao==VERSAO_PROTOCOLO e e.tipo!="" e e.sequencia>0;};
+publico estrutura Envelope:{versao:u64,tipo:texto,sequencia:u64,payload:texto;};
+publico funcao envelope_valido(mensagem:Envelope)->booleano:{retornar mensagem.versao==VERSAO_PROTOCOLO e mensagem.tipo!="" e mensagem.sequencia>0;};
