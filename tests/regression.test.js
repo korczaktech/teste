@@ -196,3 +196,71 @@ test("todos os seletores estáticos usados pelo main existem na interface",()=>{
   const missing=[...new Set(ids)].filter(id=>!html.includes('id="'+id+'"')&&!html.includes("id='"+id+"'")&&!id.startsWith("nerve-"));
   assert.deepEqual(missing,[]);
 });
+
+
+test("rede spiking aloca exatamente 150.000 neurônios individuais em repouso",()=>{
+  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal");
+  const network=new RedeNeuronal();
+  assert.equal(network.count,150000);
+  assert.equal(network.membrane.length,150000);
+  assert.ok(network.membrane.every(v=>v===-70));
+  assert.equal(network.targets.length,150000*8);
+  assert.equal(network.weights.length,150000*8);
+});
+
+test("rede neuronal permanece silenciosa sem estímulo externo",()=>{
+  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal");
+  const network=new RedeNeuronal();
+  for(let i=0;i<8;i++)network.step(new Array(10).fill(0),1/60);
+  assert.equal(network.totalSpikes,0);
+  assert.equal(network.lastSpikes,0);
+  assert.ok(network.membrane.every(v=>v===-70));
+});
+
+test("estímulo da IA gera potenciais de ação e propaga em camadas",()=>{
+  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal");
+  const network=new RedeNeuronal();
+  const command=new Array(10).fill(0);command[0]=1;
+  network.step(command,1/60);
+  assert.ok(network.lastSpikes>=64,"grupo de entrada deve disparar");
+  const firstWave=network.lastSpikes;
+  for(let i=0;i<6;i++)network.step(new Array(10).fill(0),1/60);
+  assert.ok(network.totalSpikes>firstWave,"pulsos devem alcançar neurônios de camadas posteriores");
+  assert.ok(network.output[0]>0,"atividade deve alcançar a população motora correspondente");
+});
+
+test("saída neuronal possui dez canais e respeita limites motores",()=>{
+  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal");
+  const network=new RedeNeuronal();
+  const output=network.step(new Array(10).fill(0),1/60);
+  assert.equal(output.length,10);
+  assert.ok(Array.from(output).every(v=>Number.isFinite(v)&&v>=-1&&v<=1));
+});
+
+test("rede rejeita dimensão de comando e passo temporal inválidos",()=>{
+  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal");
+  const network=new RedeNeuronal();
+  assert.throws(()=>network.step([1,2],1/60),/10 comandos/);
+  assert.throws(()=>network.step(new Array(10).fill(0),.1),/50 ms/);
+});
+
+test("reset retorna todos os potenciais ao repouso e limpa a telemetria",()=>{
+  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal");
+  const network=new RedeNeuronal();
+  const command=new Array(10).fill(0);command[0]=1;
+  network.step(command,1/60);
+  network.reset();
+  assert.ok(network.membrane.every(v=>v===-70));
+  assert.equal(network.totalSpikes,0);
+  assert.equal(network.lastSpikes,0);
+  assert.ok(network.output.every(v=>v===0));
+});
+
+test("HUD expõe a rede neuronal e o loop conecta IA → neurônios → nervos",()=>{
+  const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+  assert.match(main,/import \{RedeNeuronal\} from "\.\/rede_neuronal\.js"/);
+  assert.match(main,/neuralNetwork\.step\(actions,dt\)/);
+  assert.match(main,/nerves\.send\(neuralMotor,dt\)/);
+  for(const id of ["neuron-count","neuron-active","neuron-spikes","neuron-hz"])assert.match(html,new RegExp('id="'+id+'"'));
+});
