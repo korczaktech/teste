@@ -265,7 +265,7 @@ test("PPO ensina a rede LIF por alvos motores sem acionar o PPO no lugar do corp
 
 test("loop integra sensores LIF, nervos, mistura PPO/LIF e controle de CPG",()=>{
   const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8"),body=fs.readFileSync(path.join(root,"src/corpo_3d.js"),"utf8"),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
-  assert.match(main,/neuralNetwork\.step\(lastSensors,dt,dopamineDelta,alpha<0\.001\?ppoActions:null\)/);
+  assert.match(main,/neuralNetwork\.step\(lastSensors,dt,dopamineDelta,alpha<0\.001\?\(brain\.lastMean\|\|ppoActions\):null\)/);
   assert.match(main,/nerves\.send\(neuralMotor,dt\)/);assert.match(main,/ppoActions\.map\(\(v,i\)=>v\*\(1-alpha\)\+nervousOutput\[i\]\*alpha\)/);
   assert.match(body,/cpgPhase/);assert.match(body,/cpgFrequency/);assert.doesNotMatch(body,/c\[5\]-c\[6\]/);
   for(const id of ["brain-blend","brain-blend-value","neuron-count","neuron-active","neuron-spikes","neuron-hz","physics-teacher-error"])assert.match(html,new RegExp('id="'+id+'"'));
