@@ -15,7 +15,7 @@ function loadClass(file,className,globals={}) {
   return context.__exported;
 }
 
-test("contrato sensorial e motor permanece 18 → 10",()=>{
+test("contrato sensorial e motor permanece 21 → 10",()=>{
   const source=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");
   assert.match(source,/SENSOR_COUNT\s*=\s*21/);
   assert.match(source,/MOTOR_COUNT\s*=\s*10/);
@@ -85,7 +85,7 @@ test("configuração CCD pertence ao descritor Rapier, não ao corpo criado",()=
   assert.equal(typeof fly.rb.setCcdEnabled,"undefined");
 });
 
-test("vetor sensorial do corpo tem exatamente 18 valores finitos",()=>{
+test("vetor sensorial do corpo tem exatamente 21 valores finitos",()=>{
   class Vector3 {
     constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z})}
     applyQuaternion(){return this}
@@ -148,15 +148,16 @@ test("telemetria acumula recompensa e limita histórico a 120 amostras",()=>{
 test("normalização do cérebro limita canais contínuos e orientações",()=>{
   const CerebroIA=loadClass("src/cerebro_ia.js","CerebroIA",{tf:{}});
   const brain=Object.create(CerebroIA.prototype);
-  const values=brain.normalize([-4,2,...new Array(9).fill(.5),-2,2,4,-1,2,.5,.7]);
-  assert.equal(values.length,18);
+  const values=brain.normalize([-4,2,...new Array(9).fill(.5),-2,2,4,-1,2,.5,.7,-2,2,4]);
+  assert.equal(values.length,21);
   assert.equal(values[0],0);
   assert.equal(values[1],1);
   assert.equal(values[11],-1);
   assert.equal(values[12],1);
   assert.equal(values[13],1);
   assert.equal(values[14],0);
-  assert.equal(values[15],1);\n  assert.equal(values[18],-1);assert.equal(values[19],1);assert.equal(values[20],1);
+  assert.equal(values[15],1);
+  assert.equal(values[18],-1);assert.equal(values[19],1);assert.equal(values[20],1);
 });
 
 test("estado salvo declara versão e dimensões do contrato",()=>{
@@ -322,7 +323,7 @@ test("pernas e probóscide não aplicam torque diretamente ao corpo",()=>{
 
 
 test("câmera é independente da mosca e oferece controles orbitais",()=>{const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");const html=fs.readFileSync(path.join(root,"index.html"),"utf8");assert.match(main,/function updateCamera\(\)/);assert.match(main,/e\.button===2/);assert.match(main,/e\.shiftKey&&e\.ctrlKey/);assert.doesNotMatch(main,/camera\.position\.lerp/);for(const id of ["camera-mode","epoch-count","epoch-duration","epoch-progress","epoch-time","train"])assert.match(html,new RegExp('id="'+id+'"'))});
-test("mosca é autônoma e nenhum comando do teclado altera sua física",()=>{const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");assert.doesNotMatch(main,/ArrowUp|ArrowDown|ArrowLeft|ArrowRight|applyManualMovement|manualControl|keys\.add/);assert.match(main,/fly\.apply\(nervousOutput,dt,wind\);world\.step\(\)/);assert.match(main,/e\.button===2/)});
+test("mosca é autônoma e nenhum comando do teclado altera sua física",()=>{const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");assert.doesNotMatch(main,/ArrowUp|ArrowDown|ArrowLeft|ArrowRight|applyManualMovement|manualControl|keys\.add/);assert.match(main,/fly\.apply\(actions,dt,wind\);world\.step\(\)/);assert.match(main,/e\.button===2/)});
 test("treinamento por épocas preserva o cérebro e reinicia apenas o episódio",()=>{const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");assert.match(main,/function finishTrainingEpoch\(\)/);assert.match(main,/while\(brain\.buffer\.length>=16\)brain\.train\(true\)/);assert.match(main,/else resetEpisode\(\)/);assert.match(main,/trainingEpoch>=trainingEpochs/)});
 
 
