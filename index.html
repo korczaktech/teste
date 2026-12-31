@@ -1,60 +1,128 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10131b">
-  <title>Teste — Mosca</title>
+  <meta charset="UTF-8">
+  <title>Simulação Biológica: Drosophila (10m x 10m | 150k Neurônios)</title>
   <style>
     * { box-sizing: border-box; }
     body {
-      min-height: 100vh;
       margin: 0;
-      display: grid;
-      place-items: center;
+      background: #0d1117;
+      color: #c9d1d9;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      height: 100vh;
       overflow: hidden;
-      color: #f4f6fb;
-      background: radial-gradient(circle at 50% 35%, #252d40, #10131b 65%);
-      font-family: system-ui, sans-serif;
     }
-    main { text-align: center; padding: 2rem; }
-    h1 { margin: 0 0 .5rem; font-size: clamp(2rem, 8vw, 4rem); }
-    p { color: #aeb8ca; }
-    #arena {
+    #area-simulacao {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       position: relative;
-      width: min( min(78vw, 560px), 70vh);
-      aspect-ratio: 1;
-      margin: 2rem auto 0;
-      border: 1px solid #3b465d;
-      border-radius: 24px;
-      background: #171d2a;
-      overflow: hidden;
-      box-shadow: 0 24px 80px #0006;
+      background: #090c10;
     }
-    #mosca {
-      position: absolute;
-      width: 54px;
-      height: 54px;
-      display: grid;
-      place-items: center;
-      font-size: 42px;
-      line-height: 1;
+    canvas {
+      background: #161b22;
+      border: 2px solid #30363d;
+      border-radius: 6px;
       cursor: crosshair;
-      user-select: none;
-      will-change: transform;
+      box-shadow: 0 0 40px rgba(0,0,0,0.8);
     }
-    #status { min-height: 1.5em; font-weight: 600; }
+    #hud {
+      width: 340px;
+      background: #161b22;
+      border-left: 1px solid #30363d;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      font-size: 13px;
+    }
+    h2 { margin: 0; font-size: 16px; color: #58a6ff; border-bottom: 1px solid #30363d; padding-bottom: 8px; }
+    .card {
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .linha { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .barra-fundo { width: 100%; height: 8px; background: #21262d; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+    .barra { height: 100%; transition: width 0.1s; }
+    .controles { display: flex; gap: 6px; flex-wrap: wrap; }
+    button {
+      background: #21262d;
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      flex: 1;
+    }
+    button:hover { background: #30363d; }
+    button.ativo { background: #1f6feb; border-color: #388bfd; color: white; }
+    .badge { padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 11px; }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Uma mosca.</h1>
-    <p>Tente clicar nela.</p>
-    <div id="status" aria-live="polite">Cliques: 0</div>
-    <div id="arena" aria-label="Área de voo">
-      <div id="mosca" role="button" tabindex="0" aria-label="Mosca">🪰</div>
+
+  <div id="area-simulacao">
+    <canvas id="ambiente" width="750" height="750"></canvas>
+    <div style="margin-top: 8px; font-size: 12px; color: #8b949e;">
+      Escala do Ambiente: <b>10,0m × 10,0m</b> (Cada grade = 1,0 metro) | Clique no mapa conforme a ferramenta selecionada
     </div>
-  </main>
-  <script src="./mosca.js" defer></script>
+  </div>
+
+  <div id="hud">
+    <h2>Conectoma Drosophila (150k)</h2>
+
+    <div class="card">
+      <div class="linha"><span>Estado Comportamental:</span> <span id="estado" class="badge" style="background:#238636;color:#fff;">VOANDO</span></div>
+      <div class="linha"><span>Modo Locomoção:</span> <b id="locomocao">Voo Livre</b></div>
+      <div class="linha"><span>Posição Real:</span> <b id="pos-metros">5.00m, 5.00m</b></div>
+      <div class="linha"><span>Velocidade Real:</span> <b id="vel-real">0.00 m/s</b></div>
+      <div class="linha"><span>Tick Cerebral (150k):</span> <b id="cpu-ms" style="color:#58a6ff;">0.00 ms</b></div>
+    </div>
+
+    <div class="card">
+      <div class="linha"><span>Energia (Glicose):</span> <b id="txt-energia">80%</b></div>
+      <div class="barra-fundo"><div id="bar-energia" class="barra" style="width:80%; background:#3fb950;"></div></div>
+
+      <div class="linha"><span>Hidratação (Água):</span> <b id="txt-agua">85%</b></div>
+      <div class="barra-fundo"><div id="bar-agua" class="barra" style="width:85%; background:#58a6ff;"></div></div>
+
+      <div class="linha"><span>Fadiga Muscular (Asas):</span> <b id="txt-fadiga">10%</b></div>
+      <div class="barra-fundo"><div id="bar-fadiga" class="barra" style="width:10%; background:#d29922;"></div></div>
+
+      <div class="linha"><span>Estresse / Medo:</span> <b id="txt-medo">0%</b></div>
+      <div class="barra-fundo"><div id="bar-medo" class="barra" style="width:0%; background:#f85149;"></div></div>
+    </div>
+
+    <div class="card">
+      <div style="margin-bottom:6px; font-weight:bold;">Atividade dos Lobos Cerebrais:</div>
+      <div class="linha"><span>Lobo Óptico (Visão):</span> <b id="lobo-visao">0%</b></div>
+      <div class="linha"><span>Lobo Antenal (Olfato):</span> <b id="lobo-olfato">0%</b></div>
+      <div class="linha"><span>Corpos Cogumelo (Memória):</span> <b id="lobo-memoria">0 zonas</b></div>
+      <div class="linha"><span>Vento Atual:</span> <b id="info-vento">Leste (0.4 m/s)</b></div>
+    </div>
+
+    <div class="card">
+      <div style="margin-bottom:6px; font-weight:bold;">Ferramenta do Clique no Mapa:</div>
+      <div class="controles">
+        <button id="btn-comida" class="ativo" onclick="setFerramenta('comida')">🍎 + Comida</button>
+        <button id="btn-agua" onclick="setFerramenta('agua')">💧 + Água</button>
+        <button id="btn-susto" onclick="setFerramenta('susto')">👋 Tapa/Susto</button>
+      </div>
+      <div class="controles" style="margin-top:6px;">
+        <button onclick="mudarVento()">💨 Mudar Vento</button>
+        <button onclick="resetarMosca()">🔄 Nova Mosca</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="mosca.js"></script>
 </body>
 </html>
