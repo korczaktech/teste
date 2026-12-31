@@ -11,7 +11,7 @@ export class Corpo3D{
   this.evolutionGenome=genes;this.cpgFrequency=18+14*genes.wingFrequency;return {...genes};
  }
  clearEvolutionGenome(){this.evolutionGenome=null;this.cpgFrequency=24}
- setMotorConnection(connected){this.motorConnection=Boolean(connected);if(this.motorConnection===false){this.motor.fill(0);this.appliedLift=0}}
+ setMotorConnection(connected){this.motorConnection=Boolean(connected);if(this.motorConnection===false){this.motor.fill(0);this.appliedLift=0;this.rb?.setLinvel?.({x:0,y:0,z:0},true);this.rb?.setAngvel?.({x:0,y:0,z:0},true)}}
  apply(commands,dt,wind,sensors=[]){
   if(this.motorConnection===false){this.motor.fill(0);this.appliedLift=0;return}
   const c=Array.from({length:10},(_,i)=>Math.max(-1,Math.min(1,Number(commands[i])||0))),g=this.evolutionGenome;
