@@ -12,7 +12,7 @@ export class Corpo3D{
   const thrust=lift*2.2,q=this.rb.rotation(),forwardX=-2*(q.x*q.z+q.w*q.y),forwardZ=-(1-2*(q.x*q.x+q.y*q.y));
   const mass=Math.max(.001,this.rb.mass?.()||1),impulseScale=mass*dt,inertia=mass*.4*.19*.19,torqueScale=inertia*dt;
   this.rb.applyImpulse({x:(forwardX*thrust+(wind?.x||0)*.12)*impulseScale,y:lift*19.62*impulseScale,z:(forwardZ*thrust+(wind?.z||0)*.12)*impulseScale},true);
-  const roll=(right-left)*3+(c[5]-c[6])*.35,pitch=(c[3]-c[2])*2,yaw=c[4]*2+c[9]*.5;
+  const roll=(right-left)*3,pitch=(c[3]-c[2])*2,yaw=c[4]*2+c[9]*.5;
   const angular=this.rb.angvel(),damping=1.35;
   this.rb.applyTorqueImpulse({x:(roll-angular.x*damping)*torqueScale,y:(yaw-angular.y*damping)*torqueScale,z:(pitch-angular.z*damping)*torqueScale},true);
   const after=this.rb.angvel(),speed=Math.hypot(after.x,after.y,after.z),maxSpeed=2.2;
