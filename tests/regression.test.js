@@ -292,7 +292,7 @@ test("comandos motores não geram impulsos de rotação ilimitados",()=>{
   const tb=b.calls.find(x=>x.type==="torque").v;
   assert.ok(Math.hypot(ta.x,ta.y,ta.z)<.01);
   assert.ok(Math.abs(tb.y/ta.y-2)<1e-6);
-  assert.ok(Math.abs(tb.z/ta.z-2)<1e-6);
+  assert.ok(Math.abs(tb.x/ta.x-2)<1e-6);
 });
 
 test("comandos positivos das asas geram sustentação acima da gravidade",()=>{
@@ -435,4 +435,14 @@ test("recompensa o progresso sensorial e o afastamento de limites sem comandar a
  assert.match(main,/boundaryProgress=Math\.max\(-\.06,Math\.min\(\.06,\(previousBoundary-fly\.boundaryContact\)\*\.8\)\)/);
  assert.match(trainer,/previousBoundary-fly\.boundaryContact/);
  assert.doesNotMatch(main,/c\[4\]=Math\.max\(-1,Math\.min\(1,\(right-left\)/);
+});
+
+test("rolagem das asas atua no eixo longitudinal e arfagem no eixo transversal",()=>{
+ const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
+ const make=()=>{const torques=[],fly=Object.create(Corpo3D.prototype);fly.motor=new Float32Array(10);fly.fatigue=0;fly.rb={rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0}),mass:()=>.03,applyImpulse:()=>{},applyTorqueImpulse:v=>torques.push(v),setAngvel:()=>{}};return {fly,torques}};
+ const roll=make(),pitch=make(),rollAction=new Array(10).fill(0),pitchAction=new Array(10).fill(0);
+ rollAction[0]=1;rollAction[1]=0;pitchAction[2]=0;pitchAction[3]=1;
+ roll.fly.apply(rollAction,1/60,{x:0,z:0});pitch.fly.apply(pitchAction,1/60,{x:0,z:0});
+ assert.ok(roll.torques[0].z<0);assert.equal(roll.torques[0].x,0);
+ assert.ok(pitch.torques[0].x>0);assert.equal(pitch.torques[0].z,0);
 });
