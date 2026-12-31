@@ -20,15 +20,15 @@ export class Corpo3D{
    z:(forwardZ*thrust+(wind?.z||0)*.12)*impulseScale
   },true);
   // Only wing asymmetry, wing pitch and abdomen/head steering affect body attitude.
-  const roll=(right-left)*.018;
-  const pitch=(c[3]-c[2])*.012;
-  const yaw=c[4]*.012+c[9]*.004;
+  const roll=(right-left)*3;
+  const pitch=(c[3]-c[2])*2;
+  const yaw=c[4]*2+c[9]*.5;
   const angular=this.rb.angvel();
   const damping=1.35;
   this.rb.applyTorqueImpulse({
-   x:(roll-angular.x*damping)*impulseScale,
-   y:(yaw-angular.y*damping)*impulseScale,
-   z:(pitch-angular.z*damping)*impulseScale
+   x:(roll-angular.x*damping)*torqueScale,
+   y:(yaw-angular.y*damping)*torqueScale,
+   z:(pitch-angular.z*damping)*torqueScale
   },true);
   const after=this.rb.angvel();
   const speed=Math.hypot(after.x,after.y,after.z),maxSpeed=2.2;
