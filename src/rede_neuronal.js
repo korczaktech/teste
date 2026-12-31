@@ -83,7 +83,7 @@ export class RedeNeuronal {
         const begin=this.rowPtr[i],end=this.rowPtr[i+1],sign=this.neuronSign[i];
         for(let edge=begin;edge<end;edge++){
           const target=this.colIdx[edge],strength=this.synapseWeight[edge];
-          this.nextSynapticInput[target]+=sign*strength*(16/255);this._queueNext(target);
+          this.nextSynapticInput[target]+=sign*strength*(24/255);this._queueNext(target);
           this._refreshTrace(target,step);
           if(this.postTrace[target]>.02&&this.eligibility.size<TRACE_LIMIT)this.eligibility.set(edge,Math.min(1,this.postTrace[target]));
         }
