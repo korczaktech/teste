@@ -1,0 +1,8 @@
+importar matematica(limitar);
+publico estrutura ConfiguracaoAprendizado:{taxa:d64,desvio:d64,desconto:d64,clip:d64;};
+publico estrutura PoliticaLinear:{pesos:lista_d64,taxa:d64,passos:u64;};
+publico funcao configuracao_padrao()->ConfiguracaoAprendizado:{retornar ConfiguracaoAprendizado(taxa=0.0003,desvio=0.6,desconto=0.97,clip=0.2);};
+publico funcao configurar_taxa(c:ConfiguracaoAprendizado,taxa:d64)->ConfiguracaoAprendizado:{var r:ConfiguracaoAprendizado=c;r.taxa=limitar(taxa,0.000001,0.01);retornar r;};
+publico funcao politica_nova()->PoliticaLinear:{var pesos:lista_d64=[];var i:u64=0;enquanto (i<210): {pesos=pesos+[0.0];i=i+1;};retornar PoliticaLinear(pesos=pesos,taxa=0.0003,passos=0);};
+publico funcao inferir(p:PoliticaLinear,sensores:lista_d64)->lista_d64:{var a:lista_d64=[];var motor:u64=0;enquanto (motor<10): {var soma:d64=0.0;var sensor:u64=0;enquanto (sensor<21): {soma=soma+p.pesos[motor*21+sensor]*sensores[sensor];sensor=sensor+1;};a=a+[limitar(soma,-1.0,1.0)];motor=motor+1;};retornar a;};
+publico funcao atualizar_recompensa(p:PoliticaLinear,sensores:lista_d64,acoes:lista_d64,recompensa:d64)->PoliticaLinear:{var r:PoliticaLinear=p;var motor:u64=0;enquanto (motor<10): {var sensor:u64=0;enquanto (sensor<21): {var i:u64=motor*21+sensor;r.pesos[i]=limitar(p.pesos[i]+p.taxa*recompensa*sensores[sensor]*acoes[motor],-1.0,1.0);sensor=sensor+1;};motor=motor+1;};r.passos=p.passos+1;retornar r;};
