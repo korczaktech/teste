@@ -22,10 +22,10 @@ export class CerebroIA{
   const samples=means.map((mu,i)=>this.sampleAction(mu,normalized[i]));
   return {actions:samples.map(s=>s.action),teacherActions:means.map(mu=>mu.map(v=>Math.max(-1,Math.min(1,v)))),samples};
  }
- rememberTransition(sample,reward,nextState,terminal=false,events=[]){
+ rememberTransition(sample,reward,nextState,terminal=false,events=[],trajectoryId=null){
   if(!sample)return;
-  const transition={state:sample.state,action:sample.action,oldLogp:sample.oldLogp,reward:Math.max(-3,Math.min(3,reward)),next:this.normalize(nextState),terminal,events:[]};this.buffer.push(transition);
-  for(const item of events){if(!item?.type)continue;const event=this.eventMemory.record(item.type,{state:sample.state,action:sample.action,outcome:item.outcome,severity:item.severity,step:this.steps,details:item.details});transition.events.push({type:event.type,age:0,outcome:event.outcome});this.eventMemory.assignCredit(this.buffer,event)}
+  const transition={state:sample.state,action:sample.action,oldLogp:sample.oldLogp,reward:Math.max(-3,Math.min(3,reward)),next:this.normalize(nextState),terminal,events:[],trajectoryId};this.buffer.push(transition);
+  for(const item of events){if(!item?.type)continue;const event=this.eventMemory.record(item.type,{state:sample.state,action:sample.action,outcome:item.outcome,severity:item.severity,step:this.steps,details:item.details,trajectoryId});transition.events.push({type:event.type,age:0,outcome:event.outcome});this.eventMemory.assignCredit(this.buffer,event)}
   this.totalReward+=reward;
   this.dopamine=Math.max(0,Math.min(1,this.dopamine+Math.max(-.08,reward*.025)-.002));
  }
