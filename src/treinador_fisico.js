@@ -1,4 +1,5 @@
 import {Corpo3D} from "./corpo_3d.js";
+import {RedeNeuronal} from "./rede_neuronal.js";
 export class TreinadorFisico{
  constructor({RAPIER,THREE,brain,parallel=4,episodeSteps=240,episodes=12}){
   if(!RAPIER||!THREE||!brain)throw new Error("Treinador exige Rapier, Three.js e cérebro.");
@@ -6,6 +7,8 @@ export class TreinadorFisico{
   this.episodeSteps=Math.max(60,Math.floor(episodeSteps));this.episodesPerEnv=Math.max(1,Math.floor(episodes));
   this.targetEpisodes=this.parallel*this.episodesPerEnv;this.completedEpisodes=0;this.samples=0;this.updates=0;this.rewardTotal=0;this.episodeRewards=[];this.done=false;
   this.envs=Array.from({length:this.parallel},(_,i)=>this.createEnvironment(i));
+  this.teachers=Array.from({length:this.parallel},(_,i)=>new RedeNeuronal({seed:(0xD2050+i*104729)>>>0}));
+  this.teacherError=0;this.teacherSamples=0;
  }
  random(env){env.seed=(Math.imul(env.seed,1664525)+1013904223)>>>0;return env.seed/4294967296}
  createEnvironment(index){
@@ -56,8 +59,8 @@ export class TreinadorFisico{
    const active=this.envs.filter(e=>e.active);if(!active.length){this.done=true;break}
    const states=active.map(e=>this.sensors(e)),batch=this.brain.actBatch(states);
    for(let i=0;i<active.length;i++){
-    const env=active[i],result=this.stepEnvironment(env,batch.actions[i]),next=this.sensors(env);
-    this.brain.rememberTransition(batch.samples[i],result.reward,next,result.terminal);this.samples++;samples++;this.rewardTotal+=result.reward;
+    const env=active[i],teacher=this.teachers[env.index];teacher.step(states[i],1/60,0,batch.actions[i]);const result=this.stepEnvironment(env,batch.actions[i]),next=this.sensors(env);
+    this.brain.rememberTransition(batch.samples[i],result.reward,next,result.terminal);this.samples++;samples++;this.rewardTotal+=result.reward;const error=batch.actions[i].reduce((sum,value,j)=>sum+Math.abs(value-teacher.output[j]),0)/10;this.teacherError+=error;this.teacherSamples++;
     if(result.terminal){this.completedEpisodes++;this.episodeRewards.push(env.episodeReward);if(this.episodeRewards.length>40)this.episodeRewards.shift();env.completed++;if(env.completed>=this.episodesPerEnv)env.active=false;else this.resetEnvironment(env)}
    }
    if(this.brain.buffer.length>=256)while(this.brain.buffer.length>=64){if(this.brain.train())this.updates++;else break}
@@ -66,6 +69,6 @@ export class TreinadorFisico{
   if(this.done)while(this.brain.buffer.length>=16){if(this.brain.train())this.updates++;else break}
   return {ticks,samples,updates,done:this.done};
  }
- getProgress(){const mean=this.episodeRewards.length?this.episodeRewards.reduce((a,b)=>a+b,0)/this.episodeRewards.length:0;return {completedEpisodes:this.completedEpisodes,targetEpisodes:this.targetEpisodes,samples:this.samples,updates:this.updates,meanEpisodeReward:mean,done:this.done}}
- dispose(){for(const env of this.envs){try{env.world.free()}catch{}}}
+ getProgress(){const mean=this.episodeRewards.length?this.episodeRewards.reduce((a,b)=>a+b,0)/this.episodeRewards.length:0;return {completedEpisodes:this.completedEpisodes,targetEpisodes:this.targetEpisodes,samples:this.samples,updates:this.updates,meanEpisodeReward:mean,teacherError:this.teacherSamples?this.teacherError/this.teacherSamples:0,teacherSamples:this.teacherSamples,done:this.done}}
+ dispose(){for(const env of this.envs){try{env.world.free()}catch{}}this.teachers.length=0;}
 }
