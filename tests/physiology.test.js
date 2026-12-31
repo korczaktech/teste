@@ -31,7 +31,7 @@ test("comando vertical zero ou negativo remove sustentação",()=>{
 test("CPG de 24 Hz modula sustentação e fadiga reduz o empuxo",()=>{
  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D"),a=mockFly(Corpo3D),b=mockFly(Corpo3D),action=new Array(10).fill(0);
  action[0]=.8;action[1]=.8;a.fly.apply(action,1/60,{x:0,z:0});b.fly.fatigue=.8;b.fly.apply(action,1/60,{x:0,z:0});
- assert.equal(a.fly.cpgFrequency,undefined);assert.ok(a.fly.appliedLift>.7);assert.ok(b.fly.appliedLift<a.fly.appliedLift*.25);
+ assert.ok(Math.abs(a.fly.cpgPhase-(1/60*2*Math.PI*24))<1e-9);assert.ok(a.fly.appliedLift>.7);assert.ok(b.fly.appliedLift<a.fly.appliedLift*.25);
 });
 
 test("sensor de 21 canais sinaliza proximidade do teto e das paredes",()=>{
@@ -75,7 +75,7 @@ test("sensor de colisão é codificado como sinal aversivo para a rede LIF",()=>
 });
 
 test("R-STDP altera pesos reais e os pesos treinados podem ser herdados",()=>{
- const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),teacher=new RedeNeuronal({seed:123}),active=new RedeNeuronal({seed:456}),sensors=neutralSensors(),target=new Array(10).fill(0);
+ const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),teacher=new RedeNeuronal(),active=new RedeNeuronal(),sensors=neutralSensors(),target=new Array(10).fill(0);
  sensors[1]=1;target[0]=1;
  for(let i=0;i<20;i++)teacher.step(sensors,1/60,1,target);
  assert.ok(teacher.synapsesModified>0);assert.ok(teacher.synapseWeight.some(v=>v!==180));
@@ -84,7 +84,7 @@ test("R-STDP altera pesos reais e os pesos treinados podem ser herdados",()=>{
 });
 
 test("herança combina pesos das arenas sem substituir o buffer sináptico",()=>{
- const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),a=new RedeNeuronal({seed:1}),b=new RedeNeuronal({seed:2}),weights=network.synapseWeight;
+ const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),a=new RedeNeuronal(),b=new RedeNeuronal(),weights=network.synapseWeight;
  a.synapseWeight[0]=210;b.synapseWeight[0]=190;const changed=network.mergeSynapses([a,b]);
  assert.equal(network.synapseWeight,weights);assert.equal(network.synapseWeight[0],200);assert.equal(changed,1);
 });
