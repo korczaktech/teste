@@ -2,7 +2,7 @@ import {Corpo3D} from "./corpo_3d.js";
 import {RedeNeuronal} from "./rede_neuronal.js";
 
 export class TreinadorFisico{
- constructor({RAPIER,THREE,brain,parallel=4,episodeSteps=240,episodes=12}){
+ constructor({RAPIER,THREE,brain,lifNetwork=null,parallel=4,episodeSteps=240,episodes=12}){
   if(!RAPIER||!THREE||!brain)throw new Error("Treinador exige Rapier, Three.js e cérebro.");
   this.R=RAPIER;this.THREE=THREE;this.brain=brain;
   this.parallel=Math.max(1,Math.min(8,Math.floor(parallel)));
@@ -13,6 +13,12 @@ export class TreinadorFisico{
   this.episodeRewards=[];this.done=false;this.merged=false;
   this.envs=Array.from({length:this.parallel},(_,i)=>this.createEnvironment(i));
   this.teachers=Array.from({length:this.parallel},()=>new RedeNeuronal({seed:0xD2050}));
+  if(lifNetwork){
+   for(const teacher of this.teachers){
+    if(lifNetwork.synapseWeight?.length!==teacher.synapseWeight.length||!teacher.colIdx.every((target,index)=>target===lifNetwork.colIdx[index]))throw new Error("A rede LIF herdada possui topologia incompatível.");
+    teacher.synapseWeight.set(lifNetwork.synapseWeight);
+   }
+  }
   this.teacherError=0;this.teacherSamples=0;
  }
  random(env){env.seed=(Math.imul(env.seed,1664525)+1013904223)>>>0;return env.seed/4294967296}
