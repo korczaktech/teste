@@ -21,7 +21,7 @@ export class RedeNeuronal {
     // CSR: rowPtr[source..source+1] delimita as sinapses de cada neurônio.
     this.rowPtr=new Uint32Array(NEURON_COUNT+1);this.colIdx=new Uint32Array(NEURON_COUNT*FANOUT);
     this.synapseWeight=new Uint8Array(NEURON_COUNT*FANOUT);
-    this.synapticInput=new Float32Array(NEURON_COUNT);this.nextSynapticInput=new Float32Array(NEURON_COUNT);
+    this.inputCurrent=new Float32Array(NEURON_COUNT);this.synapticInput=new Float32Array(NEURON_COUNT);this.nextSynapticInput=new Float32Array(NEURON_COUNT);
     this.spiked=new Uint8Array(NEURON_COUNT);this.spikeCounts=new Uint32Array(CHANNELS*LANES);
     this.motorTrace=new Float32Array(CHANNELS*LANES);this.output=new Float32Array(MOTOR_COUNT);
     this.preTrace=new Float32Array(NEURON_COUNT);this.postTrace=new Float32Array(NEURON_COUNT);
