@@ -9,7 +9,7 @@ const trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8");
 const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
 
 test("treinador reutiliza sensores calculados no passo físico anterior",()=>{
- assert.match(trainer,/currentState:this\.sensors\(env\)/);
+ assert.match(trainer,/env\.currentState=this\.sensors\(env\)/);
  assert.match(trainer,/const states=active\.map\(env=>env\.currentState\)/);
  assert.match(trainer,/env\.currentState=result\.nextState/);
 });
