@@ -11,7 +11,7 @@ export class CerebroIA{
   const logp=action.reduce((a,v,i)=>a-.5*Math.pow((v-mu[i])/sigma,2)-Math.log(sigma)-.91894,0);
   return {state,action,oldLogp:logp};
  }
- act(s){const state=this.normalize(s);const st=tf.tensor2d([state]);const mean=this.actor.predict(st);const mu=Array.from(mean.dataSync());st.dispose();mean.dispose();const sample=this.sampleAction(mu,state);this.last={state:sample.state,action:sample.action,logp:sample.oldLogp};return sample.action}
+ act(s){const state=this.normalize(s);const st=tf.tensor2d([state]);const mean=this.actor.predict(st);const mu=Array.from(mean.dataSync());st.dispose();mean.dispose();const sample=this.sampleAction(mu,state);this.lastMean=mu;this.last={state:sample.state,action:sample.action,logp:sample.oldLogp};return sample.action}
  actBatch(states){
   if(!this.ready)throw new Error("Cérebro ainda não inicializado.");
   if(!Array.isArray(states)||states.length===0)throw new RangeError("Lote de estados vazio.");
@@ -19,7 +19,7 @@ export class CerebroIA{
   const input=tf.tensor2d(normalized),prediction=this.actor.predict(input),means=prediction.arraySync();
   input.dispose();prediction.dispose();
   const samples=means.map((mu,i)=>this.sampleAction(mu,normalized[i]));
-  return {actions:samples.map(s=>s.action),samples};
+  return {actions:samples.map(s=>s.action),teacherActions:means.map(mu=>mu.map(v=>Math.max(-1,Math.min(1,v)))),samples};
  }
  rememberTransition(sample,reward,nextState,terminal=false){
   if(!sample)return;
