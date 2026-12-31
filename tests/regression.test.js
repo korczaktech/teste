@@ -17,7 +17,7 @@ function loadClass(file,className,globals={}) {
 
 test("contrato sensorial e motor permanece 18 → 10",()=>{
   const source=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");
-  assert.match(source,/SENSOR_COUNT\s*=\s*18/);
+  assert.match(source,/SENSOR_COUNT\s*=\s*21/);
   assert.match(source,/MOTOR_COUNT\s*=\s*10/);
   const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
   for(const id of ["pause","speed","reset","save","load","brain-file","add-food","add-water","wind","predator","learning-chart","nerves"]) assert.match(html,new RegExp('id="'+id+'"'));
@@ -101,10 +101,10 @@ test("vetor sensorial do corpo tem exatamente 18 valores finitos",()=>{
   const fly=Object.create(Corpo3D.prototype);fly.T=T;fly.energy=.8;fly.hydration=.7;fly.fatigue=.2;fly.contact=1;
   fly.rb={translation:()=>({x:0,y:1,z:0}),linvel:()=>({x:0,y:0,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0})};
   const sensors=fly.sensors(()=>2,.3,()=>.4,()=>.5);
-  assert.equal(sensors.length,18);
+  assert.equal(sensors.length,21);
   assert.ok(sensors.every(Number.isFinite));
   assert.deepEqual(Array.from(sensors.slice(0,4)),[.4,.4,.5,.5]);
-  assert.deepEqual(Array.from(sensors.slice(15)),[.8,.7,.2]);
+  assert.deepEqual(Array.from(sensors.slice(15,18)),[.8,.7,.2]);assert.deepEqual(Array.from(sensors.slice(18)),[0,0,0]);
 });
 
 test("ambiente calcula gradiente e consome cada fonte uma única vez",()=>{
@@ -156,12 +156,12 @@ test("normalização do cérebro limita canais contínuos e orientações",()=>{
   assert.equal(values[12],1);
   assert.equal(values[13],1);
   assert.equal(values[14],0);
-  assert.equal(values[15],1);
+  assert.equal(values[15],1);\n  assert.equal(values[18],-1);assert.equal(values[19],1);assert.equal(values[20],1);
 });
 
 test("estado salvo declara versão e dimensões do contrato",()=>{
   const source=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");
-  assert.match(source,/format:"drosophila-brain-v1"/);
+  assert.match(source,/format:"drosophila-brain-v2"/);
   assert.match(source,/sensorCount:SENSOR_COUNT/);
   assert.match(source,/motorCount:MOTOR_COUNT/);
   assert.match(source,/Arquivo de cérebro incompatível/);
@@ -326,5 +326,5 @@ test("mosca é autônoma e nenhum comando do teclado altera sua física",()=>{co
 test("treinamento por épocas preserva o cérebro e reinicia apenas o episódio",()=>{const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");assert.match(main,/function finishTrainingEpoch\(\)/);assert.match(main,/while\(brain\.buffer\.length>=16\)brain\.train\(true\)/);assert.match(main,/else resetEpisode\(\)/);assert.match(main,/trainingEpoch>=trainingEpochs/)});
 
 
-test("supertreinamento oferece geração de lotes vetorizados e atualizações PPO",()=>{const brain=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");const html=fs.readFileSync(path.join(root,"index.html"),"utf8");assert.match(brain,/fastPretrain\(batchSize=256\)/);assert.match(brain,/this\.actor\.predict\(input\)/);assert.match(brain,/while\(this\.buffer\.length>=64\)\{this\.train\(\)/);assert.match(main,/Math\.min\(2048,turboTarget-turboDone\)/);assert.match(html,/id="turbo-samples"/);assert.match(html,/id="turbo-train"/);assert.match(html,/id="turbo-progress"/)});
-test("supertreinamento é separado do ciclo de física e renderização",()=>{const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");const match=main.match(/if\(turboTraining\)\{([\s\S]*?)\}const elapsed=/);assert.ok(match,"turbo path should execute in render loop");assert.doesNotMatch(match[1],/physicsStep\(/);assert.doesNotMatch(match[1],/world\.step\(/)});
+test("treinamento físico usa arenas Rapier, sensores e ações reais do corpo",()=>{const trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8");const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");const html=fs.readFileSync(path.join(root,"index.html"),"utf8");assert.match(trainer,/new this\.R\.World/);assert.match(trainer,/env\.world\.step\(\)/);assert.match(trainer,/fly\.apply\(action,dt/);assert.match(trainer,/this\.brain\.actBatch\(states\)/);assert.match(trainer,/rememberTransition/);assert.match(trainer,/progress\*\.65/);assert.match(main,/new TreinadorFisico/);assert.match(main,/fly\.apply\(actions,dt,wind\)/);assert.match(html,/id="physics-train"/);assert.match(html,/id="physics-episodes"/)});
+test("pré-treino sintético foi removido e inferência em lote alimenta PPO",()=>{const brain=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");assert.doesNotMatch(brain,/fastPretrain/);assert.match(brain,/actBatch\(states\)/);assert.match(brain,/rememberTransition\(sample,reward,nextState,terminal=false\)/);assert.match(brain,/format:"drosophila-brain-v2"/)});
