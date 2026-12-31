@@ -56,12 +56,14 @@ export class TreinadorFisico{
   const p=fly.rb.translation(),v=fly.rb.linvel(),impactSpeed=Math.hypot(v.x,v.y,v.z);
   fly.contact=p.y<=.25?1:0;
   const newDistance=this.distance(env),progress=Math.max(-.2,Math.min(.2,oldDistance-newDistance));
-  const reached=newDistance<.34&&p.y<.48;
+  const reached=newDistance<.34&&p.y<.48,elapsed=env.step*dt;
+  let collisionImpact=0;
+  if(fly.boundaryContact>.65&&impactSpeed>1.1&&elapsed-fly.lastCollision>.35){collisionImpact=impactSpeed;fly.lastCollision=elapsed}
   const metabolism=fly.metabolize(dt,{
    grounded:p.y<=.36,
    food:reached&&previousTarget.type==="food",
    water:reached&&previousTarget.type==="water",
-   impact:fly.boundaryContact>.65?impactSpeed:0,
+   impact:collisionImpact,
    threat:0
   });
   const nextState=this.sensors(env);
