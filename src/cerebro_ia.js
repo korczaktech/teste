@@ -29,9 +29,9 @@ export class CerebroIA{
   this.totalReward+=reward;
   this.dopamine=Math.max(0,Math.min(1,this.dopamine+Math.max(-.08,reward*.025)-.002));
  }
- remember(reward,nextState,terminal=false,events=[]){
+ remember(reward,nextState,terminal=false,events=[],trajectoryId=null){
   if(!this.last)return;
-  this.rememberTransition(this.last,reward,nextState,terminal,events);
+  this.rememberTransition(this.last,reward,nextState,terminal,events,trajectoryId);
   this.last=null;
   if(this.buffer.length>=32)this.train();
  }
