@@ -14,7 +14,7 @@ export class MemoriaEventos {
   if(!Array.isArray(transitions)||!event||!event.outcome)return 0;
   let updated=0,age=0;
   for(let i=transitions.length-2;i>=0&&age<this.horizon;i--){
-   const transition=transitions[i];if(!transition||transition.trajectoryId!==event.trajectoryId)continue;
+   const transition=transitions[i];if(!transition||(event.trajectoryId==null?transition.trajectoryId!=null:transition.trajectoryId!==event.trajectoryId))continue;
    age++;
    const credit=event.outcome*this.creditScale*Math.pow(this.decay,age-1);
    transition.reward=Math.max(-3,Math.min(3,transition.reward+credit));
