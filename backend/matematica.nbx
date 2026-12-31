@@ -1,0 +1,4 @@
+importar tipos(Vetor3);
+publico funcao limitar(v: d64, minimo: d64, maximo: d64) -> d64: { se (v < minimo): { retornar minimo; }; se (v > maximo): { retornar maximo; }; retornar v; };
+publico funcao somar_vetor(a: Vetor3, b: Vetor3) -> Vetor3: { retornar Vetor3(x=a.x+b.x,y=a.y+b.y,z=a.z+b.z); };
+publico funcao escalar_vetor(a: Vetor3, f: d64) -> Vetor3: { retornar Vetor3(x=a.x*f,y=a.y*f,z=a.z*f); };
