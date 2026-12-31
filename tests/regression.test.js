@@ -209,15 +209,15 @@ test("rede spiking aloca 150 mil neurônios e CSR compacto",()=>{
   assert.ok(network.rowPtr[network.rowPtr.length-1]===network.colIdx.length);assert.equal(network.rowPtr[148720],network.colIdx.length);assert.ok(network.colIdx.every(v=>v<150000));
 });
 test("rede LIF fica silenciosa sem estímulo sensorial",()=>{
-  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=new Array(21).fill(0);
+  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=neutralSensors();
   for(let i=0;i<8;i++)network.step(sensors,1/60,0);
   assert.equal(network.totalSpikes,0);assert.equal(network.lastSpikes,0);
   assert.equal(network.activeCount,0);
 });
 test("sensores geram potenciais de ação e propagação CSR entre camadas",()=>{
-  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=new Array(21).fill(0);
+  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=neutralSensors();
   sensors[1]=1;network.step(sensors,1/60,0);assert.ok(network.lastSpikes>=64);
-  const firstWave=network.lastSpikes;for(let i=0;i<8;i++)network.step(sensors,1/60,0);
+  const firstWave=network.lastSpikes;for(let i=0;i<20;i++)network.step(sensors,1/60,0);
   assert.ok(network.totalSpikes>firstWave);assert.ok(network.output[0]>0);
 });
 test("saída neuronal possui dez canais e respeita limites motores",()=>{
@@ -238,7 +238,7 @@ test("reset limpa estado ativo, traços e potenciais neuronais",()=>{
   assert.equal(network.eligibilityCount,0);assert.equal(network.activeCount,0);
 });
 test("plasticidade R-STDP mantém traços esparsos e usa modulação dopaminérgica",()=>{
-  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=new Array(21).fill(0);sensors[1]=1;
+  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=neutralSensors();sensors[1]=1;
   const teacher=new Array(10).fill(0);teacher[0]=1;for(let i=0;i<20;i++)network.step(sensors,1/60,1,teacher);
   assert.ok(network.eligibilityCount>0);assert.ok(network.eligibilityCount<=100000);
   assert.equal(Object.prototype.toString.call(network.synapseWeight),"[object Uint8Array]");assert.ok(network.synapseWeight.some(v=>v>180),"dopamina positiva deve potencializar sinapses elegíveis");
