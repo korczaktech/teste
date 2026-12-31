@@ -7,9 +7,9 @@ Simulador experimental de um organismo artificial inspirado em Drosophila. Execu
 - `src/main.js`: inicialização, física ao vivo, integração e HUD.
 - `src/cerebro_ia.js`: política ator-crítico TensorFlow.js, amostragem gaussiana e atualização PPO.
 - `src/treinador_fisico.js`: treinamento headless em quatro arenas Rapier paralelas, com episódios físicos, sensores e recompensas.
-- `src/rede_neuronal.js`: 150.000 neurônios LIF simulados, com potenciais, período refratário e conectividade artificial esparsa.
+- `src/rede_neuronal.js`: 150.000 neurônios LIF com CSR, fila de neurônios ativos, sinal de Dale por origem e plasticidade R-STDP esparsa.
 - `src/sistema_nervoso.js`: dez canais periféricos com latência, fadiga e bloqueio experimental.
-- `src/corpo_3d.js`: corpo visual, sensores proprioceptivos, atuadores e corpo rígido Rapier.
+- `src/corpo_3d.js`: corpo visual, sensores proprioceptivos, corpo rígido Rapier e CPG torácico rítmico para as asas.
 - `src/ambiente_3d.js`: sala, fontes de glicose/água, gradientes, vento e predador.
 - `src/telemetria.js`: histórico de recompensa e gráfico de aprendizado.
 
@@ -23,7 +23,15 @@ O painel **Treinamento físico acelerado** executa quatro mundos Rapier sem rend
 
 O treinamento pausa a simulação visível e retoma seu estado anterior ao terminar. É possível pausar e continuar o treinamento. O valor configurado representa episódios por arena; quatro arenas executam em paralelo.
 
-A política PPO controla diretamente os atuadores físicos tanto no treinamento quanto na simulação ao vivo. A rede LIF e os nervos continuam simulados e exibidos no HUD como instrumentação experimental paralela; ainda não são o caminho motor que aplica força ao corpo. Essa separação evita treinar uma política com um atuador e executá-la com outro.
+O PPO continua sendo a política usada no treinamento físico acelerado. Na simulação ao vivo, os 21 sensores alimentam também a rede LIF; suas dez saídas passam pelos dez nervos periféricos. O controle final mistura as ações PPO e LIF por um fator ajustável de 0% a 100% (inicia em 0% para preservar o comportamento PPO). O CPG torácico gera o ritmo base de batimento das asas, enquanto os comandos modulam sustentação, direção e postura.
+
+## Rede LIF, CSR e plasticidade
+
+A topologia usa 150.000 neurônios e oito conexões por origem (1,2 milhão de sinapses nesta versão). O grafo é armazenado em CSR: `rowPtr` e `colIdx` são `Uint32Array`, a intensidade é `Uint8Array`, e o sinal excitatório/inibitório é armazenado uma vez por neurônio em `neuronSign` (Lei de Dale). Os quatro arrays do grafo ocupam aproximadamente 6,75 MB, sem contar estados de membrana, filas, traços e outros buffers.
+
+A integração LIF percorre uma fila de neurônios ativos e propaga eventos apenas pelas arestas dos neurônios que dispararam. A plasticidade R-STDP mantém traços de elegibilidade em um mapa esparso limitado a 100.000 conexões; a variação da dopamina do cérebro PPO atua como modulador positivo ou negativo. Isso é uma aproximação computacional experimental, não um modelo biológico validado. O processamento ainda ocorre em JavaScript/TypedArrays; não foi migrado para WebGPU ou WASM.
+
+O controle motor possui um CPG senoidal no tórax (24 Hz de referência) para gerar o batimento base das asas. O slider de participação LIF permite comparar o controlador PPO com a rede LIF e testar a transição gradualmente. O treinamento headless atualiza PPO; a rede LIF aprende por R-STDP durante a simulação ao vivo.
 
 ## Sensores e atuadores
 
