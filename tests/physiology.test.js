@@ -50,7 +50,7 @@ test("metabolismo cobra energia e água no voo e recupera fadiga pousado",()=>{
  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D"),fly=Object.create(Corpo3D.prototype);
  Object.assign(fly,{energy:1,hydration:1,fatigue:0,health:1,appliedLift:1});
  fly.metabolize(1,{grounded:false});assert.ok(fly.energy<.99);assert.ok(fly.hydration<.999);assert.ok(fly.fatigue>0);
- const fatigue=fly.fatigue;fly.appliedLift=0;fly.metabolize(1,{grounded:false});assert.equal(fly.fatigue,fatigue,"fadiga não deve recuperar em queda");fly.metabolize(1,{grounded:true});assert.ok(fly.fatigue<fatigue);
+ const fatigue=fly.fatigue;fly.appliedLift=0;fly.metabolize(1,{grounded:false});assert.ok(fly.fatigue>fatigue,"voo sem apoio não deve recuperar fadiga");fly.appliedLift=0;fly.metabolize(1,{grounded:true});assert.ok(fly.fatigue<fatigue,"repouso pousado deve recuperar fadiga");
 });
 
 test("glicose e água restauram reservas e emitem dopamina positiva",()=>{
