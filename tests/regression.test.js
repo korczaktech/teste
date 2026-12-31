@@ -260,7 +260,7 @@ test("teacher forcing gera traços sem falsificar a saída LIF avaliada",()=>{
 test("PPO ensina a rede LIF por alvos motores sem acionar o PPO no lugar do corpo",()=>{
  const lif=fs.readFileSync(path.join(root,"src/rede_neuronal.js"),"utf8"),trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8"),main=fs.readFileSync(path.join(root,"src/main.js"),"utf8"),brain=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");
  assert.match(lif,/_stimulateTeacher\(actions\)/);assert.match(lif,/lastTeacherError/);assert.match(lif,/eligEdgeIdx/);
- assert.match(trainer,/this\.teachers=Array\.from/);assert.match(trainer,/teacher\.step\(states\[i\],1\/60,result\.dopamine,batch\.teacherActions\[i\]\)/);
+ assert.match(trainer,/this\.teachers=Array\.from/);assert.match(trainer,/teacherInterval=3/);assert.match(trainer,/env\.teacherDopamine\+=result\.dopamine/);assert.match(trainer,/teacher\.step\(states\[i\],this\.teacherInterval\/60,env\.teacherDopamine\/this\.teacherInterval,batch\.teacherActions\[i\]\)/);assert.match(trainer,/env\.step%this\.teacherInterval===0/);
  assert.match(main,/alpha<0\.001\?\(brain\.lastMean\|\|ppoActions\):null/);assert.match(brain,/teacherActions:means\.map/);assert.match(brain,/this\.lastMean=mu/);
 });
 
