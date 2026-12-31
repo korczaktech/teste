@@ -8,8 +8,9 @@ export class Corpo3D{
   const c=Array.from({length:10},(_,i)=>Math.max(-1,Math.min(1,Number(commands[i])||0)));this.motor.set(c);
   this.cpgPhase=(this.cpgPhase||0)+dt*2*Math.PI*(this.cpgFrequency||24);
   const stroke=.5+.5*Math.sin(this.cpgPhase),verticalCommand=Math.max(0,Math.min(1,(c[0]+c[1])*.5));
-  const fatigueLimit=Math.max(.12,1-.82*this.fatigue),lift=verticalCommand*(.78+.22*stroke)*fatigueLimit;
-  const left=Math.max(0,verticalCommand+c[0]*.12),right=Math.max(0,verticalCommand+c[1]*.12);
+  const fatigueLimit=Math.max(0,1-this.fatigue),cpgEnvelope=.92+.08*stroke;
+  const left=Math.max(0,c[0])*cpgEnvelope*fatigueLimit,right=Math.max(0,c[1])*cpgEnvelope*fatigueLimit;
+  const lift=verticalCommand*cpgEnvelope*fatigueLimit;
   this.appliedLift=lift;
   const thrust=lift*2.2,q=this.rb.rotation(),forwardX=-2*(q.x*q.z+q.w*q.y),forwardZ=-(1-2*(q.x*q.x+q.y*q.y));
   const mass=Math.max(.001,this.rb.mass?.()||1),impulseScale=mass*dt,inertia=mass*.4*.19*.19,torqueScale=inertia*dt;
