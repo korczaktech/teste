@@ -19,7 +19,7 @@ Abra a página publicada pelo GitHub Pages. O navegador precisa permitir módulo
 
 - **Pausar / Continuar**: interrompe ou retoma a simulação.
 - **1× / 5× / 20×**: altera a velocidade simulada.
-- **Novo cérebro**: reinicia o corpo e o metabolismo; não apaga automaticamente os pesos já treinados.
+- **Novo cérebro**: cria uma política aleatória nova e reinicia corpo, metabolismo e telemetria.
 - **Bloqueios nervosos**: desmarque um canal para impedir a condução dos pulsos.
 - **Glicose / água**: adiciona fontes ao ambiente.
 - **Vento**: liga/desliga correntes de ar; o controle deslizante altera a intensidade.
