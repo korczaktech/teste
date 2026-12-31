@@ -83,18 +83,20 @@ export class RedeNeuronal{
   this.eligEdgeIdx[slot]=edge;this.eligValue[slot]=value;this.eligStep[slot]=step;
  }
  _applyPlasticity(dopamine,step){
-  let signal=Math.max(-1,Math.min(1,Number(dopamine)||0));
-  let count=this.eligibilityCount,write=0,head=this.eligibilityHead;
-  for(let read=0;read<count;read++){
-   const from=(head+read)%TRACE_LIMIT,age=step-this.eligStep[from],trace=this.eligValue[from]*Math.exp(-age/TRACE_TAU_STEPS);
-   if(Math.abs(trace)<.015)continue;
-   const edge=this.eligEdgeIdx[from];
-   if(signal){const delta=Math.round(this.learningRate*signal*trace*255);if(delta)this.synapseWeight[edge]=Math.max(1,Math.min(255,this.synapseWeight[edge]+delta))}
-   const to=(head+write)%TRACE_LIMIT;
-   if(to!==from){this.eligEdgeIdx[to]=edge;this.eligValue[to]=this.eligValue[from];this.eligStep[to]=this.eligStep[from]}
-   write++;
+  while(this.eligibilityCount>0){
+   const age=step-this.eligStep[this.eligibilityHead];
+   if(age<=TRACE_TAU_STEPS)break;
+   this.eligibilityHead=(this.eligibilityHead+1)%TRACE_LIMIT;this.eligibilityCount--;
   }
-  this.eligibilityCount=write;
+  const signal=Math.max(-1,Math.min(1,Number(dopamine)||0));
+  if(!signal||!this.eligibilityCount)return;
+  const head=this.eligibilityHead,count=this.eligibilityCount;
+  for(let n=0;n<count;n++){
+   const slot=(head+n)%TRACE_LIMIT,age=step-this.eligStep[slot];
+   const trace=this.eligValue[slot]*Math.exp(-age/TRACE_TAU_STEPS);
+   const delta=Math.round(this.learningRate*signal*trace*255);
+   if(delta){const edge=this.eligEdgeIdx[slot];this.synapseWeight[edge]=Math.max(1,Math.min(255,this.synapseWeight[edge]+delta))}
+  }
  }
  step(sensors,dt=1/60,dopamine=0,teacherActions=null){
   if(!Number.isFinite(dt)||dt<=0||dt>.05)throw new RangeError("Passo neuronal deve estar entre 0 e 50 ms.");
