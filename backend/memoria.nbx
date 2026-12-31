@@ -1,0 +1,2 @@
+importar matematica(limitar);
+publico funcao credito_temporal(recompensa:d64,idade:u64,decaimento:d64)->d64:{var fator:d64=1.0;var i:u64=0;enquanto (i<idade): {fator=fator*limitar(decaimento,0.0,1.0);i=i+1;};retornar recompensa*fator;};
