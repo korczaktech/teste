@@ -125,7 +125,7 @@ export class RedeNeuronal{
      const target=this.colIdx[edge],strength=this.synapseWeight[edge];
      this.nextSynapticInput[target]+=sign*strength*(6/255);this._queueNext(target);
      this._refreshTrace(target,step);
-     this._pushEligibility(edge,this.postTrace[target]>.02?1:.35,step);
+     if(target>=OUTPUT_START&&this.postTrace[target]>.02)this._pushEligibility(edge,this.postTrace[target],step);
     }
    }else{
     if(i>=OUTPUT_START)this.teacherDrive[i-OUTPUT_START]=0;
