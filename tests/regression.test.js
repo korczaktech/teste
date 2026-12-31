@@ -319,3 +319,8 @@ test("pernas e probóscide não aplicam torque diretamente ao corpo",()=>{
   assert.equal(torques.length,1);
   assert.deepEqual([torques[0].x,torques[0].y,torques[0].z],[0,0,0]);
 });
+
+
+test("câmera é independente da mosca e oferece controles orbitais",()=>{const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");const html=fs.readFileSync(path.join(root,"index.html"),"utf8");assert.match(main,/function updateCamera\(\)/);assert.match(main,/e\.button===2/);assert.match(main,/e\.shiftKey&&e\.ctrlKey/);assert.doesNotMatch(main,/camera\.position\.lerp/);for(const id of ["camera-mode","epoch-count","epoch-duration","epoch-progress","epoch-time","train"])assert.match(html,new RegExp('id="'+id+'"'))});
+test("setas aplicam controle manual à velocidade da mosca",()=>{const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");assert.match(main,/ArrowUp/);assert.match(main,/ArrowDown/);assert.match(main,/ArrowLeft/);assert.match(main,/ArrowRight/);assert.match(main,/applyManualMovement\(\);world\.step\(\)/)});
+test("treinamento por épocas preserva o cérebro e reinicia apenas o episódio",()=>{const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");assert.match(main,/function finishTrainingEpoch\(\)/);assert.match(main,/while\(brain\.buffer\.length>=16\)brain\.train\(true\)/);assert.match(main,/else resetEpisode\(\)/);assert.match(main,/trainingEpoch>=trainingEpochs/)});
