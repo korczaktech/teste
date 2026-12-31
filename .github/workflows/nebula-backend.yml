@@ -18,22 +18,28 @@ permissions:
 
 jobs:
   nebula:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Install C compiler
         run: sudo apt-get update && sudo apt-get install --yes build-essential
+      - name: Install Nebula compiler
+        run: |
+          mkdir -p /tmp/nebula-dist
+          curl --fail --location --retry 3 https://github.com/korczaktech/Nebula/releases/download/v0.2.10/nebula-linux-x86_64.tar.gz --output /tmp/nebula.tar.gz
+          tar -xzf /tmp/nebula.tar.gz -C /tmp/nebula-dist
+          test -x /tmp/nebula-dist/nebula/nebula
+          echo "/tmp/nebula-dist/nebula" >> "$GITHUB_PATH"
       - name: Validate Nebula modules
         run: |
-          test -x build/nebula-stage2
           for file in backend/*.nbx; do
             echo "Checking $file"
-            timeout 180s build/nebula-stage2 check "$file"
+            timeout 180s nebula check "$file"
           done
       - name: Compile native backend
         run: |
-          timeout 300s build/nebula-stage2 emit-c backend/main.nbx -o /tmp/drosophila-backend.c
+          timeout 300s nebula emit-c backend/main.nbx -o /tmp/drosophila-backend.c
           test -s /tmp/drosophila-backend.c
           cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-backend.c -o /tmp/drosophila-backend -lm
       - name: Run deterministic smoke test
