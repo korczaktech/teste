@@ -22,8 +22,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Install C compiler
-        run: sudo apt-get update && sudo apt-get install --yes build-essential
+      - name: Verify native compiler
+        run: cc --version
       - name: Install Nebula compiler
         run: |
           mkdir -p /tmp/nebula-dist
