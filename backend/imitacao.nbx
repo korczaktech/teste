@@ -1,0 +1,3 @@
+importar cerebro(PoliticaLinear);
+importar matematica(limitar);
+publico funcao ajustar_demonstracao(p:PoliticaLinear,estado:lista_d64,acao_alvo:lista_d64,taxa:d64)->PoliticaLinear:{var r:PoliticaLinear=p;var motor:u64=0;enquanto (motor<10): {var erro:d64=limitar(acao_alvo[motor],-1.0,1.0);var sensor:u64=0;enquanto (sensor<21): {var i:u64=motor*21+sensor;r.pesos[i]=limitar(p.pesos[i]+taxa*erro*estado[sensor],-1.0,1.0);sensor=sensor+1;};motor=motor+1;};r.passos=p.passos+1;retornar r;};
