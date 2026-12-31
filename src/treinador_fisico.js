@@ -61,6 +61,7 @@ export class TreinadorFisico{
   fly.apply(action,dt,{x:0,z:0});env.world.step();
   const p=fly.rb.translation(),v=fly.rb.linvel(),impactSpeed=Math.hypot(v.x,v.y,v.z);
   fly.contact=p.y<=.25?1:0;
+  const nextState=this.sensors(env);
   const newDistance=this.distance(env),progress=Math.max(-.2,Math.min(.2,oldDistance-newDistance));
   const reached=newDistance<.34&&p.y<.48,elapsed=env.step*dt;
   let collisionImpact=0;
@@ -72,7 +73,6 @@ export class TreinadorFisico{
    impact:collisionImpact,
    threat:0
   });
-  const nextState=this.sensors(env);
   let reward=progress*2+.015-Math.abs(p.y-1.15)*.025;
   reward-=Math.abs(v.y)*.0015;reward+=Math.min(.012,Math.hypot(v.x,v.z)*.002);
   reward+=metabolism.reward;reward-=metabolism.energyCost*90+metabolism.waterCost*70;
