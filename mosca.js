@@ -1,348 +1,377 @@
-const canvas = document.getElementById("ambiente");
-const ctx = canvas.getContext("2d");
-const PX_POR_METRO = 75;
-const TAMANHO_METROS = 10.0;
-let ferramentaAtual = "comida";
-function setFerramenta(f) {
-  ferramentaAtual = f;
-  document.querySelectorAll(".controles button").forEach(function(b) { b.classList.remove("ativo"); });
-  document.getElementById("btn-" + f).classList.add("ativo");
+(() => {
+"use strict";
+
+const world = document.getElementById("world");
+const ctx = world.getContext("2d");
+const eeg = document.getElementById("eeg");
+const ectx = eeg.getContext("2d");
+
+const NEURONS = 2000;
+const FANOUT = 20;
+const EDGES = NEURONS * FANOUT;
+const DT = 1;
+const REST = -70;
+const THRESHOLD = -55;
+const RESET = -70;
+const TAU = 20;
+const REFRACTORY_MS = 2;
+const EXCITATORY = 1600;
+const MOTOR_LEFT_START = 1800;
+const MOTOR_RIGHT_START = 1900;
+
+let voltage;
+let current;
+let refractory;
+let excitatory;
+let lastSpike;
+let preTrace;
+let postTrace;
+let targets;
+let weights;
+let incomingOffsets;
+let incomingEdges;
+let dopamine = 0;
+let simTime = 0;
+let spikeCount = 0;
+let recentSpikes = [];
+let eegHistory = new Array(300).fill(0);
+let motorLeft = 0;
+let motorRight = 0;
+let meanVoltage = REST;
+
+const fly = { x: 375, y: 250, angle: Math.random() * Math.PI * 2, speed: 0 };
+const pointer = { x: -1000, y: -1000 };
+let foods = [];
+let shockCurrent = 0;
+let lastFrame = performance.now();
+let accumulator = 0;
+let frameSpikeCount = 0;
+
+function randomFood() {
+  foods = [];
+  for (let i = 0; i < 12; i++) {
+    foods.push({
+      x: 35 + Math.random() * (world.width - 70),
+      y: 35 + Math.random() * (world.height - 70)
+    });
+  }
 }
-function CerebroDrosophila() {
-  this.total = 150000;
-  this.v = new Float32Array(this.total);
-  this.limiar = new Float32Array(this.total);
-  for (let i = 0; i < this.total; i++) {
-    this.limiar[i] = 0.65 + (Math.random() * 0.35);
+
+function buildBrain() {
+  voltage = new Float32Array(NEURONS).fill(REST);
+  current = new Float32Array(NEURONS);
+  refractory = new Uint8Array(NEURONS);
+  excitatory = new Uint8Array(NEURONS);
+  lastSpike = new Float32Array(NEURONS).fill(-100000);
+  preTrace = new Float32Array(NEURONS);
+  postTrace = new Float32Array(NEURONS);
+  targets = new Int32Array(EDGES);
+  weights = new Float32Array(EDGES);
+
+  for (let n = 0; n < NEURONS; n++) {
+    excitatory[n] = n < EXCITATORY ? 1 : 0;
+    for (let s = 0; s < FANOUT; s++) {
+      const edge = n * FANOUT + s;
+      let target = Math.floor(Math.random() * NEURONS);
+      if (n < 200) target = 200 + Math.floor(Math.random() * 1600);
+      else if (n >= 200 && n < 1600 && Math.random() < 0.42) {
+        target = 1800 + Math.floor(Math.random() * 200);
+      }
+      targets[edge] = target;
+      weights[edge] = excitatory[n]
+        ? 7 + Math.random() * 5
+        : -(8 + Math.random() * 5);
+    }
   }
-  this.energia = 0.80;
-  this.agua    = 0.85;
-  this.fadiga  = 0.05;
-  this.medo    = 0.00;
-  this.memoriasPerigo = [];
+
+  const counts = new Int32Array(NEURONS);
+  for (let edge = 0; edge < EDGES; edge++) counts[targets[edge]]++;
+  incomingOffsets = new Int32Array(NEURONS + 1);
+  for (let n = 0; n < NEURONS; n++) {
+    incomingOffsets[n + 1] = incomingOffsets[n] + counts[n];
+  }
+  incomingEdges = new Int32Array(EDGES);
+  const cursor = incomingOffsets.slice(0, NEURONS);
+  for (let edge = 0; edge < EDGES; edge++) {
+    const target = targets[edge];
+    incomingEdges[cursor[target]++] = edge;
+  }
+
+  dopamine = 0;
+  simTime = 0;
+  spikeCount = 0;
+  recentSpikes = [];
+  eegHistory.fill(0);
+  motorLeft = 0;
+  motorRight = 0;
 }
-CerebroDrosophila.prototype.registrarTrauma = function(x, y) {
-  this.medo = 1.0;
-  this.memoriasPerigo.push({ x: x, y: y, intensidade: 1.0 });
-  if (this.memoriasPerigo.length > 15) this.memoriasPerigo.shift();
-};
-CerebroDrosophila.prototype.cicloNeural = function(estimulos) {
-  const t0 = performance.now();
-  const sinalVisual = Math.min(1.0, estimulos.perigoMouse + (estimulos.obstaculoFrente ? 0.6 : 0));
-  for (let i = 0; i < 90000; i++) {
-    this.v[i] = sinalVisual * (0.7 + (i % 10) * 0.03);
-  }
-  const sinalOlfato = Math.max(estimulos.cheiroComida, estimulos.cheiroAgua);
-  for (let i = 90000; i < 110000; i++) {
-    this.v[i] = sinalOlfato * (0.75 + (i % 7) * 0.04);
-  }
-  let medoMemoria = 0;
-  for (let i = 0; i < this.memoriasPerigo.length; i++) {
-    const m = this.memoriasPerigo[i];
-    const dist = Math.hypot(estimulos.x - m.x, estimulos.y - m.y);
-    if (dist < 1.5) {
-      medoMemoria = Math.max(medoMemoria, m.intensidade * (1 - dist / 1.5));
-    }
-    m.intensidade *= 0.9995;
-  }
-  this.memoriasPerigo = this.memoriasPerigo.filter(function(m) { return m.intensidade > 0.05; });
-  if (estimulos.perigoMouse > 0.25) {
-    this.medo = Math.min(1.0, this.medo + 0.35);
-  } else {
-    this.medo = Math.max(medoMemoria * 0.6, this.medo - 0.012);
-  }
-  const necessidadeFome = (1.0 - this.energia) * 1.3;
-  const necessidadeSede = (1.0 - this.agua) * 1.6;
-  let dispFuga = 0, dispComida = 0, dispAgua = 0, dispDescanso = 0;
-  for (let i = 120000; i < 150000; i++) {
-    if (this.medo > 0.45) {
-      this.v[i] = this.medo * 1.2;
-      if (this.v[i] > this.limiar[i]) dispFuga++;
-    } else if (this.fadiga > 0.85) {
-      this.v[i] = this.fadiga;
-      if (this.v[i] > this.limiar[i]) dispDescanso++;
-    } else if (necessidadeSede > necessidadeFome && estimulos.cheiroAgua > 0.05) {
-      this.v[i] = estimulos.cheiroAgua * necessidadeSede;
-      if (this.v[i] > this.limiar[i]) dispAgua++;
-    } else if (estimulos.cheiroComida > 0.05 && this.energia < 0.92) {
-      this.v[i] = estimulos.cheiroComida * necessidadeFome;
-      if (this.v[i] > this.limiar[i]) dispComida++;
-    } else {
-      this.v[i] = 0.3;
-    }
-  }
-  const cpuMs = (performance.now() - t0).toFixed(2);
-  document.getElementById("cpu-ms").textContent = cpuMs + " ms";
-  document.getElementById("lobo-visao").textContent = Math.round(sinalVisual * 100) + "%";
-  document.getElementById("lobo-olfato").textContent = Math.round(sinalOlfato * 100) + "%";
-  document.getElementById("lobo-memoria").textContent = this.memoriasPerigo.length + " zonas";
-  if (dispFuga > 5000) return "FUGINDO";
-  if (estimulos.sobreComida && this.energia < 0.96 && this.medo < 0.3) return "COMENDO";
-  if (estimulos.sobreAgua && this.agua < 0.96 && this.medo < 0.3) return "BEBENDO";
-  if (dispDescanso > 5000 || (this.fadiga > 0.65 && this.medo < 0.2)) return "DESCANSANDO";
-  if (dispAgua > 2500) return "BUSCANDO_AGUA";
-  if (dispComida > 2500) return "BUSCANDO_COMIDA";
-  return "EXPLORANDO";
-};
-let cerebro = new CerebroDrosophila();
-let mosca = {
-  x: 5.0,
-  y: 5.0,
-  angulo: Math.random() * Math.PI * 2,
-  velocidade: 1.5,
-  voando: true
-};
-let vento = { angulo: 0.2, velocidade: 0.4 };
-function mudarVento() {
-  vento.angulo = Math.random() * Math.PI * 2;
-  vento.velocidade = 0.2 + Math.random() * 0.8;
-  const graus = Math.round((vento.angulo * 180) / Math.PI);
-  document.getElementById("info-vento").textContent = graus + " graus (" + vento.velocidade.toFixed(1) + " m/s)";
+
+function reward(amount) {
+  dopamine = Math.min(1, dopamine + amount);
 }
-const obstaculos = [
-{ x: 2.2, y: 1.8, w: 0.4, h: 3.0 },
-{ x: 6.8, y: 4.5, w: 0.4, h: 3.2 },
-{ x: 3.5, y: 7.5, w: 2.5, h: 0.35 }
-];
-let fontesComida = [
-{ x: 1.5, y: 1.5, quantidade: 100 },
-{ x: 8.5, y: 2.2, quantidade: 100 }
-];
-let fontesAgua = [
-{ x: 8.2, y: 8.2, quantidade: 100 },
-{ x: 1.8, y: 8.0, quantidade: 100 }
-];
-let particulasOdor = [];
-let mouse = { x: -10, y: -10, vx: 0, vy: 0, ultimoX: -10, ultimoY: -10 };
-canvas.addEventListener("mousemove", function(e) {
-  const rect = canvas.getBoundingClientRect();
-  const mx = (e.clientX - rect.left) / PX_POR_METRO;
-  const my = (e.clientY - rect.top) / PX_POR_METRO;
-  mouse.vx = mx - mouse.ultimoX;
-  mouse.vy = my - mouse.ultimoY;
-  mouse.x = mx;
-  mouse.y = my;
-  mouse.ultimoX = mx;
-  mouse.ultimoY = my;
-});
-canvas.addEventListener("mousedown", function(e) {
-  const rect = canvas.getBoundingClientRect();
-  const cx = (e.clientX - rect.left) / PX_POR_METRO;
-  const cy = (e.clientY - rect.top) / PX_POR_METRO;
-  if (ferramentaAtual === "comida") {
-    fontesComida.push({ x: cx, y: cy, quantidade: 100 });
-  } else if (ferramentaAtual === "agua") {
-    fontesAgua.push({ x: cx, y: cy, quantidade: 100 });
-  } else if (ferramentaAtual === "susto") {
-    const d = Math.hypot(cx - mosca.x, cy - mosca.y);
-    if (d < 1.2) {
-      cerebro.registrarTrauma(cx, cy);
-    }
-  }
-});
-function resetarMosca() {
-  cerebro = new CerebroDrosophila();
-  mosca.x = 5.0;
-  mosca.y = 5.0;
-  mosca.voando = true;
+
+function stimulateShock() {
+  shockCurrent = 1;
+  for (let n = 100; n < 150; n++) current[n] += 90;
 }
-function colideObstaculo(nx, ny) {
-  if (nx < 0.15 || nx > 9.85 || ny < 0.15 || ny > 9.85) return true;
-  for (let i = 0; i < obstaculos.length; i++) {
-    const o = obstaculos[i];
-    if (nx > o.x - 0.1 && nx < o.x + o.w + 0.1 && ny > o.y - 0.1 && ny < o.y + o.h + 0.1) {
-      return true;
-    }
+
+function injectSensors() {
+  let leftOdor = 0;
+  let rightOdor = 0;
+  for (let i = 0; i < foods.length; i++) {
+    const food = foods[i];
+    const dx = food.x - fly.x;
+    const dy = food.y - fly.y;
+    const distance = Math.hypot(dx, dy);
+    const strength = Math.max(0, 1 - distance / 240) * 38;
+    const relative = Math.atan2(dy, dx) - fly.angle;
+    const side = Math.sin(relative);
+    leftOdor += strength * Math.max(0, -side + 0.35);
+    rightOdor += strength * Math.max(0, side + 0.35);
   }
-  return false;
+
+  const pointerDistance = Math.hypot(pointer.x - fly.x, pointer.y - fly.y);
+  const visual = Math.max(0, 1 - pointerDistance / 150) * 55;
+  for (let n = 0; n < 50; n++) current[n] += Math.min(95, leftOdor);
+  for (let n = 50; n < 100; n++) current[n] += Math.min(95, rightOdor);
+  for (let n = 100; n < 150; n++) current[n] += visual + shockCurrent * 18;
+  for (let n = 150; n < 200; n++) {
+    if (Math.random() < 0.08) current[n] += 32;
+  }
+  shockCurrent *= 0.94;
 }
-let ultimoTempo = performance.now();
-function simular(agora) {
-  const dt = Math.min(0.05, (agora - ultimoTempo) / 1000);
-  ultimoTempo = agora;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = "#1f242c";
-  ctx.lineWidth = 1;
-  for (let m = 0; m <= 10; m++) {
-    const px = m * PX_POR_METRO;
-    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, canvas.height); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, px); ctx.lineTo(canvas.width, px); ctx.stroke();
-  }
-  if (Math.random() < 0.4) {
-    for (let i = 0; i < fontesComida.length; i++) {
-      particulasOdor.push({ x: fontesComida[i].x, y: fontesComida[i].y, tipo: "comida", vida: 1.0 });
-    }
-    for (let i = 0; i < fontesAgua.length; i++) {
-      particulasOdor.push({ x: fontesAgua[i].x, y: fontesAgua[i].y, tipo: "agua", vida: 1.0 });
+
+function propagate(source) {
+  const base = source * FANOUT;
+  for (let s = 0; s < FANOUT; s++) {
+    const edge = base + s;
+    current[targets[edge]] += weights[edge];
+    if (excitatory[source]) {
+      const post = postTrace[targets[edge]];
+      if (post > 0) {
+        weights[edge] = Math.max(0.25, weights[edge] - 0.012 * post * (0.2 + dopamine));
+      }
     }
   }
-  let cheiroComidaMax = 0, anguloComida = 0;
-  let cheiroAguaMax = 0, anguloAgua = 0;
-  for (let i = particulasOdor.length - 1; i >= 0; i--) {
-    const p = particulasOdor[i];
-    p.x += (Math.cos(vento.angulo) * vento.velocidade + (Math.random() - 0.5) * 0.5) * dt;
-    p.y += (Math.sin(vento.angulo) * vento.velocidade + (Math.random() - 0.5) * 0.5) * dt;
-    p.vida -= dt * 0.14;
-    if (p.vida <= 0 || p.x < 0 || p.x > 10 || p.y < 0 || p.y > 10) {
-      particulasOdor.splice(i, 1);
+}
+
+function applyPostSpike(neuron) {
+  const start = incomingOffsets[neuron];
+  const end = incomingOffsets[neuron + 1];
+  for (let p = start; p < end; p++) {
+    const edge = incomingEdges[p];
+    const source = Math.floor(edge / FANOUT);
+    if (excitatory[source] && preTrace[source] > 0) {
+      weights[edge] = Math.min(22, weights[edge] + 0.018 * preTrace[source] * (0.2 + dopamine));
+    }
+  }
+}
+
+function biologicalStep() {
+  simTime += DT;
+  injectSensors();
+
+  for (let n = 0; n < NEURONS; n++) {
+    preTrace[n] *= 0.985;
+    postTrace[n] *= 0.985;
+    if (refractory[n] > 0) {
+      refractory[n]--;
+      voltage[n] = RESET;
+      current[n] = 0;
       continue;
     }
-    ctx.fillStyle = p.tipo === "comida" ? "rgba(63, 185, 80, " + (p.vida * 0.25) + ")" : "rgba(88, 166, 255, " + (p.vida * 0.25) + ")";
-    ctx.beginPath();
-    ctx.arc(p.x * PX_POR_METRO, p.y * PX_POR_METRO, 3, 0, Math.PI * 2);
-    ctx.fill();
-    const dist = Math.hypot(p.x - mosca.x, p.y - mosca.y);
-    if (dist < 0.85) {
-      const intensidade = p.vida * (1 - dist / 0.85);
-      if (p.tipo === "comida" && intensidade > cheiroComidaMax) {
-        cheiroComidaMax = intensidade;
-        anguloComida = Math.atan2(p.y - mosca.y, p.x - mosca.x);
-      }
-      if (p.tipo === "agua" && intensidade > cheiroAguaMax) {
-        cheiroAguaMax = intensidade;
-        anguloAgua = Math.atan2(p.y - mosca.y, p.x - mosca.x);
-      }
+
+    const dv = ((REST - voltage[n]) + current[n] * 0.5) * (DT / TAU);
+    voltage[n] += dv;
+    current[n] *= 0.55;
+
+    if (voltage[n] >= THRESHOLD) {
+      voltage[n] = RESET;
+      refractory[n] = REFRACTORY_MS;
+      preTrace[n] += 1;
+      postTrace[n] += 1;
+      lastSpike[n] = simTime;
+      spikeCount++;
+      frameSpikeCount++;
+      recentSpikes.push([simTime, n]);
+      propagate(n);
+      applyPostSpike(n);
     }
   }
-  ctx.fillStyle = "#30363d";
-  for (let i = 0; i < obstaculos.length; i++) {
-    const o = obstaculos[i];
-    ctx.fillRect(o.x * PX_POR_METRO, o.y * PX_POR_METRO, o.w * PX_POR_METRO, o.h * PX_POR_METRO);
-  }
-  let sobreComida = null;
-  for (let i = fontesComida.length - 1; i >= 0; i--) {
-    const c = fontesComida[i];
-    ctx.fillStyle = "#3fb950";
-    ctx.beginPath();
-    ctx.arc(c.x * PX_POR_METRO, c.y * PX_POR_METRO, 8 + (c.quantidade * 0.05), 0, Math.PI * 2);
-    ctx.fill();
-    if (Math.hypot(c.x - mosca.x, c.y - mosca.y) < 0.22) sobreComida = c;
-    if (c.quantidade <= 0) fontesComida.splice(i, 1);
-  }
-  let sobreAgua = null;
-  for (let i = fontesAgua.length - 1; i >= 0; i--) {
-    const a = fontesAgua[i];
-    ctx.fillStyle = "#58a6ff";
-    ctx.beginPath();
-    ctx.arc(a.x * PX_POR_METRO, a.y * PX_POR_METRO, 8 + (a.quantidade * 0.05), 0, Math.PI * 2);
-    ctx.fill();
-    if (Math.hypot(a.x - mosca.x, a.y - mosca.y) < 0.22) sobreAgua = a;
-    if (a.quantidade <= 0) fontesAgua.splice(i, 1);
-  }
-  for (let i = 0; i < cerebro.memoriasPerigo.length; i++) {
-    const m = cerebro.memoriasPerigo[i];
-    ctx.strokeStyle = "rgba(248, 81, 73, " + (m.intensidade * 0.3) + ")";
-    ctx.beginPath();
-    ctx.arc(m.x * PX_POR_METRO, m.y * PX_POR_METRO, 1.5 * PX_POR_METRO, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  const distMouse = Math.hypot(mouse.x - mosca.x, mouse.y - mosca.y);
-  const velMouse = Math.hypot(mouse.vx, mouse.vy) * 60;
-  const perigoMouse = distMouse < 1.4 ? Math.min(1.0, (1 - distMouse / 1.4) * (0.5 + velMouse * 0.2)) : 0;
-  const anguloMouse = Math.atan2(mouse.y - mosca.y, mouse.x - mosca.x);
-  const sensorFrenteX = mosca.x + Math.cos(mosca.angulo) * 0.35;
-  const sensorFrenteY = mosca.y + Math.sin(mosca.angulo) * 0.35;
-  const obstaculoFrente = colideObstaculo(sensorFrenteX, sensorFrenteY);
-  const estado = cerebro.cicloNeural({
-    x: mosca.x,
-    y: mosca.y,
-    perigoMouse: perigoMouse,
-    cheiroComida: cheiroComidaMax,
-    cheiroAgua: cheiroAguaMax,
-    obstaculoFrente: obstaculoFrente,
-    sobreComida: Boolean(sobreComida),
-    sobreAgua: Boolean(sobreAgua)
-});
-  if (estado === "COMENDO" && sobreComida) {
-    mosca.voando = false;
-    mosca.velocidade = 0;
-    cerebro.energia = Math.min(1.0, cerebro.energia + dt * 0.18);
-    cerebro.fadiga = Math.max(0.0, cerebro.fadiga - dt * 0.12);
-    sobreComida.quantidade -= dt * 8;
-  } else if (estado === "BEBENDO" && sobreAgua) {
-    mosca.voando = false;
-    mosca.velocidade = 0;
-    cerebro.agua = Math.min(1.0, cerebro.agua + dt * 0.25);
-    cerebro.fadiga = Math.max(0.0, cerebro.fadiga - dt * 0.12);
-    sobreAgua.quantidade -= dt * 8;
-  } else if (estado === "DESCANSANDO") {
-    mosca.voando = false;
-    mosca.velocidade = 0.04;
-    cerebro.fadiga = Math.max(0.0, cerebro.fadiga - dt * 0.18);
-  } else {
-    mosca.voando = true;
-    if (estado === "FUGINDO") {
-      mosca.velocidade = 2.8;
-      mosca.angulo = anguloMouse + Math.PI + (Math.random() - 0.5) * 0.6;
-      cerebro.fadiga = Math.min(1.0, cerebro.fadiga + dt * 0.14);
-      cerebro.energia = Math.max(0.0, cerebro.energia - dt * 0.015);
-    } else if (estado === "BUSCANDO_AGUA") {
-      mosca.velocidade = 1.6;
-      mosca.angulo = anguloAgua + (Math.random() - 0.5) * 0.45;
-    } else if (estado === "BUSCANDO_COMIDA") {
-      mosca.velocidade = 1.6;
-      mosca.angulo = anguloComida + (Math.random() - 0.5) * 0.45;
-    } else {
-      mosca.velocidade = 1.3;
-      if (Math.random() < 0.04) mosca.angulo += (Math.random() - 0.5) * 2.2;
-      else mosca.angulo += (Math.random() - 0.5) * 0.25;
-    }
-  }
-  if (mosca.voando) {
-    cerebro.energia = Math.max(0.0, cerebro.energia - dt * 0.006);
-    cerebro.agua    = Math.max(0.0, cerebro.agua - dt * 0.008);
-    cerebro.fadiga  = Math.min(1.0, cerebro.fadiga + dt * 0.025);
-  } else {
-    cerebro.energia = Math.max(0.0, cerebro.energia - dt * 0.001);
-    cerebro.agua    = Math.max(0.0, cerebro.agua - dt * 0.002);
-  }
-  if (obstaculoFrente && mosca.velocidade > 0) {
-    mosca.angulo += 1.4;
-  } else {
-    const nx = mosca.x + Math.cos(mosca.angulo) * mosca.velocidade * dt;
-    const ny = mosca.y + Math.sin(mosca.angulo) * mosca.velocidade * dt;
-    if (!colideObstaculo(nx, ny)) {
-      mosca.x = nx;
-      mosca.y = ny;
-    } else {
-      mosca.angulo += Math.PI * 0.7;
-    }
-  }
-  const pxX = mosca.x * PX_POR_METRO;
-  const pxY = mosca.y * PX_POR_METRO;
-  ctx.save();
-  ctx.translate(pxX, pxY);
-  ctx.rotate(mosca.angulo);
-  const vibra = mosca.voando ? Math.sin(agora * 0.15) * 3 : 0;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-  ctx.beginPath();
-  ctx.ellipse(-2, mosca.voando ? -5 - vibra : -2, 5, 2.2, mosca.voando ? -0.5 : -0.1, 0, Math.PI * 2);
-  ctx.ellipse(-2, mosca.voando ? 5 + vibra : 2, 5, 2.2, mosca.voando ? 0.5 : 0.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = estado === "FUGINDO" ? "#f85149" : (mosca.voando ? "#e3b341" : "#8b949e");
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 5.5, 3.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#ff4444";
-  ctx.beginPath();
-  ctx.arc(4.5, -1.8, 1.4, 0, Math.PI * 2);
-  ctx.arc(4.5, 1.8, 1.4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  const elEstado = document.getElementById("estado");
-  elEstado.textContent = estado;
-  elEstado.style.background = estado === "FUGINDO" ? "#da3633" : (mosca.voando ? "#238636" : "#6e7681");
-  document.getElementById("locomocao").textContent = mosca.voando ? "Voando (Asas ativas)" : "Pousada (Caminhando)";
-  document.getElementById("pos-metros").textContent = mosca.x.toFixed(2) + "m, " + mosca.y.toFixed(2) + "m";
-  document.getElementById("vel-real").textContent = mosca.velocidade.toFixed(2) + " m/s";
-  document.getElementById("txt-energia").textContent = Math.round(cerebro.energia * 100) + "%";
-  document.getElementById("bar-energia").style.width = (cerebro.energia * 100) + "%";
-  document.getElementById("txt-agua").textContent = Math.round(cerebro.agua * 100) + "%";
-  document.getElementById("bar-agua").style.width = (cerebro.agua * 100) + "%";
-  document.getElementById("txt-fadiga").textContent = Math.round(cerebro.fadiga * 100) + "%";
-  document.getElementById("bar-fadiga").style.width = (cerebro.fadiga * 100) + "%";
-  document.getElementById("txt-medo").textContent = Math.round(cerebro.medo * 100) + "%";
-  document.getElementById("bar-medo").style.width = (cerebro.medo * 100) + "%";
-  requestAnimationFrame(simular);
+
+  dopamine = Math.max(0, dopamine - 0.0008);
 }
-requestAnimationFrame(simular);
+
+function updateMotor() {
+  motorLeft = 0;
+  motorRight = 0;
+  for (let n = MOTOR_LEFT_START; n < MOTOR_RIGHT_START; n++) {
+    if (simTime - lastSpike[n] < 12) motorLeft++;
+  }
+  for (let n = MOTOR_RIGHT_START; n < NEURONS; n++) {
+    if (simTime - lastSpike[n] < 12) motorRight++;
+  }
+
+  const left = motorLeft / 100;
+  const right = motorRight / 100;
+  const thrust = Math.min(1, (left + right) * 1.8);
+  fly.angle += (right - left) * 0.12;
+  fly.speed += (thrust * 2.2 - fly.speed) * 0.08;
+  fly.speed *= 0.995;
+  fly.x += Math.cos(fly.angle) * fly.speed;
+  fly.y += Math.sin(fly.angle) * fly.speed;
+
+  if (fly.x < 12 || fly.x > world.width - 12) {
+    fly.angle = Math.PI - fly.angle;
+    fly.x = Math.max(12, Math.min(world.width - 12, fly.x));
+  }
+  if (fly.y < 12 || fly.y > world.height - 12) {
+    fly.angle = -fly.angle;
+    fly.y = Math.max(12, Math.min(world.height - 12, fly.y));
+  }
+
+  for (let i = foods.length - 1; i >= 0; i--) {
+    if (Math.hypot(foods[i].x - fly.x, foods[i].y - fly.y) < 13) {
+      foods.splice(i, 1);
+      reward(1);
+      if (foods.length < 5) randomFood();
+    }
+  }
+}
+
+function drawWorld() {
+  ctx.clearRect(0, 0, world.width, world.height);
+  ctx.strokeStyle = "#202832";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= world.width; x += 50) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, world.height); ctx.stroke();
+  }
+  for (let y = 0; y <= world.height; y += 50) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(world.width, y); ctx.stroke();
+  }
+
+  for (const food of foods) {
+    ctx.fillStyle = "rgba(63,185,80,.12)";
+    ctx.beginPath(); ctx.arc(food.x, food.y, 30, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#3fb950";
+    ctx.beginPath(); ctx.arc(food.x, food.y, 5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.save();
+  ctx.translate(fly.x, fly.y);
+  ctx.rotate(fly.angle);
+  ctx.fillStyle = "rgba(200,220,255,.55)";
+  ctx.beginPath();
+  ctx.ellipse(-2, -5, 8, 3, -0.45, 0, Math.PI * 2);
+  ctx.ellipse(-2, 5, 8, 3, 0.45, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#e3b341";
+  ctx.beginPath(); ctx.ellipse(0, 0, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ff5555";
+  ctx.beginPath(); ctx.arc(7, -2, 2, 0, Math.PI * 2); ctx.arc(7, 2, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawEEG() {
+  const cutoff = simTime - 300;
+  while (recentSpikes.length && recentSpikes[0][0] < cutoff) recentSpikes.shift();
+
+  ectx.clearRect(0, 0, eeg.width, eeg.height);
+  ectx.fillStyle = "#0d1117";
+  ectx.fillRect(0, 0, eeg.width, eeg.height);
+
+  const rowHeight = eeg.height / 20;
+  for (let n = 0; n < NEURONS; n++) {
+    const age = simTime - lastSpike[n];
+    if (age < 12) {
+      ectx.fillStyle = n >= 1800 ? "#58a6ff" : (n >= 1600 ? "#f85149" : "#3fb950");
+      const x = eeg.width - age * (eeg.width / 300);
+      const y = Math.floor(n / 100) * rowHeight;
+      ectx.fillRect(x, y, 3, Math.max(2, rowHeight - 2));
+    }
+  }
+
+  ectx.strokeStyle = "#facc15";
+  ectx.lineWidth = 1.5;
+  ectx.beginPath();
+  for (let i = 0; i < eegHistory.length; i++) {
+    const x = i * (eeg.width / (eegHistory.length - 1));
+    const y = eeg.height - 35 - Math.min(150, eegHistory[i] * 1.7);
+    if (i === 0) ectx.moveTo(x, y);
+    else ectx.lineTo(x, y);
+  }
+  ectx.stroke();
+
+  ectx.fillStyle = "#8b949e";
+  ectx.font = "11px system-ui";
+  ectx.fillText("Raster de disparos (verde: excitatório · vermelho: inibitório · azul: motor)", 10, eeg.height - 12);
+  ectx.fillText("Atividade agregada", 10, 14);
+}
+
+function updateHud(cpuMs) {
+  let sum = 0;
+  for (let n = 0; n < NEURONS; n++) sum += voltage[n];
+  meanVoltage = sum / NEURONS;
+  document.getElementById("spikes-sec").textContent = Math.round(spikeCount) + " Hz";
+  document.getElementById("sim-time").textContent = Math.round(simTime) + " ms";
+  document.getElementById("cpu-ms").textContent = cpuMs.toFixed(2) + " ms";
+  document.getElementById("mean-v").textContent = meanVoltage.toFixed(1) + " mV";
+  document.getElementById("dopamine").textContent = dopamine.toFixed(2);
+  document.getElementById("motors").textContent = motorLeft + " / " + motorRight;
+  document.getElementById("energy").textContent = Math.max(0, 100 - simTime * 0.0008).toFixed(0) + "%";
+  document.getElementById("plasticity").textContent = dopamine > 0.05 ? "Reforçada" : "Ativa";
+}
+
+function frame(now) {
+  const elapsed = Math.min(50, now - lastFrame);
+  lastFrame = now;
+  accumulator += elapsed;
+  const started = performance.now();
+  frameSpikeCount = 0;
+
+  let steps = 0;
+  while (accumulator >= DT && steps < 20) {
+    biologicalStep();
+    accumulator -= DT;
+    steps++;
+  }
+  updateMotor();
+  eegHistory.push(frameSpikeCount);
+  eegHistory.shift();
+  drawWorld();
+  drawEEG();
+  updateHud(performance.now() - started);
+  requestAnimationFrame(frame);
+}
+
+world.addEventListener("pointermove", event => {
+  const rect = world.getBoundingClientRect();
+  pointer.x = (event.clientX - rect.left) * world.width / rect.width;
+  pointer.y = (event.clientY - rect.top) * world.height / rect.height;
+});
+world.addEventListener("pointerleave", () => {
+  pointer.x = -1000;
+  pointer.y = -1000;
+});
+world.addEventListener("pointerdown", event => {
+  const rect = world.getBoundingClientRect();
+  foods.push({
+    x: (event.clientX - rect.left) * world.width / rect.width,
+    y: (event.clientY - rect.top) * world.height / rect.height
+  });
+});
+document.getElementById("reward").addEventListener("click", () => reward(1));
+document.getElementById("shock").addEventListener("click", stimulateShock);
+document.getElementById("food").addEventListener("click", randomFood);
+document.getElementById("reset").addEventListener("click", () => {
+  buildBrain();
+  fly.x = world.width / 2;
+  fly.y = world.height / 2;
+  fly.angle = Math.random() * Math.PI * 2;
+  fly.speed = 0;
+});
+
+buildBrain();
+randomFood();
+requestAnimationFrame(frame);
+})();
