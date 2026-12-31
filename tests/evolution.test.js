@@ -26,3 +26,14 @@ test("seleção não perde o melhor indivíduo já encontrado",()=>{
  e.run(50);const best=e.bestFitness;
  e.run(50);assert.ok(e.bestFitness>=best);
 });
+
+test("fitness de vida completa inclui alimento, água, descanso e sobrevivência",()=>{
+ const e=new EvolucaoDrosophila({seed:99});e.run(20);const m=e.exportBest().metrics;
+ for(const key of ["survival","foodAccess","waterAccess","restQuality","flightSeconds"])assert.ok(Number.isFinite(m[key]),key);
+ assert.ok(m.survival>=0&&m.survival<=1);
+});
+test("genoma v2 exporta 18 parâmetros de vida completa",()=>{
+ const e=new EvolucaoDrosophila();e.run(2);const g=e.exportBest();
+ assert.equal(g.format,"drosophila-survival-genome-v2");assert.equal(Object.keys(g.genes).length,18);
+ for(const key of ["foodSensitivity","waterSensitivity","feedingDrive","drinkingDrive","restThreshold","exploration","obstacleAvoidance","navigation"])assert.ok(key in g.genes);
+});
