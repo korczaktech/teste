@@ -177,10 +177,10 @@ test("loop de física usa passo fixo de 60 Hz e limite de passos por frame",()=>
 
 test("organismo nasce no centro da arena e sincroniza o modelo antes do primeiro frame",()=>{
   const source=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
-  assert.match(source,/fly\.rb\.setTranslation\(\{x:0,y:1\.5,z:0\},true\)/);
+  assert.match(source,/fly\.rb\.setTranslation\(\{x:0,y:1,z:0\},true\)/);
   assert.match(source,/fly\.attachPhysics\(world\);fly\.rb\.setTranslation/);
   assert.match(source,/fly\.sync\(\)\}/);
-  assert.match(source,/fly\.rb\.setTranslation\(\{x:0,y:1\.5,z:0\},true\);fly\.rb\.setLinvel/);
+  assert.match(source,/fly\.rb\.setTranslation\(\{x:0,y:1,z:0\},true\);fly\.rb\.setLinvel/);
 });
 
 test("todos os módulos importados pelo ponto de entrada existem",()=>{
