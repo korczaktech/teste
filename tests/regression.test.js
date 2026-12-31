@@ -238,10 +238,10 @@ test("reset limpa estado ativo, traços e potenciais neuronais",()=>{
 });
 test("plasticidade R-STDP mantém traços esparsos e usa modulação dopaminérgica",()=>{
   const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=new Array(21).fill(0);sensors[1]=1;
-  for(let i=0;i<12;i++)network.step(sensors,1/60,1);
+  const teacher=new Array(10).fill(0);teacher[0]=1;for(let i=0;i<12;i++)network.step(sensors,1/60,1,teacher);
   assert.ok(network.eligibilityCount>0);assert.ok(network.eligibilityCount<=100000);
   assert.equal(Object.prototype.toString.call(network.synapseWeight),"[object Uint8Array]");assert.ok(network.synapseWeight.some(v=>v>180),"dopamina positiva deve potencializar sinapses elegíveis");
-  const depressed=new RedeNeuronal();for(let i=0;i<12;i++)depressed.step(sensors,1/60,-1);assert.ok(depressed.synapseWeight.some(v=>v<180),"modulação negativa deve deprimir sinapses elegíveis");
+  const depressed=new RedeNeuronal();for(let i=0;i<12;i++)depressed.step(sensors,1/60,-1,teacher);assert.ok(depressed.synapseWeight.some(v=>v<180),"modulação negativa deve deprimir sinapses elegíveis");
 });
 
 test("buffer circular R-STDP é pré-alocado e não usa Map",()=>{
