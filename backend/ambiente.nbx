@@ -1,0 +1,6 @@
+importar tipos(Vetor3);
+importar matematica(limitar);
+publico estrutura Ambiente:{largura:d64,profundidade:d64,altura:d64,comida:Vetor3,agua:Vetor3,vento:Vetor3;};
+publico funcao ambiente_padrao()->Ambiente:{retornar Ambiente(largura=10.0,profundidade=10.0,altura=3.0,comida=Vetor3(x=2.0,y=0.1,z=2.0),agua=Vetor3(x= -2.0,y=0.1,z= -2.0),vento=Vetor3(x=0.0,y=0.0,z=0.0));};
+publico funcao conter(p:Vetor3,a:Ambiente)->Vetor3:{retornar Vetor3(x=limitar(p.x,-a.largura*0.5,a.largura*0.5),y=limitar(p.y,0.19,a.altura),z=limitar(p.z,-a.profundidade*0.5,a.profundidade*0.5));};
+publico funcao atracao_recurso(p:Vetor3,r:Vetor3)->d64:{var dx:d64=p.x-r.x;var dz:d64=p.z-r.z;retornar 1.0/(1.0+dx*dx+dz*dz);};
