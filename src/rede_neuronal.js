@@ -115,11 +115,11 @@ export class RedeNeuronal{
    if(this.refractory[i]>0){this.refractory[i]=Math.max(0,this.refractory[i]-dtMs);this.membrane[i]=RESTING_MV;this.inputCurrent[i]=0;this.synapticInput[i]=0;if(i>=OUTPUT_START)this.teacherDrive[i-OUTPUT_START]=0;this._queueNext(i);continue}
    const synaptic=this.synapticInput[i];this.synapticInput[i]=0;
    const current=this.inputCurrent[i];this.inputCurrent[i]=0;
-   const voltage=this.membrane[i]+(RESTING_MV-this.membrane[i])*leak+synaptic+current*dtMs;
+   const baseVoltage=this.membrane[i]+(RESTING_MV-this.membrane[i])*leak+synaptic,voltage=baseVoltage+current*dtMs;
    if(voltage>=THRESHOLD_MV){
     this.membrane[i]=SPIKE_MV;this.refractory[i]=REFRACTORY_MS;fired++;
     this._refreshTrace(i,step);this.postTrace[i]=1;this.lastSpikeStep[i]=step;
-    if(i>=OUTPUT_START){const local=i-OUTPUT_START;if(this.teacherDrive[local])this.teacherDrive[local]=0;else this.spikeCounts[Math.floor(local/OUTPUT_PER_LANE)]++}
+    if(i>=OUTPUT_START){const local=i-OUTPUT_START,teacherDriven=this.teacherDrive[local]!==0;this.teacherDrive[local]=0;if(!teacherDriven||baseVoltage>=THRESHOLD_MV)this.spikeCounts[Math.floor(local/OUTPUT_PER_LANE)]++}
     const begin=this.rowPtr[i],end=this.rowPtr[i+1],sign=this.neuronSign[i];
     for(let edge=begin;edge<end;edge++){
      const target=this.colIdx[edge],strength=this.synapseWeight[edge];
