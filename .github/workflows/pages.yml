@@ -1,4 +1,5 @@
 name: Validate and deploy GitHub Pages
+# Regression suite covers CSR, event-driven LIF, PPO teacher and browser instrumentation
 
 on:
   push:
