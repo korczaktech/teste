@@ -22,7 +22,7 @@ export class RedeNeuronal {
     this.rowPtr=new Uint32Array(NEURON_COUNT+1);this.colIdx=new Uint32Array(NEURON_COUNT*FANOUT);
     this.synapseWeight=new Uint8Array(NEURON_COUNT*FANOUT);
     this.inputCurrent=new Float32Array(NEURON_COUNT);this.synapticInput=new Float32Array(NEURON_COUNT);this.nextSynapticInput=new Float32Array(NEURON_COUNT);
-    this.spiked=new Uint8Array(NEURON_COUNT);this.spikeCounts=new Uint32Array(CHANNELS*LANES);
+    this.spikeCounts=new Uint32Array(CHANNELS*LANES);
     this.motorTrace=new Float32Array(CHANNELS*LANES);this.output=new Float32Array(MOTOR_COUNT);
     this.preTrace=new Float32Array(NEURON_COUNT);this.postTrace=new Float32Array(NEURON_COUNT);
     this.traceStep=new Uint32Array(NEURON_COUNT);this.eligibility=new Map();
@@ -70,14 +70,14 @@ export class RedeNeuronal {
   step(sensors,dt=1/60,dopamine=0){
     if(!Number.isFinite(dt)||dt<=0||dt>.05)throw new RangeError("Passo neuronal deve estar entre 0 e 50 ms.");
     this.stimulate(sensors);const dtMs=dt*1000,leak=Math.min(1,dtMs/20),step=++this.steps;
-    this.spiked.fill(0);this.spikeCounts.fill(0);this.nextActiveCount=0;let fired=0;
+    this.spikeCounts.fill(0);this.nextActiveCount=0;let fired=0;
     for(let n=0;n<this.activeCount;n++){
       const i=this.activeList[n];this.activeMask[i]=0;
       if(this.refractory[i]>0){this.refractory[i]=Math.max(0,this.refractory[i]-dtMs);this.membrane[i]=RESTING_MV;if(this.refractory[i]>0)this._queueNext(i);continue}
       let voltage=this.membrane[i]+(RESTING_MV-this.membrane[i])*leak+this.synapticInput[i]+this.inputCurrent[i]*dtMs;
       this.synapticInput[i]=0;this.inputCurrent[i]=0;
       if(voltage>=THRESHOLD_MV){
-        this.membrane[i]=SPIKE_MV;this.refractory[i]=REFRACTORY_MS;this.spiked[i]=1;fired++;
+        this.membrane[i]=SPIKE_MV;this.refractory[i]=REFRACTORY_MS;fired++;
         this._refreshTrace(i,step);this.preTrace[i]=1;this.postTrace[i]=1;
         if(i>=NEURON_COUNT-OUTPUT_SIZE){const local=i-(NEURON_COUNT-OUTPUT_SIZE);this.spikeCounts[Math.floor(local/OUTPUT_PER_LANE)]++}
         const begin=this.rowPtr[i],end=this.rowPtr[i+1],sign=this.neuronSign[i];
@@ -92,9 +92,9 @@ export class RedeNeuronal {
         if(Math.abs(this.membrane[i]-RESTING_MV)>.08||this.nextSynapticInput[i]!==0)this._queueNext(i);
       }
     }
-    const old=this.synapticInput;this.synapticInput=this.nextSynapticInput;this.nextSynapticInput=old;this.nextSynapticInput.fill(0);
+    const old=this.synapticInput;this.synapticInput=this.nextSynapticInput;this.nextSynapticInput=old;
     const oldList=this.activeList;this.activeList=this.nextActiveList;this.nextActiveList=oldList;
-    const oldMask=this.activeMask;this.activeMask=this.nextActiveMask;this.nextActiveMask=oldMask;this.activeCount=this.nextActiveCount;this.nextActiveCount=0;this.nextActiveMask.fill(0);
+    const oldMask=this.activeMask;this.activeMask=this.nextActiveMask;this.nextActiveMask=oldMask;this.activeCount=this.nextActiveCount;this.nextActiveCount=0;
     this._applyPlasticity(dopamine);
     const decay=Math.exp(-dt/.12);for(let i=0;i<this.motorTrace.length;i++)this.motorTrace[i]=this.motorTrace[i]*decay+this.spikeCounts[i];
     for(let c=0;c<MOTOR_COUNT;c++)this.output[c]=Math.max(-1,Math.min(1,(this.motorTrace[c*LANES]-this.motorTrace[c*LANES+1])/OUTPUT_PER_LANE));
@@ -103,5 +103,5 @@ export class RedeNeuronal {
   }
   _queueNext(index){if(index<0||index>=NEURON_COUNT||this.nextActiveMask[index])return;this.nextActiveMask[index]=1;this.nextActiveList[this.nextActiveCount++]=index}
   getStats(){return {neurons:NEURON_COUNT,active:this.lastSpikes,lastSpikes:this.lastSpikes,totalSpikes:this.totalSpikes,frequencyHz:this.elapsed>0?this.totalSpikes/(NEURON_COUNT*this.elapsed):0,steps:this.steps,activeNeurons:this.activeCount,synapses:this.colIdx.length,eligibilityTraces:this.eligibility.size,restingMv:RESTING_MV,thresholdMv:THRESHOLD_MV,spikeMv:SPIKE_MV}}
-  reset(){this.membrane.fill(RESTING_MV);this.refractory.fill(0);this.synapticInput.fill(0);this.nextSynapticInput.fill(0);this.inputCurrent.fill(0);this.spiked.fill(0);this.output.fill(0);this.spikeCounts.fill(0);this.motorTrace.fill(0);this.preTrace.fill(0);this.postTrace.fill(0);this.traceStep.fill(0);this.eligibility.clear();this.activeMask.fill(0);this.nextActiveMask.fill(0);this.activeCount=0;this.nextActiveCount=0;this.totalSpikes=0;this.lastSpikes=0;this.elapsed=0;this.simulatedMs=0;this.steps=0;this.maxFiringRateHz=0}
+  reset(){this.membrane.fill(RESTING_MV);this.refractory.fill(0);this.synapticInput.fill(0);this.nextSynapticInput.fill(0);this.inputCurrent.fill(0);this.output.fill(0);this.spikeCounts.fill(0);this.motorTrace.fill(0);this.preTrace.fill(0);this.postTrace.fill(0);this.traceStep.fill(0);this.eligibility.clear();this.activeMask.fill(0);this.nextActiveMask.fill(0);this.activeCount=0;this.nextActiveCount=0;this.totalSpikes=0;this.lastSpikes=0;this.elapsed=0;this.simulatedMs=0;this.steps=0;this.maxFiringRateHz=0}
 }
