@@ -333,7 +333,7 @@ test("pernas e probóscide não aplicam torque diretamente ao corpo",()=>{
   const torques=[];
   const fly=Object.create(Corpo3D.prototype);fly.motor=new Float32Array(10);fly.fatigue=0;
   fly.rb={
-    rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0}),
+    translation:()=>({x:0,y:1,z:0}),rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0}),
     applyImpulse:()=>{},applyTorqueImpulse:v=>torques.push(v),setAngvel:()=>{}
   };
   const commands=new Array(10).fill(0);commands[5]=1;commands[6]=-1;commands[7]=1;commands[8]=1;
