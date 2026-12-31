@@ -1,0 +1,16 @@
+importar tipos(Vetor3);
+importar tipos(Fisica);
+importar matematica(limitar);
+publico constante ARRASTO_LINEAR: d64 = 0.45;
+publico constante ARRASTO_ANGULAR: d64 = 4.5;
+publico constante GRAVIDADE: d64 = 9.81;
+publico funcao integrar(estado: Fisica, aceleracao: Vetor3, dt: d64) -> Fisica: {
+ var r: Fisica=estado;
+ var vx: d64=(estado.vel.x+aceleracao.x*dt)*(1.0-ARRASTO_LINEAR*dt);
+ var vy: d64=(estado.vel.y+(aceleracao.y-GRAVIDADE)*dt)*(1.0-ARRASTO_LINEAR*dt);
+ var vz: d64=(estado.vel.z+aceleracao.z*dt)*(1.0-ARRASTO_LINEAR*dt);
+ r.vel=Vetor3(x=vx,y=vy,z=vz);r.pos=Vetor3(x=estado.pos.x+vx*dt,y=estado.pos.y+vy*dt,z=estado.pos.z+vz*dt);
+ se (r.pos.y<0.19): {r.pos.y=0.19;se (r.vel.y<0.0): {r.vel.y=0.0;};r.contato=verdadeiro;}; senao: {r.contato=falso;};
+ retornar r;
+};
+publico funcao aderencia_passiva(e: Fisica, asa: d64)->Fisica: {var r:Fisica=e;se (e.contato e asa<0.05): {r.vel.x=limitar(e.vel.x,-0.03,0.03);r.vel.z=limitar(e.vel.z,-0.03,0.03);};retornar r;};
