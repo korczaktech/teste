@@ -205,7 +205,7 @@ test("rede spiking aloca 150 mil neurônios e CSR compacto",()=>{
   assert.ok(network.membrane.every(v=>v===-70));assert.equal(network.rowPtr.length,150001);
   assert.equal(network.colIdx.length,(150000-1280)*8);assert.equal(network.synapseWeight.length,(150000-1280)*8);assert.equal(network.inputCurrent.length,150000);assert.ok(network.rowPtr.byteLength+network.colIdx.byteLength+network.synapseWeight.byteLength+network.neuronSign.byteLength<7_000_000);
   assert.equal(network.neuronSign.length,150000);
-  assert.ok(network.rowPtr[network.rowPtr.length-1]===network.colIdx.length);
+  assert.ok(network.rowPtr[network.rowPtr.length-1]===network.colIdx.length);assert.equal(network.rowPtr[148720],network.colIdx.length);assert.ok(network.colIdx.every(v=>v<150000));
 });
 test("rede LIF fica silenciosa sem estímulo sensorial",()=>{
   const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=new Array(21).fill(0);
@@ -249,6 +249,12 @@ test("buffer circular R-STDP é pré-alocado e não usa Map",()=>{
  assert.equal(network.eligEdgeIdx.length,100000);assert.equal(network.eligValue.length,100000);assert.equal(network.eligStep.length,100000);
  assert.equal(network.eligEdgeIdx.byteLength+network.eligValue.byteLength+network.eligStep.byteLength,1200000);
  assert.doesNotMatch(fs.readFileSync(path.join(root,"src/rede_neuronal.js"),"utf8"),/new Map\s*\(/);
+});
+test("teacher forcing gera traços sem falsificar a saída LIF avaliada",()=>{
+ const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),target=new Array(10).fill(0);target[0]=1;
+ const output=network.step(new Array(21).fill(0),1/60,0,target);
+ assert.ok(network.lastTeacherError>.09);assert.equal(output[0],0);
+ assert.ok(network.teacherDrive.every(v=>v===0));
 });
 test("PPO ensina a rede LIF por alvos motores sem acionar o PPO no lugar do corpo",()=>{
  const lif=fs.readFileSync(path.join(root,"src/rede_neuronal.js"),"utf8"),trainer=fs.readFileSync(path.join(root,"src/treinador_fisico.js"),"utf8"),main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
