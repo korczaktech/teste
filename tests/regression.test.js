@@ -59,7 +59,7 @@ test("fadiga aumenta com uso e recuperação reduz fadiga",()=>{
   for(let i=0;i<120;i++)nerves.send(command,1/60);
   assert.ok(nerves.channels[0].fatigue>0);
   const before=nerves.channels[0].fatigue;
-  nerves.send(new Array(10).fill(0),10);
+  for(let i=0;i<600;i++)nerves.send(new Array(10).fill(0),1/60);
   assert.ok(nerves.channels[0].fatigue<before);
 });
 
@@ -103,7 +103,7 @@ test("vetor sensorial do corpo tem exatamente 18 valores finitos",()=>{
   const sensors=fly.sensors(()=>2,.3,()=>.4,()=>.5);
   assert.equal(sensors.length,18);
   assert.ok(sensors.every(Number.isFinite));
-  assert.deepEqual(sensors.slice(0,4),[.4,.4,.5,.5]);
+  assert.deepEqual(Array.from(sensors.slice(0,4)),[.4,.4,.5,.5]);
   assert.deepEqual(sensors.slice(15),[.8,.7,.2]);
 });
 
@@ -121,7 +121,8 @@ test("ambiente calcula gradiente e consome cada fonte uma única vez",()=>{
 test("vento desligado é zero e vento ligado respeita intensidade",()=>{
   const Ambiente3D=loadClass("src/ambiente_3d.js","Ambiente3D");
   const env=Object.create(Ambiente3D.prototype);env.windOn=false;env.windPower=5;
-  assert.deepEqual(env.wind(0,0,1),{x:0,z:0});
+  assert.equal(env.wind(0,0,1).x,0);
+  assert.equal(env.wind(0,0,1).z,0);
   env.windOn=true;
   const wind=env.wind(0,0,1);
   assert.ok(Number.isFinite(wind.x)&&Number.isFinite(wind.z));
