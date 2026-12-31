@@ -457,7 +457,7 @@ test("desconectar IA zera motores e congela todos os atuadores ativos",()=>{
 });
 test("descanso só recupera energia e fadiga quando explicitamente em repouso",()=>{
  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");const fly=Object.create(Corpo3D.prototype);fly.energy=.1;fly.hydration=1;fly.fatigue=.9;fly.health=1;fly.appliedLift=0;fly.evolutionGenome=null;
- const moving=fly.metabolize(1,{grounded:true,resting:false});assert.ok(fly.energy<.1);assert.equal(fly.fatigue,.9);assert.equal(moving.needsRest,true);assert.equal(moving.resting,false);
+ const moving=fly.metabolize(1,{grounded:true,resting:false});assert.ok(fly.energy<.1);assert.ok(fly.fatigue>.9);assert.equal(moving.needsRest,true);assert.equal(moving.resting,false);
  const resting=fly.metabolize(1,{grounded:true,resting:true});assert.ok(fly.energy>.1);assert.ok(fly.fatigue<.9);assert.equal(resting.resting,true);
 });
 test("descanso encerra apenas quando energia e fadiga chegam aos limites completos",()=>{
@@ -468,5 +468,5 @@ test("velocidade 3D permanece em 1x ao concluir heurística e reiniciar após mo
  const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
  assert.doesNotMatch(main,/speed=20|value="20"/);
  assert.match(main,/function startNextGeneration\(\)\{speed=1;\$\("speed"\)\.value="1"/);
- assert.match(main,/function applyAndTestEvolution\(\)[\\s\\S]*?speed=1/);
+ assert.match(main,/function applyAndTestEvolution\(\)[\s\S]*?speed=1/);
 });
