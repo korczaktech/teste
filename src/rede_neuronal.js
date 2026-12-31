@@ -130,6 +130,7 @@ export class RedeNeuronal {
         for(let k=0;k<FANOUT;k++)this.nextSynapticInput[this.targets[base+k]]+=this.weights[base+k];
       }else this.membrane[i]=Math.max(-100,Math.min(20,voltage));
     }
+    const previous=this.synapticInput;this.synapticInput=this.nextSynapticInput;this.nextSynapticInput=previous;this.nextSynapticInput.fill(0);
     for(let channel=0;channel<MOTOR_COUNT;channel++){
       const positive=this.spikeCounts[channel*LANES];
       const negative=this.spikeCounts[channel*LANES+1];
