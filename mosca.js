@@ -82,8 +82,8 @@ function buildBrain() {
       }
       targets[edge] = target;
       weights[edge] = excitatory[n]
-        ? 7 + Math.random() * 5
-        : -(8 + Math.random() * 5);
+        ? 18 + Math.random() * 10
+        : -(20 + Math.random() * 10);
     }
   }
 
@@ -117,8 +117,8 @@ function reward(amount) {
 }
 
 function stimulateShock() {
-  shockCurrent = 1;
-  for (let n = 100; n < 150; n++) current[n] += 90;
+  shockCurrent = 95;
+  for (let n = 100; n < 150; n++) current[n] += 110;
 }
 
 function injectSensors() {
@@ -140,9 +140,9 @@ function injectSensors() {
   const visual = Math.max(0, 1 - pointerDistance / 150) * 55;
   for (let n = 0; n < 50; n++) current[n] += Math.min(95, leftOdor);
   for (let n = 50; n < 100; n++) current[n] += Math.min(95, rightOdor);
-  for (let n = 100; n < 150; n++) current[n] += visual + shockCurrent * 18;
+  for (let n = 100; n < 150; n++) current[n] += visual + shockCurrent;
   for (let n = 150; n < 200; n++) {
-    if (Math.random() < 0.08) current[n] += 32;
+    if (Math.random() < 0.12) current[n] += 48;
   }
   shockCurrent *= 0.94;
 }
@@ -187,7 +187,7 @@ function biologicalStep() {
       continue;
     }
 
-    const dv = ((REST - voltage[n]) + current[n] * 0.5) * (DT / TAU);
+    const dv = ((REST - voltage[n]) + current[n] * 1.15) * (DT / TAU);
     voltage[n] += dv;
     current[n] *= 0.55;
 
