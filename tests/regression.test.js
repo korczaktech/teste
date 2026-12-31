@@ -405,3 +405,25 @@ test("nova geração remove genoma e cooldowns herdados",()=>{
  assert.match(main,/function startNextGeneration\(\)\{[^}]*fly\.clearEvolutionGenome\?\.\(\);evolutionGenomeApplied=null;eventCooldowns=Object\.create\(null\)/);
  assert.match(main,/evolutionTestActive=false;evolutionGenomeApplied=null;fly\.clearEvolutionGenome\?\.\(\)/);
 });
+
+test("PPO usa distribuição gaussiana limitada por tanh com correção de densidade",()=>{
+ const brain=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");
+ assert.match(brain,/Math\.tanh\(z\)/);
+ assert.match(brain,/Math\.log\(1-action\[i\]\*action\[i\]\+1e-6\)/);
+ assert.match(brain,/bounded\.add\(1\)\.log\(\)\.sub\(tf\.scalar\(1\)\.sub\(bounded\)\.log\(\)\)\.mul\(\.5\)/);
+ assert.match(brain,/sub\(logJacobian\)/);
+});
+test("eventos negativos podem gerar modulação dopaminérgica negativa",()=>{
+ const brain=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");
+ assert.match(brain,/this\.dopamine=Math\.max\(-1,Math\.min\(1,this\.dopamine\+event\.outcome\*\.08\)\)/);
+ assert.match(brain,/remember\(reward,nextState,terminal=false,events=\[\],trajectoryId=null\)/);
+ const main=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+ assert.match(main,/rewardResult\.events,"live:"\+liveTrajectory/);
+});
+test("otimização genética declara que seus resultados são heurísticos",()=>{
+ const evolution=fs.readFileSync(path.join(root,"src/evolucao.js"),"utf8");
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ assert.match(evolution,/evaluation:"heuristic-estimate-not-physics"/);
+ assert.match(html,/MODELO MATEMÁTICO · NÃO FÍSICO/);
+ assert.match(html,/não simulam a mosca, não ensinam navegação/);
+});
