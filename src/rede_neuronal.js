@@ -144,6 +144,7 @@ export class RedeNeuronal{
   this.lastSpikes=fired;this.totalSpikes+=fired;this.elapsed+=dt;this.maxFiringRateHz=Math.max(this.maxFiringRateHz,fired/(NEURON_COUNT*dt));
   return this.output;
  }
+ mutateSynapses(rate=.015){const probability=Math.max(0,Math.min(.1,Number(rate)||0));let changed=0;for(let edge=0;edge<this.synapseWeight.length;edge++){if(Math.random()<probability){const delta=(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*12));this.synapseWeight[edge]=Math.max(1,Math.min(255,this.synapseWeight[edge]+delta));changed++}}return changed}
  getStats(){return {neurons:NEURON_COUNT,active:this.lastSpikes,lastSpikes:this.lastSpikes,totalSpikes:this.totalSpikes,frequencyHz:this.elapsed>0?this.totalSpikes/(NEURON_COUNT*this.elapsed):0,steps:this.steps,activeNeurons:this.activeCount,synapses:EDGE_COUNT,eligibilityTraces:this.eligibilityCount,eligibilityCapacity:TRACE_LIMIT,restingMv:RESTING_MV,thresholdMv:THRESHOLD_MV,spikeMv:SPIKE_MV}}
  reset(){
   this.membrane.fill(RESTING_MV);this.refractory.fill(0);this.synapticInput.fill(0);this.nextSynapticInput.fill(0);this.inputCurrent.fill(0);
