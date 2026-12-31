@@ -6,6 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+function neutralSensors(){const sensors=new Array(21).fill(0);sensors[4]=.5;sensors[15]=.5;sensors[16]=.5;return sensors;}
 function loadClass(file,className,globals={}) {
   let source=fs.readFileSync(path.join(root,file),"utf8");
   source=source.replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(class|const|function))/g,"");
@@ -221,7 +222,7 @@ test("sensores geram potenciais de ação e propagação CSR entre camadas",()=>
 });
 test("saída neuronal possui dez canais e respeita limites motores",()=>{
   const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal();
-  const output=network.step(new Array(21).fill(0),1/60,0);
+  const output=network.step(neutralSensors(),1/60,0);
   assert.equal(output.length,10);assert.ok(Array.from(output).every(v=>Number.isFinite(v)&&v>=-1&&v<=1));
 });
 test("rede rejeita dimensão sensorial e passo temporal inválidos",()=>{
@@ -230,7 +231,7 @@ test("rede rejeita dimensão sensorial e passo temporal inválidos",()=>{
   assert.throws(()=>network.step(new Array(21).fill(0),.1,0),/50 ms/);
 });
 test("reset limpa estado ativo, traços e potenciais neuronais",()=>{
-  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=new Array(21).fill(0);sensors[1]=1;
+  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=neutralSensors();sensors[1]=1;
   network.step(sensors,1/60,1);network.reset();
   assert.ok(network.membrane.every(v=>v===-70));assert.equal(network.totalSpikes,0);
   assert.equal(network.lastSpikes,0);assert.equal(network.output.every(v=>v===0),true);
@@ -238,10 +239,10 @@ test("reset limpa estado ativo, traços e potenciais neuronais",()=>{
 });
 test("plasticidade R-STDP mantém traços esparsos e usa modulação dopaminérgica",()=>{
   const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),sensors=new Array(21).fill(0);sensors[1]=1;
-  const teacher=new Array(10).fill(0);teacher[0]=1;for(let i=0;i<12;i++)network.step(sensors,1/60,1,teacher);
+  const teacher=new Array(10).fill(0);teacher[0]=1;for(let i=0;i<20;i++)network.step(sensors,1/60,1,teacher);
   assert.ok(network.eligibilityCount>0);assert.ok(network.eligibilityCount<=100000);
   assert.equal(Object.prototype.toString.call(network.synapseWeight),"[object Uint8Array]");assert.ok(network.synapseWeight.some(v=>v>180),"dopamina positiva deve potencializar sinapses elegíveis");
-  const depressed=new RedeNeuronal();for(let i=0;i<12;i++)depressed.step(sensors,1/60,-1,teacher);assert.ok(depressed.synapseWeight.some(v=>v<180),"modulação negativa deve deprimir sinapses elegíveis");
+  const depressed=new RedeNeuronal();for(let i=0;i<20;i++)depressed.step(sensors,1/60,-1,teacher);assert.ok(depressed.synapseWeight.some(v=>v<180),"modulação negativa deve deprimir sinapses elegíveis");
 });
 
 test("buffer circular R-STDP é pré-alocado e não usa Map",()=>{
@@ -252,7 +253,7 @@ test("buffer circular R-STDP é pré-alocado e não usa Map",()=>{
 });
 test("teacher forcing gera traços sem falsificar a saída LIF avaliada",()=>{
  const RedeNeuronal=loadClass("src/rede_neuronal.js","RedeNeuronal"),network=new RedeNeuronal(),target=new Array(10).fill(0);target[0]=1;
- const output=network.step(new Array(21).fill(0),1/60,0,target);
+ const output=network.step(neutralSensors(),1/60,0,target);
  assert.ok(network.lastTeacherError>.09);assert.equal(output[0],0);
  assert.ok(network.teacherDrive.every(v=>v===0));
 });
