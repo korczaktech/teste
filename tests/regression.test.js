@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
-function neutralSensors(){const sensors=new Array(21).fill(0);sensors[4]=.5;sensors[15]=.5;sensors[16]=.5;return sensors;}
+function neutralSensors(){const sensors=new Array(21).fill(0);sensors[4]=.5;sensors[7]=.5;sensors[15]=.5;sensors[16]=.5;return sensors;}
 function loadClass(file,className,globals={}) {
   let source=fs.readFileSync(path.join(root,file),"utf8");
   source=source.replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(class|const|function))/g,"");
