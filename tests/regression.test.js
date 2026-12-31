@@ -104,7 +104,7 @@ test("vetor sensorial do corpo tem exatamente 18 valores finitos",()=>{
   assert.equal(sensors.length,18);
   assert.ok(sensors.every(Number.isFinite));
   assert.deepEqual(Array.from(sensors.slice(0,4)),[.4,.4,.5,.5]);
-  assert.deepEqual(sensors.slice(15),[.8,.7,.2]);
+  assert.deepEqual(Array.from(sensors.slice(15)),[.8,.7,.2]);
 });
 
 test("ambiente calcula gradiente e consome cada fonte uma única vez",()=>{
