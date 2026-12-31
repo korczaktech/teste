@@ -1,0 +1,3 @@
+importar runtime_texto(texto_de_d64);
+importar sistema(escrever_arquivo);
+publico funcao salvar_configuracao(caminho:texto,taxa:d64)->booleano:{var conteudo: texto="NEBULA-BRAIN-1\nlearning_rate="+texto_de_d64(taxa)+"\n";var resultado=escrever_arquivo(caminho,conteudo);retornar resultado.ok;};
