@@ -58,16 +58,16 @@ export class TreinadorFisico{
   return fly.sensors(rayDistance,0,odor,water);
  }
  stepEnvironment(env,action){
-  const dt=1/60,fly=env.fly,oldDistance=this.distance(env),previousTarget=env.target;
+  const dt=1/60,fly=env.fly,oldDistance=this.distance(env),previousTarget=env.target,before=fly.rb.linvel();
   fly.apply(action,dt,{x:0,z:0});env.world.step();
-  const p=fly.rb.translation(),v=fly.rb.linvel(),impactSpeed=Math.hypot(v.x,v.y,v.z);
+  const p=fly.rb.translation(),v=fly.rb.linvel(),impactSpeed=Math.hypot(v.x-before.x,v.y-before.y,v.z-before.z);
   fly.contact=p.y<=.25?1:0;
-  const newDistance=this.distance(env),progress=Math.max(-.2,Math.min(.2,oldDistance-newDistance));
-  const reached=newDistance<.34&&p.y<.48,elapsed=env.step*dt;
-  let collisionImpact=0;
-  if(fly.boundaryContact>.65&&impactSpeed>1.1&&elapsed-fly.lastCollision>.35){collisionImpact=impactSpeed;fly.lastCollision=elapsed}
-  const wasFatigue=fly.fatigue,events=[],emitEvent=(type,outcome,severity,details,cooldown=.8)=>{if(elapsed-(env.eventCooldowns[type]??-Infinity)<cooldown)return;env.eventCooldowns[type]=elapsed;events.push({type,outcome,severity,details})};
-  const metabolism=fly.metabolize(dt,{
+  const nextState=this.sensors(env),newDistance=this.distance(env),progress=Math.max(-.2,Math.min(.2,oldDistance-newDistance));
+  const reached=newDistance<.34&&p.y<.48,elapsed=env.step*dt,maxHorizontal=Math.max(Math.abs(p.x),Math.abs(p.z));
+  const wallPressure=Math.max(0,Math.min(1,(maxHorizontal-4.45)/.26)),ceilingPressure=Math.max(0,Math.min(1,(p.y-2.55)/.17)),boundaryPressure=Math.max(wallPressure,ceilingPressure);
+  const events=[],emitEvent=(type,outcome,severity,details,cooldown=.8)=>{if(elapsed-(env.eventCooldowns[type]??-Infinity)<cooldown)return;env.eventCooldowns[type]=elapsed;events.push({type,outcome,severity,details})};
+  const collisionImpact=boundaryPressure>.65?impactSpeed:0;
+  const wasFatigue=fly.fatigue,metabolism=fly.metabolize(dt,{
    grounded:p.y<=.36,
    food:reached&&previousTarget.type==="food",
    water:reached&&previousTarget.type==="water",
@@ -76,20 +76,22 @@ export class TreinadorFisico{
   });
   if(reached)emitEvent(previousTarget.type==="food"?"alimentacao":"hidratacao",1,1,{alvo:previousTarget.type},.5);
   if(p.y<=.36&&fly.fatigue<wasFatigue)emitEvent("descanso",.35,Math.min(1,wasFatigue-fly.fatigue),{fadiga:fly.fatigue},2);
-  if(collisionImpact>0){const type=p.y>2.75?"colisao_teto":(Math.abs(p.x)>4.65||Math.abs(p.z)>4.65?"colisao_parede":"colisao_limite");emitEvent(type,-1,Math.min(1,collisionImpact/3),{impacto:collisionImpact},1.2)}
+  if(wallPressure>.65)emitEvent(maxHorizontal>=4.68?"colisao_parede":"parede_proxima",maxHorizontal>=4.68?-1:-.3,wallPressure,{pressao:wallPressure,posicao:{x:p.x,y:p.y,z:p.z},velocidade:{x:v.x,y:v.y,z:v.z}},maxHorizontal>=4.68?1.2:.8);
+  if(ceilingPressure>.65)emitEvent(p.y>=2.72?"colisao_teto":"teto_proximo",p.y>=2.72?-1:-.3,ceilingPressure,{pressao:ceilingPressure,altura:p.y},1.2);
   let reward=progress*2+.015-Math.abs(p.y-1.15)*.025;
   reward-=Math.abs(v.y)*.0015;reward+=Math.min(.012,Math.hypot(v.x,v.z)*.002);
   reward+=metabolism.reward;reward-=metabolism.energyCost*90+metabolism.waterCost*70;
   reward-=Math.max(0,.3-fly.energy)*.04+Math.max(0,.3-fly.hydration)*.04;
-  reward-=fly.boundaryContact*.35;
-  const out=Math.abs(p.x)>4.72||Math.abs(p.z)>4.72||p.y<.12||p.y>2.85;
+  reward-=Math.max(fly.boundaryContact,boundaryPressure)*.35;
+  if(boundaryPressure>.65&&Math.hypot(v.x,v.z)<.08)reward-=.04;
+  const out=maxHorizontal>4.82||p.y<.12||p.y>2.85;
   if(out)reward-=1.5;
   if(reached)env.target=this.randomTarget(env);
   if(metabolism.dead||out)emitEvent("morte",-1,1,{saidaDaArena:out},120);
-  const nextState=this.sensors(env);
+  const finalState=this.sensors(env);
   env.step++;env.episodeReward+=reward;env.previousDistance=this.distance(env);
-  const eventSignal=events.reduce((sum,event)=>sum+event.outcome*event.severity*.08,0),dopamine=Math.max(-1,Math.min(1,metabolism.dopamine+reward*.12-fly.boundaryContact*.2-(out?.25:0)+eventSignal));
-  return {reward,dopamine,terminal:out||metabolism.dead||env.step>=this.episodeSteps,nextState,events};
+  const eventSignal=events.reduce((sum,event)=>sum+event.outcome*event.severity*.08,0),dopamine=Math.max(-1,Math.min(1,metabolism.dopamine+reward*.12-boundaryPressure*.2-(out?.25:0)+eventSignal));
+  return {reward,dopamine,terminal:out||metabolism.dead||env.step>=this.episodeSteps,nextState:finalState,events};
  }
  stepChunk(maxTicks=4){
   if(this.done)return {ticks:0,samples:0,updates:0,done:true};
