@@ -291,6 +291,16 @@ test("comandos motores não geram impulsos de rotação ilimitados",()=>{
   assert.ok(Math.abs(tb.z/ta.z-2)<1e-6);
 });
 
+test("comandos positivos das asas geram sustentação acima da gravidade",()=>{
+  const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
+  let impulse=null;
+  const fly=Object.create(Corpo3D.prototype);fly.motor=new Float32Array(10);fly.fatigue=0;
+  fly.rb={rotation:()=>({x:0,y:0,z:0,w:1}),angvel:()=>({x:0,y:0,z:0}),applyImpulse:v=>{impulse=v},applyTorqueImpulse:()=>{},setAngvel:()=>{}};
+  const action=new Array(10).fill(0);action[0]=.8;action[1]=.8;
+  fly.apply(action,1/60,{x:0,z:0});
+  assert.ok(impulse.y>9.81/60,"wing lift must exceed gravity impulse at 80% command");
+  assert.ok(impulse.z<0,"wing thrust must produce forward acceleration");
+});
 test("velocidade angular é limitada mesmo diante de rotação externa excessiva",()=>{
   const Corpo3D=loadClass("src/corpo_3d.js","Corpo3D");
   let angular={x:20,y:-10,z:5},clamped=null;
