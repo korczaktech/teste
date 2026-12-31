@@ -6,7 +6,8 @@ Simulador experimental de um organismo artificial inspirado em Drosophila. Execu
 
 - `src/main.js`: inicialização, loop fixo de física, integração dos módulos e HUD.
 - `src/cerebro_ia.js`: política ator-crítico em TensorFlow.js, exploração contínua e atualização online com objetivo PPO recortado.
-- `src/sistema_nervoso.js`: dez canais periféricos com latência, fadiga e bloqueio individual.
+- `src/rede_neuronal.js`: 150.000 neurônios LIF individuais em repouso, com limiar, potencial de ação, período refratário e conectividade sináptica esparsa em quatro camadas ocultas.
+- `src/sistema_nervoso.js`: dez canais periféricos que recebem apenas a saída motora da rede neuronal, com latência, fadiga e bloqueio individual.
 - `src/corpo_3d.js`: corpo visual articulado, sensores, atuadores e corpo rígido Rapier.
 - `src/ambiente_3d.js`: sala, fontes de glicose/água, gradientes de odor, vento e predador.
 - `src/telemetria.js`: histórico de recompensa e gráfico de aprendizado.
@@ -30,13 +31,13 @@ Abra a página publicada pelo GitHub Pages. O navegador precisa permitir módulo
 
 18 entradas: antenas de alimento (2), antenas de água (2), seis raios de distância, ameaça/luz (1), orientação/velocidade angular (3), contato tarsal (1), energia, hidratação e fadiga (3).
 
-10 saídas motoras: frequência de asa esquerda/direita, ângulo de asa esquerda/direita, leme abdominal, pernas dianteiras/médias/traseiras, probóscide e pescoço.
+10 saídas motoras: frequência de asa esquerda/direita, ângulo de asa esquerda/direita, leme abdominal, pernas dianteiras/médias/traseiras, probóscide e pescoço. O fluxo é IA (comandos) → rede LIF (pulsos) → nervos periféricos → corpo físico.
 
 ## Limitações experimentais
 
 O cérebro começa com pesos aleatórios e atualiza uma política online a partir de recompensas observadas. O treinamento PPO aqui é uma implementação compacta de laboratório, não um pipeline de pesquisa com rollout buffer extenso, GAE completo, múltiplas épocas e validação estatística. O corpo possui dinâmica rígida para o tronco; asas e pernas são apêndices visuais articulados, não um modelo completo de músculos, aerodinâmica de asas ou articulações rígidas independentes. A sala usa unidades métricas aproximadas.
 
-O sistema é bioinspirado, não é um cérebro de mosca real e não deve ser interpretado como uma simulação fisiológica validada.
+A rede neuronal é uma simulação numérica LIF bioinspirada. As sinapses são conexões esparsas artificiais e os parâmetros não constituem uma reconstrução anatômica ou fisiológica validada de Drosophila. Não são neurônios biológicos reais.
 
 
 ## Testes automatizados
@@ -47,4 +48,4 @@ Execute localmente com Node.js 20 ou superior:
 npm test
 \`\`\`
 
-A suíte de regressão cobre contrato 18→10, latência e bloqueio nervoso, fadiga e recuperação, configuração CCD do Rapier, dimensão e finitude dos sensores, gradientes e consumo de fontes, vento, ameaças, telemetria, normalização do cérebro, formato de persistência, passo fixo de física, imports e referências DOM. O workflow do GitHub Actions executa os testes antes de publicar; uma falha impede o deploy.
+A suíte de regressão cobre contrato 18→10, latência e bloqueio nervoso, fadiga e recuperação, configuração CCD do Rapier, sensores, ambiente, telemetria, normalização e persistência do cérebro, topologia de 150.000 neurônios, repouso silencioso, disparo e propagação em camadas, saídas motoras e integração IA → rede → nervos. O workflow do GitHub Actions executa os testes antes de publicar; uma falha impede o deploy. O workflow do GitHub Actions executa os testes antes de publicar; uma falha impede o deploy.
