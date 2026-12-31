@@ -62,7 +62,6 @@ export class TreinadorFisico{
   fly.apply(action,dt,{x:0,z:0});env.world.step();
   const p=fly.rb.translation(),v=fly.rb.linvel(),impactSpeed=Math.hypot(v.x,v.y,v.z);
   fly.contact=p.y<=.25?1:0;
-  const nextState=this.sensors(env);
   const newDistance=this.distance(env),progress=Math.max(-.2,Math.min(.2,oldDistance-newDistance));
   const reached=newDistance<.34&&p.y<.48,elapsed=env.step*dt;
   let collisionImpact=0;
@@ -82,6 +81,7 @@ export class TreinadorFisico{
   const out=Math.abs(p.x)>4.72||Math.abs(p.z)>4.72||p.y<.12||p.y>2.85;
   if(out)reward-=1.5;
   if(reached)env.target=this.randomTarget(env);
+  const nextState=this.sensors(env);
   env.step++;env.episodeReward+=reward;env.previousDistance=this.distance(env);
   const dopamine=Math.max(-1,Math.min(1,metabolism.dopamine+reward*.12-fly.boundaryContact*.2-(out?.25:0)));
   return {reward,dopamine,terminal:out||metabolism.dead||env.step>=this.episodeSteps,nextState};
