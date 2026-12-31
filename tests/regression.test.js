@@ -357,3 +357,5 @@ test("vida máxima da mosca é limitada a 120 segundos simulados",()=>{
  assert.match(main,/MAX_LIFESPAN_SECONDS=120/);
  assert.match(main,/aliveTime>=MAX_LIFESPAN_SECONDS/);
 });
+
+test("amostra online preserva oldLogp exigido pelo PPO",()=>{const brain=fs.readFileSync(path.join(root,"src/cerebro_ia.js"),"utf8");assert.match(brain,/this\.last=\{state:sample\.state,action:sample\.action,oldLogp:sample\.oldLogp\}/);assert.doesNotMatch(brain,/this\.last=\{state:sample\.state,action:sample\.action,logp:/)});
