@@ -1,11 +1,26 @@
-importar sistema(exibir_linha);
-importar sistema(texto_de_u64);
-importar runtime_texto(texto_de_d64);
 importar tipos(Organismo);
 importar simulacao(novo_organismo);
 importar simulacao(passo);
 importar telemetria(Resumo);
 importar telemetria(resumir);
+funcao texto_de_u64(valor:u64)->texto:{
+ se (valor<10): {
+  combinar valor: {
+   caso 0:{retornar "0";};
+   caso 1:{retornar "1";};
+   caso 2:{retornar "2";};
+   caso 3:{retornar "3";};
+   caso 4:{retornar "4";};
+   caso 5:{retornar "5";};
+   caso 6:{retornar "6";};
+   caso 7:{retornar "7";};
+   caso 8:{retornar "8";};
+   caso 9:{retornar "9";};
+   padrao:{retornar "0";};
+  };
+ };
+ retornar texto_de_u64(valor/10)+texto_de_u64(valor%10);
+};
 publico funcao principal()->i32:{
  var organismo:Organismo=novo_organismo();
  var indice:u64=0;
@@ -14,8 +29,7 @@ publico funcao principal()->i32:{
   indice=indice+1;
  };
  var resumo:Resumo=resumir(organismo);
- exibir_linha("NEBULA_CORE_OK");
- exibir_linha("steps="+texto_de_u64(resumo.passos));
- exibir_linha("age="+texto_de_d64(resumo.idade));
+ exibir("NEBULA_CORE_OK");
+ exibir("steps="+texto_de_u64(resumo.passos));
  retornar 0;
 };
