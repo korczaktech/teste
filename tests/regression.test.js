@@ -286,8 +286,8 @@ test("comandos motores não geram impulsos de rotação ilimitados",()=>{
   const ta=a.calls.find(x=>x.type==="torque").v;
   const tb=b.calls.find(x=>x.type==="torque").v;
   assert.ok(Math.hypot(ta.x,ta.y,ta.z)<.01);
-  assert.ok(Math.abs(tb.x/ta.x-2)<1e-6);
   assert.ok(Math.abs(tb.y/ta.y-2)<1e-6);
+  assert.ok(Math.abs(tb.z/ta.z-2)<1e-6);
 });
 
 test("velocidade angular é limitada mesmo diante de rotação externa excessiva",()=>{
