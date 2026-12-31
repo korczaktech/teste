@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const bodySource=fs.readFileSync(path.join(root,"src/corpo_3d.js"),"utf8");
+const mainSource=fs.readFileSync(path.join(root,"src/main.js"),"utf8");
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+function loadBody(){
+ const source=bodySource.replace(/^export\\s+(?=class)/m,"");
+ const context={};vm.createContext(context);vm.runInContext(source+";globalThis.Corpo3D=Corpo3D",context);return context.Corpo3D;
+}
+test("genoma é validado e convertido em parâmetros físicos reais",()=>{
+ const Corpo3D=loadBody(),fly=Object.create(Corpo3D.prototype);
+ fly.cpgFrequency=24;const genes={wingPower:.9,wingBalance:.6,wingFrequency:.8,pitchStability:.7,rollStability:.8,yawControl:.5,forwardThrust:.7,fatigueResistance:.9,energyEfficiency:.8,landingControl:.6};
+ const applied=fly.applyEvolutionGenome({format:"drosophila-evolved-genome-v1",genes});
+ assert.equal(applied.wingPower,.9);assert.ok(Math.abs(fly.cpgFrequency-29.2)<1e-9);assert.equal(fly.evolutionGenome.energyEfficiency,.8);
+ assert.throws(()=>fly.applyEvolutionGenome({format:"wrong",genes}),/inválido/);
+});
+test("limpar genoma restaura frequência e remove reflexos evoluídos",()=>{
+ const Corpo3D=loadBody(),fly=Object.create(Corpo3D.prototype);fly.cpgFrequency=24;
+ const genes=Object.fromEntries(["wingPower","wingBalance","wingFrequency","pitchStability","rollStability","yawControl","forwardThrust","fatigueResistance","energyEfficiency","landingControl"].map(k=>[k,.5]));
+ fly.applyEvolutionGenome({format:"drosophila-evolved-genome-v1",genes});fly.clearEvolutionGenome();
+ assert.equal(fly.evolutionGenome,null);assert.equal(fly.cpgFrequency,24);
+});
+test("conclusão da evolução aplica o genoma e inicia teste com Rapier",()=>{
+ assert.match(mainSource,/function applyAndTestEvolution\(\)/);
+ assert.match(mainSource,/fly\.applyEvolutionGenome\(genome\)/);
+ assert.match(mainSource,/evolutionTestActive=true/);
+ assert.match(mainSource,/applyAndTestEvolution\(\)\}else setTimeout/);
+ assert.match(mainSource,/world\.step\(\);fly\.sync\(\);if\(evolutionTestActive\)/);
+});
+test("interface mostra resultados medidos no teste físico",()=>{
+ for(const id of ["evolution-test-status","evolution-test-flight","evolution-test-max-altitude"])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(mainSource,/evolutionTestFlight\.toFixed/);assert.match(mainSource,/evolutionTestMaxAltitude\.toFixed/);
+});
