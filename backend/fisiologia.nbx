@@ -17,12 +17,13 @@ publico funcao passo_fisiologico(estado:Fisiologia,dt:d64,atividade:d64,come:boo
  se(come):{r.energia=limitar(r.energia+0.38,0.0,1.0);};
  se(bebe):{r.agua=limitar(r.agua+0.45,0.0,1.0);};
  se(esforco>0.08):{r.fadiga=limitar(estado.fadiga+esforco*0.018*dt,0.0,1.0);};
- r.precisa_descansar=r.fadiga>=LIMIAR_FADIGA ou r.energia<=LIMIAR_ENERGIA ou r.agua<=LIMIAR_AGUA;
+ r.precisa_descansar=estado.precisa_descansar ou estado.descansando ou r.fadiga>=LIMIAR_FADIGA ou r.energia<=LIMIAR_ENERGIA;
  r.descansando=r.precisa_descansar e no_chao;
  se(r.descansando):{
   r.energia=limitar(r.energia+0.04*dt,0.0,1.0);
   r.fadiga=limitar(r.fadiga-0.08*dt,0.0,1.0);
   se(r.energia>=1.0 e r.fadiga<=0.0):{r.descansando=falso;r.precisa_descansar=falso;};
+  senao:{r.precisa_descansar=verdadeiro;};
  };
  se(r.idade>=VIDA_MAXIMA ou r.energia<=0.0 ou r.agua<=0.0):{r.vivo=falso;r.saude=0.0;};
  retornar r;
