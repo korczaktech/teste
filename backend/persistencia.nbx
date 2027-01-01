@@ -12,7 +12,7 @@ funcao ler_numero(conteudo:texto,inicio:u64)->ResultadoLeitura:{
  var posicao:u64=inicio;var numero:texto="";var tamanho:u64=tamanho_bytes_texto(conteudo);var encontrou:booleano=falso;
  enquanto(posicao<tamanho e nao encontrou):{
   var caractere:car=caractere_em_byte(conteudo,posicao);
-  se(caractere=='\\n'):{encontrou=verdadeiro;};
+  se(caractere=='\n'):{encontrou=verdadeiro;};
   senao:{numero=numero+car_para_texto(caractere);};
   posicao=posicao+1;
  };
