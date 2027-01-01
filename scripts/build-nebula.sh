@@ -38,6 +38,7 @@ test -x "$COMPILER"
 cd "$ROOT"
 "$COMPILER" check backend/servidor.nbx
 "$COMPILER" emit-c backend/servidor.nbx -o "$GENERATED"
+bash scripts/optimize-nebula-c.sh "$GENERATED"
 test -s "$GENERATED"
 
 mkdir -p "$ROOT/bin"
