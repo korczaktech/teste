@@ -118,3 +118,13 @@ jobs:
           grep -q '^NEBULA_LIF_OK <<< "$output"
           grep -q '^neurons=150000 <<< "$output"
           grep -q '^synapses=1189760 <<< "$output"
+
+      - name: Compile persistence roundtrip test
+        run: |
+          timeout 300s nebula emit-c backend/teste_persistencia.nbx -o /tmp/drosophila-persistence.c
+          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-persistence.c -o /tmp/drosophila-persistence -lm
+      - name: Run persistence roundtrip test
+        run: |
+          output="$(timeout 20s /tmp/drosophila-persistence)"
+          printf '%s\\n' "$output"
+          grep -q '^NEBULA_PERSISTENCE_OK$' <<< "$output"
