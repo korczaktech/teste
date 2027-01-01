@@ -1,3 +1,89 @@
 importar matematica(limitar);
+
+publico constante TAMANHO_POPULACAO:u64=24;
+publico constante QUANTIDADE_GENES:u64=10;
+
+funcao anexar_lista_d64(valores:lista_d64,novos:lista_d64)->lista_d64:{retornar valores+novos;};
+funcao anexar_lista_lista_d64(valores:lista_lista_d64,novos:lista_lista_d64)->lista_lista_d64:{retornar valores+novos;};
+
+publico estrutura Evolucao:{populacao:lista_lista_d64,fitness:lista_d64,melhor:lista_d64,geracao:u64,seed:u64,melhor_fitness:d64;};
+
+funcao sorteio_unitario(seed:u64)->d64:{
+ combinar (seed%11):{
+  caso 0:{retornar 0.0;};caso 1:{retornar 0.1;};caso 2:{retornar 0.2;};caso 3:{retornar 0.3;};caso 4:{retornar 0.4;};caso 5:{retornar 0.5;};caso 6:{retornar 0.6;};caso 7:{retornar 0.7;};caso 8:{retornar 0.8;};caso 9:{retornar 0.9;};caso 10:{retornar 1.0;};padrao:{retornar 0.5;};
+ };
+};
+
+funcao valor_absoluto(valor:d64)->d64:{se(valor<0.0):{retornar -valor;};retornar valor;};
+
 publico funcao mutar_gene(valor:d64,delta:d64)->d64:{retornar limitar(valor+delta,0.0,1.0);};
+
 publico funcao fitness(sobrevivencia:d64,comida:d64,agua:d64,descanso:d64,colisoes:d64)->d64:{retornar sobrevivencia*0.4+comida*0.18+agua*0.16+descanso*0.12-colisoes*0.14;};
+
+publico funcao fitness_heuristico(genoma:lista_d64)->d64:{
+ var voo:d64=limitar(genoma[0]*0.55+genoma[1]*0.45,0.0,1.0);
+ var sobrevivencia:d64=limitar(voo*0.45+genoma[7]*0.30+(1.0-genoma[8])*0.25,0.0,1.0);
+ var comida:d64=1.0-valor_absoluto(genoma[5]-0.5);
+ var agua:d64=1.0-valor_absoluto(genoma[6]-0.5);
+ var descanso:d64=1.0-valor_absoluto(genoma[7]-0.45);
+ var colisoes: d64=valor_absoluto(genoma[3]-0.5);
+ retornar fitness(sobrevivencia,comida,agua,descanso,colisoes);
+};
+
+publico funcao evolucao_nova(seed:u64)->Evolucao:{
+ var r:Evolucao=Evolucao(populacao=[],fitness=[],melhor=[],geracao=0,seed=seed,melhor_fitness= -1000000.0);
+ var individuo:u64=0;
+ enquanto(individuo<TAMANHO_POPULACAO):{
+  var genes:lista_d64=[];var gene:u64=0;
+  enquanto(gene<QUANTIDADE_GENES):{
+   r.seed=(r.seed*1664525+1013904223)%4294967296;
+   genes=anexar_lista_d64(genes,[sorteio_unitario(r.seed)]);
+   gene=gene+1;
+  };
+  r.populacao=anexar_lista_lista_d64(r.populacao,[genes]);individuo=individuo+1;
+ };
+ retornar r;
+};
+
+publico funcao avaliar_populacao(e:Evolucao)->Evolucao:{
+ var r:Evolucao=e;r.fitness=[];var indice:u64=0;var melhor_indice:u64=0;var melhor_atual:d64= -1000000.0;
+ enquanto(indice<TAMANHO_POPULACAO):{
+  var valor:d64=fitness_heuristico(r.populacao[indice]);r.fitness=anexar_lista_d64(r.fitness,[valor]);
+  se(valor>melhor_atual):{melhor_atual=valor;melhor_indice=indice;};
+  indice=indice+1;
+ };
+ se(melhor_atual>r.melhor_fitness):{r.melhor_fitness=melhor_atual;r.melhor=r.populacao[melhor_indice];};
+ retornar r;
+};
+
+publico funcao proxima_geracao(e:Evolucao)->Evolucao:{
+ var r:Evolucao=avaliar_populacao(e);var melhor_indice:u64=0;var segundo_indice:u64=0;var melhor_valor:d64= -1000000.0;var segundo_valor:d64= -1000000.0;var indice:u64=0;
+ enquanto(indice<TAMANHO_POPULACAO):{
+  var valor:d64=r.fitness[indice];
+  se(valor>melhor_valor):{segundo_valor=melhor_valor;segundo_indice=melhor_indice;melhor_valor=valor;melhor_indice=indice;};
+  senao: {se(valor>segundo_valor):{segundo_valor=valor;segundo_indice=indice;};};
+  indice=indice+1;
+ };
+ var nova_populacao:lista_lista_d64=[];var individuo:u64=0;
+ enquanto(individuo<TAMANHO_POPULACAO):{
+  var genes:lista_d64=[];var gene:u64=0;
+  enquanto(gene<QUANTIDADE_GENES):{
+   var valor_gene:d64=r.populacao[melhor_indice][gene];
+   se(individuo%3==0):{valor_gene=(valor_gene+r.populacao[segundo_indice][gene])*0.5;};
+   r.seed=(r.seed*1664525+1013904223)%4294967296;
+   var mutacao:d64=(sorteio_unitario(r.seed)-0.5)*0.16;
+   se(individuo==0):{mutacao=0.0;};
+   genes=anexar_lista_d64(genes,[mutar_gene(valor_gene,mutacao)]);
+   gene=gene+1;
+  };
+  nova_populacao=anexar_lista_lista_d64(nova_populacao,[genes]);individuo=individuo+1;
+ };
+ r.populacao=nova_populacao;r.geracao=r.geracao+1;r.fitness=[];
+ retornar r;
+};
+
+publico funcao evoluir(e:Evolucao,geracoes:u64)->Evolucao:{
+ var r:Evolucao=e;var indice:u64=0;
+ enquanto(indice<geracoes):{r=proxima_geracao(r);indice=indice+1;};
+ retornar avaliar_populacao(r);
+};
