@@ -7,6 +7,8 @@ importar matematica(tamanho_bytes_texto);
 importar matematica(caractere_em_byte);
 importar matematica(car_para_texto);
 importar matematica(arquivo_existe);
+importar matematica(salvar_lista_d64);
+importar matematica(carregar_lista_d64);
 
 publico estrutura ResultadoLeitura:{valor:d64,proximo:u64,ok:booleano;};
 

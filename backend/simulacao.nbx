@@ -28,6 +28,7 @@ importar cerebro(politica_nova);
 importar cerebro(configurar_taxa);
 importar cerebro(amostrar_acao);
 importar matematica(limitar);
+importar matematica(anexar_valor_lista_d64);
 
 
 publico estrutura Simulacao:{
