@@ -127,9 +127,9 @@ publico funcao avancar_simulacao(s:Simulacao,dt:d64)->Simulacao:{
 };
 
 publico funcao reiniciar_episodio(s:Simulacao)->Simulacao:{
- var r:Simulacao=s;r.organismo=novo_organismo();r.rede=reiniciar_estado_rede(s.rede);r.cerebro.tem_ultima=falso;r.cerebro.ultimo_estado=[];r.cerebro.ultima_acao=[];r.passos=0;r.ultima_recompensa=0.0;retornar r;
+ var r:Simulacao=s;r.organismo=novo_organismo();r.rede=reiniciar_estado_rede(s.rede);r.cerebro.tem_ultima=falso;r.cerebro.ultimo_estado=[];r.cerebro.ultima_acao=[];r.motores=r.rede.saidas;r.passos=0;r.ultima_recompensa=0.0;retornar r;
 };
 
 publico funcao resetar_simulacao(s:Simulacao)->Simulacao:{
- var r:Simulacao=s;r.organismo=novo_organismo();r.rede=resetar_pesos_rede(s.rede);r.cerebro=politica_nova(s.cerebro.taxa);r.passos=0;r.ultima_recompensa=0.0;retornar r;
+ var r:Simulacao=s;r.organismo=novo_organismo();r.rede=resetar_pesos_rede(s.rede);r.cerebro=politica_nova(s.cerebro.taxa);r.motores=r.rede.saidas;r.passos=0;r.ultima_recompensa=0.0;retornar r;
 };
