@@ -32,7 +32,7 @@ function normalizeBlend(value) {
 
 export function parseNebulaSnapshot(line) {
   const fields = String(line).split("|");
-  if (fields[0] !== "SNAP" || fields.length < 33) {
+  if (fields[0] !== "SNAP" || fields.length < 41) {
     throw new Error("Snapshot Nebula inválido.");
   }
   const n = index => {
@@ -47,7 +47,10 @@ export function parseNebulaSnapshot(line) {
     velocity: { x: n(12), y: n(13), z: n(14) },
     reward: n(15), collisions: n(16), ppoUpdates: n(17), lifSpikes: n(18),
     synapseChanges: n(19), learningRate: n(20), dopamine: n(21), alive: n(22) === 1,
-    motors: fields.slice(23, 33).map((value, index) => {
+    totalReward: n(23), activeNeurons: n(24),
+    food: { x: n(25), y: n(26), z: n(27) },
+    water: { x: n(28), y: n(29), z: n(30) },
+    motors: fields.slice(31, 41).map((value, index) => {
       const number = Number(value);
       if (!Number.isFinite(number)) throw new Error(`Canal motor inválido: ${index}.`);
       return number;
