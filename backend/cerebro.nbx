@@ -107,13 +107,13 @@ funcao atualizar_ppo(p:PoliticaPPO)->PoliticaPPO:{
    var pode_atualizar:booleano=(vantagem>=0.0 e razao<1.0+r.clip) ou (vantagem<0.0 e razao>1.0-r.clip);
    se(pode_atualizar):{
     var gradiente:d64=vantagem*(acao-media)/(r.sigma*r.sigma);
-    sensor=0;enquanto(sensor<QUANTIDADE_SENSORES):{var posicao:u64=motor*QUANTIDADE_SENSORES+sensor;r.pesos_ator[posicao]=r.pesos_ator[posicao]+r.taxa*gradiente*estado[sensor]/r.quantidade_buffer;sensor=sensor+1;};
-    r.bias_ator[motor]=r.bias_ator[motor]+r.taxa*gradiente/r.quantidade_buffer;
+    sensor=0;enquanto(sensor<QUANTIDADE_SENSORES):{var posicao:u64=motor*QUANTIDADE_SENSORES+sensor;r.pesos_ator[posicao]=r.pesos_ator[posicao]+r.taxa*gradiente*estado[sensor]/16.0;sensor=sensor+1;};
+    r.bias_ator[motor]=r.bias_ator[motor]+r.taxa*gradiente/16.0;
    };
    motor=motor+1;
   };
-  sensor=0;enquanto(sensor<QUANTIDADE_SENSORES):{r.pesos_critico[sensor]=r.pesos_critico[sensor]+r.taxa*vantagem*estado[sensor]*0.5/r.quantidade_buffer;sensor=sensor+1;};
-  r.bias_critico=r.bias_critico+r.taxa*vantagem*0.5/r.quantidade_buffer;
+  sensor=0;enquanto(sensor<QUANTIDADE_SENSORES):{r.pesos_critico[sensor]=r.pesos_critico[sensor]+r.taxa*vantagem*estado[sensor]*0.5/16.0;sensor=sensor+1;};
+  r.bias_critico=r.bias_critico+r.taxa*vantagem*0.5/16.0;
   amostra=amostra+1;
  };
  r.passos=r.passos+1;r.sigma=limitar(r.sigma*0.999,0.12,0.6);
