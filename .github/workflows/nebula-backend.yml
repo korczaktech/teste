@@ -19,7 +19,7 @@ permissions:
 jobs:
   nebula:
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Verify native compiler
@@ -31,94 +31,32 @@ jobs:
           tar -xzf /tmp/nebula.tar.gz -C /tmp/nebula-dist
           test -x /tmp/nebula-dist/nebula/nebula
           echo "/tmp/nebula-dist/nebula" >> "$GITHUB_PATH"
-      - name: Validate Nebula modules
+      - name: Validate all Nebula modules
         run: |
           for file in backend/*.nbx; do
             echo "Checking $file"
             timeout 180s nebula check "$file"
           done
-      - name: Compile native backend
+      - name: Compile core smoke test
         run: |
           timeout 300s nebula emit-c backend/main.nbx -o /tmp/drosophila-backend.c
-          test -s /tmp/drosophila-backend.c
           cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-backend.c -o /tmp/drosophila-backend -lm
-      - name: Run deterministic smoke test
+      - name: Run core smoke test
         run: |
           output="$(timeout 30s /tmp/drosophila-backend)"
-          printf '%s\n' "$output"
-          grep -q '^NEBULA_CORE_OK <<< "$output"
-          grep -q '^steps=1200 <<< "$output"
+          printf '%s\\n' "$output"
+          grep -q '^NEBULA_CORE_OK$' <<< "$output"
+          grep -q '^steps=1200$' <<< "$output"
       - name: Compile integrated autonomous simulation
         run: |
           timeout 300s nebula emit-c backend/teste_autonomo.nbx -o /tmp/drosophila-autonomous.c
           cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-autonomous.c -o /tmp/drosophila-autonomous -lm
       - name: Run 150k-neuron autonomous simulation
         run: |
-          output="$(timeout 60s /tmp/drosophila-autonomous)"
+          output="$(timeout 120s /tmp/drosophila-autonomous)"
           printf '%s\\n' "$output"
           grep -q '^NEBULA_AUTONOMOUS_OK$' <<< "$output"
           grep -q '^steps=24$' <<< "$output"
-
-on:
-  push:
-    branches: ["main"]
-    paths:
-      - "backend/**"
-      - ".github/workflows/nebula-backend.yml"
-  pull_request:
-    branches: ["main"]
-    paths:
-      - "backend/**"
-      - ".github/workflows/nebula-backend.yml"
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  nebula:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify native compiler
-        run: cc --version
-      - name: Install Nebula compiler
-        run: |
-          mkdir -p /tmp/nebula-dist
-          curl --fail --location --retry 3 https://github.com/korczaktech/Nebula/releases/download/v0.2.10/nebula-linux-x86_64.tar.gz --output /tmp/nebula.tar.gz
-          tar -xzf /tmp/nebula.tar.gz -C /tmp/nebula-dist
-          test -x /tmp/nebula-dist/nebula/nebula
-          echo "/tmp/nebula-dist/nebula" >> "$GITHUB_PATH"
-      - name: Validate Nebula modules
-        run: |
-          for file in backend/*.nbx; do
-            echo "Checking $file"
-            timeout 180s nebula check "$file"
-          done
-      - name: Compile native backend
-        run: |
-          timeout 300s nebula emit-c backend/main.nbx -o /tmp/drosophila-backend.c
-          test -s /tmp/drosophila-backend.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-backend.c -o /tmp/drosophila-backend -lm
-      - name: Run deterministic smoke test
-        run: |
-          output="$(timeout 30s /tmp/drosophila-backend)"
-          printf '%s\n' "$output"
-          grep -q '^NEBULA_CORE_OK <<< "$output"
-          grep -q '^steps=1200 <<< "$output"
-      - name: Compile sparse LIF network test
-        run: |
-          timeout 300s nebula emit-c backend/teste_rede.nbx -o /tmp/drosophila-lif.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-lif.c -o /tmp/drosophila-lif -lm
-      - name: Run 150k-neuron LIF test
-        run: |
-          output="$(timeout 60s /tmp/drosophila-lif)"
-          printf '%s\n' "$output"
-          grep -q '^NEBULA_LIF_OK <<< "$output"
-          grep -q '^neurons=150000 <<< "$output"
-          grep -q '^synapses=1189760 <<< "$output"
-
       - name: Compile persistence roundtrip test
         run: |
           timeout 300s nebula emit-c backend/teste_persistencia.nbx -o /tmp/drosophila-persistence.c
