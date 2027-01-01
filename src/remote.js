@@ -500,31 +500,6 @@ function wireControls() {
   ui.evolutionStart.addEventListener("click", runEvolution);
   ui.evolutionExport.addEventListener("click", exportBestGenome);
   ui.addFood.addEventListener("click", async () => {
-    try { updateSnapshot(await api("/api/environment/food", { method: "POST", body: "{}" })); }
-    catch (error) { setStatus(`Falha ao reposicionar glicose: ${error.message}`, "warning"); }
-  });
-  ui.addWater.addEventListener("click", async () => {
-    try { updateSnapshot(await api("/api/environment/water", { method: "POST", body: "{}" })); }
-    catch (error) { setStatus(`Falha ao reposicionar água: ${error.message}`, "warning"); }
-  });
-  ui.wind.addEventListener("click", async () => {
-    try {
-      const active = !state.windActive;
-      updateSnapshot(await api("/api/environment/wind", { method: "POST", body: JSON.stringify({ active, power: Number(ui.windPower.value) }) }));
-    } catch (error) { setStatus(`Falha ao configurar vento: ${error.message}`, "warning"); }
-  });
-  ui.windPower.addEventListener("change", async () => {
-    try {
-      updateSnapshot(await api("/api/environment/wind", { method: "POST", body: JSON.stringify({ active: state.windActive, power: Number(ui.windPower.value) }) }));
-    } catch (error) { setStatus(`Falha ao ajustar vento: ${error.message}`, "warning"); }
-  });
-  ui.predator.addEventListener("click", async () => {
-    try {
-      updateSnapshot(await api("/api/environment/predator", { method: "POST", body: JSON.stringify({ active: !state.predatorActive }) }));
-    } catch (error) { setStatus(`Falha ao configurar predador: ${error.message}`, "warning"); }
-  });
-
-  ui.addFood.addEventListener("click", async () => {
     try { await sendEnvironmentCommand("/api/environment/food"); setStatus("Fonte de glicose reposicionada", "ready"); }
     catch (error) { setStatus(`Falha ao adicionar glicose: ${error.message}`, "warning"); }
   });
