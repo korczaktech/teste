@@ -9,9 +9,8 @@ importar ambiente(Ambiente);
 importar ambiente(ambiente_padrao);
 importar ambiente(conter);
 importar ambiente(atracao_recurso);
-importar corpo(Motores);
 importar corpo(forca_asa);
-importar corpo(passo_pernas);
+importar corpo(impulso_pernas);
 
 publico funcao novo_organismo()->Organismo:{
  var a:Ambiente=ambiente_padrao();
@@ -27,7 +26,7 @@ publico funcao passo(organismo:Organismo,dt:d64,asa:d64,pernas:d64)->Organismo:{
  se(nao organismo.fisiologia.vivo):{retornar organismo;};
  var a:Ambiente=ambiente_padrao();a.comida=organismo.comida;a.agua=organismo.agua;
  var asa_real:d64=forca_asa(asa,organismo.fisiologia.fadiga);
- var pernas_real:Vetor3=passo_pernas(Motores(asa_esquerda=asa,asa_direita=asa,perna_frontal_esquerda=pernas,perna_frontal_direita=pernas,perna_media_esquerda=pernas,perna_media_direita=pernas,perna_traseira_esquerda=pernas,perna_traseira_direita=pernas,proboscide=0.0,cabeca=0.0),organismo.fisiologia.fadiga);
+ var pernas_real:Vetor3=impulso_pernas(pernas,pernas,pernas,organismo.fisiologia.fadiga);
  var aceleracao:Vetor3=Vetor3(x=pernas_real.x,y=asa_real*12.0,z=pernas_real.z);
  var torque:Vetor3=Vetor3(x=pernas_real.z*0.8,y=pernas_real.x*0.4,z=pernas_real.z*0.5);
  r.fisica=integrar(organismo.fisica,aceleracao,torque,dt);
