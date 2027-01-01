@@ -11,6 +11,24 @@ importar ambiente(conter);
 importar ambiente(atracao_recurso);
 importar corpo(forca_asa);
 importar corpo(impulso_pernas);
+importar rede_neuronal(RedeNeuronal);
+importar rede_neuronal(rede_nova);
+importar rede_neuronal(passo_rede);
+importar cerebro(PoliticaPPO);
+importar cerebro(ResultadoAcao);
+importar cerebro(politica_nova);
+importar cerebro(amostrar_acao);
+importar cerebro(registrar_transicao);
+importar matematica(limitar);
+
+publico estrutura Simulacao:{
+ organismo:Organismo,
+ rede:RedeNeuronal,
+ cerebro:PoliticaPPO,
+ passos:u64,
+ participacao_lif:d64,
+ ultima_recompensa:d64;
+};
 
 publico funcao novo_organismo()->Organismo:{
  var a:Ambiente=ambiente_padrao();
@@ -21,7 +39,13 @@ publico funcao novo_organismo()->Organismo:{
  );
 };
 
-publico funcao passo(organismo:Organismo,dt:d64,asa:d64,pernas:d64)->Organismo:{
+publico funcao simulacao_nova(taxa:d64)->Simulacao:{
+ retornar Simulacao(organismo=novo_organismo(),rede=rede_nova(0.025),cerebro=politica_nova(taxa),passos=0,participacao_lif=0.0,ultima_recompensa=0.0);
+};
+
+publico funcao definir_participacao_lif(s:Simulacao,valor:d64)->Simulacao:{var r:Simulacao=s;r.participacao_lif=limitar(valor,0.0,1.0);retornar r;};
+
+publico funcao passo_manual(organismo:Organismo,dt:d64,asa:d64,pernas:d64)->Organismo:{
  var r:Organismo=organismo;
  se(nao organismo.fisiologia.vivo):{retornar organismo;};
  var a:Ambiente=ambiente_padrao();a.comida=organismo.comida;a.agua=organismo.agua;
@@ -44,5 +68,40 @@ publico funcao passo(organismo:Organismo,dt:d64,asa:d64,pernas:d64)->Organismo:{
  se(bebe):{r.recompensa=r.recompensa+2.2;};
  se(r.fisica.colisao):{r.colisoes=organismo.colisoes+1;};
  r.passos=organismo.passos+1;
+ retornar r;
+};
+
+publico funcao sensores_do_organismo(o:Organismo)->lista_d64:{
+ var sensores:lista_d64=[];var p:Vetor3=o.fisica.pos;var v:Vetor3=o.fisica.vel;
+ var comida_esquerda:Vetor3=Vetor3(x=p.x-0.2,y=p.y,z=p.z);var comida_direita:Vetor3=Vetor3(x=p.x+0.2,y=p.y,z=p.z);
+ var agua_esquerda:Vetor3=Vetor3(x=p.x-0.2,y=p.y,z=p.z);var agua_direita:Vetor3=Vetor3(x=p.x+0.2,y=p.y,z=p.z);
+ sensores=sensores+[atracao_recurso(comida_esquerda,o.comida)];sensores=sensores+[atracao_recurso(comida_direita,o.comida)];
+ sensores=sensores+[atracao_recurso(agua_esquerda,o.agua)];sensores=sensores+[atracao_recurso(agua_direita,o.agua)];
+ sensores=sensores+[limitar((4.8-p.z)/4.8,0.0,1.0)];sensores=sensores+[limitar((4.8+p.x)/4.8,0.0,1.0)];sensores=sensores+[limitar((4.8-p.x)/4.8,0.0,1.0)];sensores=sensores+[limitar(p.y/3.0,0.0,1.0)];sensores=sensores+[limitar((3.0-p.y)/3.0,0.0,1.0)];sensores=sensores+[limitar((4.8+p.z)/4.8,0.0,1.0)];
+ sensores=sensores+[0.0];sensores=sensores+[limitar(o.fisica.rotacao.x/1.5,-1.0,1.0)];sensores=sensores+[limitar(o.fisica.rotacao.z/1.5,-1.0,1.0)];sensores=sensores+[limitar(o.fisica.angular.y/4.0,-1.0,1.0)];
+ var contato:d64=0.0;se(o.fisica.contato):{contato=1.0;};sensores=sensores+[contato];
+ sensores=sensores+[o.fisiologia.energia];sensores=sensores+[o.fisiologia.agua];sensores=sensores+[o.fisiologia.fadiga];
+ sensores=sensores+[limitar(v.z/4.0,-1.0,1.0)];sensores=sensores+[limitar(v.x/4.0,-1.0,1.0)];sensores=sensores+[limitar(v.y/4.0,-1.0,1.0)];
+ retornar sensores;
+};
+
+publico funcao avancar_simulacao(s:Simulacao,dt:d64)->Simulacao:{
+ var r:Simulacao=s;
+ se(nao s.organismo.fisiologia.vivo):{retornar s;};
+ var estado:lista_d64=sensores_do_organismo(s.organismo);
+ var amostra:ResultadoAcao=amostrar_acao(s.cerebro,estado);
+ var rede:RedeNeuronal=passo_rede(s.rede,estado,dt,amostra.politica.dopamina);
+ var acoes:lista_d64=[];var motor:u64=0;
+ enquanto(motor<10):{acoes=acoes+[limitar(amostra.acoes[motor]*(1.0-s.participacao_lif)+rede.saidas[motor]*s.participacao_lif,-1.0,1.0)];motor=motor+1;};
+ var asa:d64=(acoes[0]+acoes[1])*0.5;
+ var pernas:d64=(acoes[5]+acoes[6]+acoes[7])/3.0;
+ var organismo:Organismo=passo_manual(s.organismo,dt,asa,pernas);
+ var recompensa:d64=(organismo.recompensa-s.organismo.recompensa)*0.1;
+ recompensa=recompensa+(organismo.fisiologia.energia-s.organismo.fisiologia.energia)*2.0+(organismo.fisiologia.agua-s.organismo.fisiologia.agua)*1.5;
+ se(organismo.colisoes>s.organismo.colisoes):{recompensa=recompensa-0.5;};
+ var proximo:lista_d64=sensores_do_organismo(organismo);
+ var terminal:booleano=nao organismo.fisiologia.vivo;
+ var cerebro:PoliticaPPO=registrar_transicao(amostra.politica,recompensa,proximo,terminal);
+ r.organismo=organismo;r.rede=rede;r.cerebro=cerebro;r.passos=s.passos+1;r.ultima_recompensa=recompensa;
  retornar r;
 };
