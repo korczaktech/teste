@@ -67,7 +67,14 @@ export function parseEvolution(line) {
   if (!Number.isSafeInteger(generation) || !Number.isFinite(fitness) || genes.some(value => !Number.isFinite(value))) {
     throw new Error("Valores inválidos no resultado evolutivo.");
   }
-  return { generation, fitness, genes };
+  const [wingLeft, wingRight, leg, drag, sensory, foodBias, waterBias, rest, fatigue] = genes;
+  const flight = Math.max(0, Math.min(1, wingLeft * 0.55 + wingRight * 0.45));
+  const survival = Math.max(0, Math.min(1, flight * 0.45 + rest * 0.30 + (1 - fatigue) * 0.25));
+  const food = 1 - Math.abs(foodBias - 0.5);
+  const water = 1 - Math.abs(waterBias - 0.5);
+  const restScore = 1 - Math.abs(rest - 0.45);
+  const collision = Math.abs(drag - 0.5);
+  return { generation, fitness, genes, estimates: { flight, survival, food, water, rest: restScore, collisions: collision, sensory, leg } };
 }
 
 export class NebulaWorker {
@@ -143,7 +150,7 @@ function sendJson(res, status, value) {
 export function createAppServer(options = {}) {
   let learningRate = DEFAULT_LEARNING_RATE;
   let brainBlend = 0;
-  let runtime = options.worker;
+  let runtime = options.worker;\n  let runtimeState = "unavailable";
   if (runtime === undefined) {
     try {
       runtime = options.workerFactory ? options.workerFactory() : new NebulaWorker();
@@ -173,7 +180,7 @@ export function createAppServer(options = {}) {
           ok: true,
           service: "drosophila-simulation-backend",
           mode: runtime ? "nebula-live" : "nebula-not-built",
-          simulationAuthority: runtime ? "nebula" : "unavailable",
+          simulationAuthority: runtimeState === "live" ? "nebula" : "unavailable",
         });
         return;
       }
