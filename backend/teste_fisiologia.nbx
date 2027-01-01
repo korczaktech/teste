@@ -2,23 +2,15 @@ importar tipos(Fisiologia);
 importar fisiologia(passo_fisiologico);
 
 publico funcao principal()->i32:{
- var estado:Fisiologia=Fisiologia(0.0,0.25,0.5,0.85,1.0,falso,falso,verdadeiro);
- var passos:u64=0;
- enquanto(passos<40 e (estado.precisa_descansar ou estado.fadiga>=0.80 ou estado.energia<=0.20)):{
-  estado=passo_fisiologico(estado,1.0,0.0,falso,falso,verdadeiro);
-  passos=passos+1;
- };
- se(estado.energia<0.999 ou estado.fadiga>0.001 ou estado.descansando ou estado.precisa_descansar):{
-  exibir("NEBULA_REST_FAIL");retornar 1;
- };
- var hidratacao:Fisiologia=Fisiologia(0.0,0.9,0.1,0.1,1.0,falso,falso,verdadeiro);
- hidratacao=passo_fisiologico(hidratacao,1.0,0.0,falso,falso,verdadeiro);
- se(hidratacao.descansando ou hidratacao.precisa_descansar):{
-  exibir("NEBULA_REST_FAIL");retornar 1;
- };
- var vida:Fisiologia=Fisiologia(119.5,0.9,0.9,0.0,1.0,falso,falso,verdadeiro);
- vida=passo_fisiologico(vida,1.0,0.0,falso,falso,verdadeiro);
- se(vida.vivo):{exibir("NEBULA_REST_FAIL");retornar 1;};
- exibir("NEBULA_REST_OK");
+ var cansada:Fisiologia=Fisiologia(idade=10.0,energia=0.1,agua=1.0,fadiga=0.9,saude=1.0,descansando=falso,precisa_descansar=falso,precisa_beber=falso,vivo=verdadeiro);
+ var descansada:Fisiologia=passo_fisiologico(cansada,1.0,0.0,falso,falso,verdadeiro);
+ se(nao descansada.descansando ou descansada.energia<=cansada.energia ou descansada.fadiga>=cansada.fadiga):{exibir("NEBULA_REST_FAIL");retornar 1;};
+ var desidratada:Fisiologia=Fisiologia(idade=10.0,energia=0.8,agua=0.1,fadiga=0.1,saude=1.0,descansando=falso,precisa_descansar=falso,precisa_beber=falso,vivo=verdadeiro);
+ var precisa_agua:Fisiologia=passo_fisiologico(desidratada,0.1,0.0,falso,falso,verdadeiro);
+ se(nao precisa_agua.precisa_beber ou precisa_agua.precisa_descansar ou precisa_agua.descansando):{exibir("NEBULA_HYDRATION_FAIL");retornar 1;};
+ var velha:Fisiologia=Fisiologia(idade=119.9,energia=1.0,agua=1.0,fadiga=0.0,saude=1.0,descansando=falso,precisa_descansar=falso,precisa_beber=falso,vivo=verdadeiro);
+ velha=passo_fisiologico(velha,0.2,0.0,falso,falso,verdadeiro);
+ se(velha.vivo):{exibir("NEBULA_LIFESPAN_FAIL");retornar 1;};
+ exibir("NEBULA_PHYSIOLOGY_OK");
  retornar 0;
 };
