@@ -4,7 +4,7 @@ importar matematica(converter_d64);
 importar matematica(texto_de_d64);
 importar matematica(texto_de_u64);
 importar matematica(tamanho_bytes_texto);
-importar matematica(caractere_em_byte);
+importar matematica(simbolo_em_byte);
 importar matematica(car_para_texto);
 importar simulacao(Simulacao);
 importar simulacao(simulacao_nova);
@@ -25,9 +25,9 @@ funcao escrever_linha_saida(valor:texto)->vazio:{escrever_linha_saida(valor);};
 funcao campo(linha:texto,alvo:u64)->texto:{
  var posicao:u64=0;var indice:u64=0;var resultado:texto="";var tamanho:u64=tamanho_bytes_texto(linha);
  enquanto(posicao<tamanho):{
-  var caractere:car=caractere_em_byte(linha,posicao);
-  se(caractere=='|'):{se(indice==alvo):{retornar resultado;};indice=indice+1;resultado="";};
-  senao:{resultado=resultado+car_para_texto(caractere);};
+  var simbolo:car=simbolo_em_byte(linha,posicao);
+  se(simbolo=='|'):{se(indice==alvo):{retornar resultado;};indice=indice+1;resultado="";};
+  senao:{resultado=resultado+car_para_texto(simbolo);};
   posicao=posicao+1;
  };
  retornar resultado;
