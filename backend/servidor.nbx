@@ -35,9 +35,9 @@ funcao campo(linha:texto,alvo:u64)->texto:{
 
 funcao numero(valor:texto)->d64:{var convertido:ResultadoDecimal=converter_d64(valor);se(convertido.ok):{retornar convertido.valor;};retornar 0.0;};
 
-funcao snapshot_evolucao(e:Evolucao)->texto:{
- var linha:texto="EVOLUTION|"+texto_de_u64(e.geracao)+"|"+texto_de_d64(e.melhor_fitness);
- var gene:u64=0;enquanto(gene<10):{linha=linha+"|"+texto_de_d64(e.melhor[gene]);gene=gene+1;};
+funcao snapshot_evolucao(estado:Evolucao)->texto:{
+ var linha:texto="EVOLUTION|"+texto_de_u64(estado.geracao)+"|"+texto_de_d64(estado.melhor_fitness);
+ var gene:u64=0;enquanto(gene<10):{linha=linha+"|"+texto_de_d64(estado.melhor[gene]);gene=gene+1;};
  retornar linha;
 };
 
