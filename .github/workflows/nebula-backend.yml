@@ -49,65 +49,9 @@ jobs:
       - name: Test persistent stdin stdout protocol
         run: |
           printf 'SNAPSHOT\nSTOP\n' | timeout 120s /tmp/drosophila-server > /tmp/drosophila-server.out
-          grep -q '^READY        run: |
-          timeout 300s nebula emit-c backend/main.nbx -o /tmp/drosophila-backend.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-backend.c -o /tmp/drosophila-backend -lm
-      - name: Run core smoke test
-        run: |
-          output="$(timeout 30s /tmp/drosophila-backend)"
-          printf '%s\n' "$output"
-          grep -q '^NEBULA_CORE_OK$' <<< "$output"
-          grep -q '^steps=1200$' <<< "$output"
-      - name: Compile integrated autonomous simulation
-        run: |
-          timeout 300s nebula emit-c backend/teste_autonomo.nbx -o /tmp/drosophila-autonomous.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-autonomous.c -o /tmp/drosophila-autonomous -lm
-      - name: Run 150k-neuron autonomous simulation
-        run: |
-          output="$(timeout 120s /tmp/drosophila-autonomous)"
-          printf '%s\n' "$output"
-          grep -q '^NEBULA_AUTONOMOUS_OK$' <<< "$output"
-          grep -q '^steps=24$' <<< "$output"
-      - name: Compile persistence roundtrip test
-        run: |
-          timeout 300s nebula emit-c backend/teste_persistencia.nbx -o /tmp/drosophila-persistence.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-persistence.c -o /tmp/drosophila-persistence -lm
-      - name: Run persistence roundtrip test
-        run: |
-          output="$(timeout 20s /tmp/drosophila-persistence)"
-          printf '%s\n' "$output"
-          grep -q '^NEBULA_PERSISTENCE_OK$' <<< "$output"
- /tmp/drosophila-server.out
+          grep -q '^READY$' /tmp/drosophila-server.out
           grep -q '^SNAP|' /tmp/drosophila-server.out
-          grep -q '^BYE        run: |
-          timeout 300s nebula emit-c backend/main.nbx -o /tmp/drosophila-backend.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-backend.c -o /tmp/drosophila-backend -lm
-      - name: Run core smoke test
-        run: |
-          output="$(timeout 30s /tmp/drosophila-backend)"
-          printf '%s\n' "$output"
-          grep -q '^NEBULA_CORE_OK$' <<< "$output"
-          grep -q '^steps=1200$' <<< "$output"
-      - name: Compile integrated autonomous simulation
-        run: |
-          timeout 300s nebula emit-c backend/teste_autonomo.nbx -o /tmp/drosophila-autonomous.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-autonomous.c -o /tmp/drosophila-autonomous -lm
-      - name: Run 150k-neuron autonomous simulation
-        run: |
-          output="$(timeout 120s /tmp/drosophila-autonomous)"
-          printf '%s\n' "$output"
-          grep -q '^NEBULA_AUTONOMOUS_OK$' <<< "$output"
-          grep -q '^steps=24$' <<< "$output"
-      - name: Compile persistence roundtrip test
-        run: |
-          timeout 300s nebula emit-c backend/teste_persistencia.nbx -o /tmp/drosophila-persistence.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-persistence.c -o /tmp/drosophila-persistence -lm
-      - name: Run persistence roundtrip test
-        run: |
-          output="$(timeout 20s /tmp/drosophila-persistence)"
-          printf '%s\n' "$output"
-          grep -q '^NEBULA_PERSISTENCE_OK$' <<< "$output"
- /tmp/drosophila-server.out
+          grep -q '^BYE$' /tmp/drosophila-server.out
       - name: Compile core smoke test
         run: |
           timeout 300s nebula emit-c backend/main.nbx -o /tmp/drosophila-backend.c
