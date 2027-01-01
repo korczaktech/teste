@@ -20,6 +20,7 @@ importar rede_neuronal(resetar_pesos_rede);
 importar cerebro(PoliticaPPO);
 importar cerebro(ResultadoAcao);
 importar cerebro(politica_nova);
+importar cerebro(configurar_taxa);
 importar cerebro(amostrar_acao);
 importar cerebro(registrar_transicao);
 importar matematica(limitar);
