@@ -160,8 +160,16 @@ export function createAppServer(options = {}) {
   }
   let runtimeReady = Promise.resolve(null);
   if (runtime) {
-    runtimeReady = runtime.request(`INIT|${learningRate}|${brainBlend}`).then(parseNebulaSnapshot);
-    runtimeReady.catch(error => { console.error("Falha ao inicializar o núcleo Nebula:", error); });
+    runtimeState = "starting";
+    runtimeReady = runtime.request(`INIT|${learningRate}|${brainBlend}`).then(line => {
+      const snapshot = parseNebulaSnapshot(line);
+      runtimeState = "live";
+      return snapshot;
+    });
+    runtimeReady.catch(error => {
+      runtimeState = "failed";
+      console.error("Falha ao inicializar o núcleo Nebula:", error);
+    });
   }
 
   const server = http.createServer(async (req, res) => {
@@ -179,7 +187,7 @@ export function createAppServer(options = {}) {
         sendJson(res, 200, {
           ok: true,
           service: "drosophila-simulation-backend",
-          mode: runtime ? "nebula-live" : "nebula-not-built",
+          mode: runtimeState === "live" ? "nebula-live" : runtimeState === "starting" ? "nebula-starting" : runtimeState === "failed" ? "nebula-failed" : "nebula-not-built",
           simulationAuthority: runtimeState === "live" ? "nebula" : "unavailable",
         });
         return;
