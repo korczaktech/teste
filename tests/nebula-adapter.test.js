@@ -100,6 +100,13 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
     assert.ok(commands.includes("WIND|1|3.5"));
     assert.ok(commands.includes("PREDATOR|1"));
 
+    const saved = await fetch(`${base}/api/simulation/save`, { method: "POST" });
+    const loaded = await fetch(`${base}/api/simulation/load`, { method: "POST" });
+    assert.equal(saved.status, 200);
+    assert.equal(loaded.status, 200);
+    assert.ok(commands.includes("SAVE|/tmp/drosophila-adapter-test"));
+    assert.ok(commands.includes("LOAD|/tmp/drosophila-adapter-test"));
+
     const evolution = await fetch(`${base}/api/evolution/run`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ generations: 5 }),
