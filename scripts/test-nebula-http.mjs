@@ -27,8 +27,18 @@ async function call(route, { method = "GET", body } = {}) {
 }
 
 try {
-  const readiness = await call("/readyz");
-  assert.equal(readiness.ok, true);
+  let readiness = null;
+  const readyDeadline = Date.now() + 120_000;
+  while (Date.now() < readyDeadline) {
+    const response = await fetch(base + "/readyz");
+    const payload = await response.json();
+    if (response.ok && payload.ok === true) {
+      readiness = payload;
+      break;
+    }
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  assert.ok(readiness, "processo Nebula não ficou pronto em 120 segundos");
   assert.equal(readiness.simulationAuthority, "nebula");
   const config = await call("/api/config");
   assert.equal(config.simulationAuthority, "nebula");
