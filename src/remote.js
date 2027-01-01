@@ -370,6 +370,7 @@ async function trainEpochs(kind = "epochs") {
     for (let epoch = 0; epoch < epochs && !state.trainingStop; epoch++) {
       let remaining = Math.round(duration * 60);
       let completed = 0;
+      let lastStepCount = state.snapshot?.steps ?? 0;
       while (remaining > 0 && !state.trainingStop) {
         while (!state.running && !state.trainingStop) await new Promise(resolve => setTimeout(resolve, 100));
         const batch = Math.min(240, remaining);
