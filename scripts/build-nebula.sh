@@ -41,7 +41,7 @@ cd "$ROOT"
 test -s "$GENERATED"
 
 mkdir -p "$ROOT/bin"
-cc -std=c11 -O2 -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 \
+cc -std=c11 -O3 -flto -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 \
   "$GENERATED" -o "$ROOT/bin/nebula-backend" -lm
 chmod 0755 "$ROOT/bin/nebula-backend"
 

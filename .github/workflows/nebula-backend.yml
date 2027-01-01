@@ -74,7 +74,7 @@ jobs:
       - name: Compile persistent Nebula server
         run: |
           timeout 300s nebula emit-c backend/servidor.nbx -o /tmp/drosophila-server.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 /tmp/drosophila-server.c -o /tmp/drosophila-server -lm
+          cc -std=c11 -O3 -flto -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 /tmp/drosophila-server.c -o /tmp/drosophila-server -lm
 
       - name: Test persistent stdin stdout protocol and all runtime commands
         run: |
@@ -89,7 +89,7 @@ jobs:
       - name: Compile core smoke test
         run: |
           timeout 300s nebula emit-c backend/main.nbx -o /tmp/drosophila-backend.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-backend.c -o /tmp/drosophila-backend -lm
+          cc -std=c11 -O3 -flto -march=x86-64 -mtune=generic /tmp/drosophila-backend.c -o /tmp/drosophila-backend -lm
 
       - name: Run core smoke test
         run: |
@@ -101,7 +101,7 @@ jobs:
       - name: Compile integrated autonomous simulation
         run: |
           timeout 300s nebula emit-c backend/teste_autonomo.nbx -o /tmp/drosophila-autonomous.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-autonomous.c -o /tmp/drosophila-autonomous -lm
+          cc -std=c11 -O3 -flto -march=x86-64 -mtune=generic /tmp/drosophila-autonomous.c -o /tmp/drosophila-autonomous -lm
 
       - name: Run 150k-neuron autonomous simulation
         run: |
@@ -113,7 +113,7 @@ jobs:
       - name: Compile physiology rest and lifespan test
         run: |
           timeout 300s nebula emit-c backend/teste_fisiologia.nbx -o /tmp/drosophila-physiology.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-physiology.c -o /tmp/drosophila-physiology -lm
+          cc -std=c11 -O3 -flto -march=x86-64 -mtune=generic /tmp/drosophila-physiology.c -o /tmp/drosophila-physiology -lm
 
       - name: Run physiology rest and lifespan test
         run: |
@@ -124,7 +124,7 @@ jobs:
       - name: Compile persistence roundtrip test
         run: |
           timeout 300s nebula emit-c backend/teste_persistencia.nbx -o /tmp/drosophila-persistence.c
-          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-persistence.c -o /tmp/drosophila-persistence -lm
+          cc -std=c11 -O3 -flto -march=x86-64 -mtune=generic /tmp/drosophila-persistence.c -o /tmp/drosophila-persistence -lm
 
       - name: Run persistence roundtrip test
         run: |
