@@ -1,9 +1,19 @@
 importar cerebro(PoliticaPPO);
 importar cerebro(politica_nova);
+importar rede_neuronal(RedeNeuronal);
+importar rede_neuronal(rede_nova);
 importar persistencia(salvar_cerebro);
 importar persistencia(carregar_cerebro);
+importar persistencia(salvar_pesos_lif);
+importar persistencia(carregar_pesos_lif);
 
 publico funcao principal()->i32:{
+ var rede:RedeNeuronal=rede_nova(0.025);
+ rede.peso[0]=201.5;
+ se(nao salvar_pesos_lif("/tmp/nebula-lif-test.weights",rede)):{exibir("NEBULA_PERSISTENCE_FAIL");retornar 1;};
+ var rede_carregada:RedeNeuronal=rede_nova(0.025);
+ rede_carregada=carregar_pesos_lif("/tmp/nebula-lif-test.weights",rede_carregada);
+ se(rede_carregada.peso[0]<201.49 ou rede_carregada.peso[0]>201.51):{exibir("NEBULA_PERSISTENCE_FAIL");retornar 1;};
  var politica:PoliticaPPO=politica_nova(0.0003);
  politica.pesos_ator[0]=0.75;politica.bias_critico=1.5;
  se(nao salvar_cerebro("/tmp/nebula-ppo-test.bin",politica)):{exibir("NEBULA_PERSISTENCE_FAIL");retornar 1;};
