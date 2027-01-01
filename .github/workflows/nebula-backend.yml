@@ -46,5 +46,16 @@ jobs:
         run: |
           output="$(timeout 30s /tmp/drosophila-backend)"
           printf '%s\n' "$output"
-          grep -q '^NEBULA_CORE_OK$' <<< "$output"
-          grep -q '^steps=1200$' <<< "$output"
+          grep -q '^NEBULA_CORE_OK <<< "$output"
+          grep -q '^steps=1200 <<< "$output"
+      - name: Compile sparse LIF network test
+        run: |
+          timeout 300s nebula emit-c backend/teste_rede.nbx -o /tmp/drosophila-lif.c
+          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-lif.c -o /tmp/drosophila-lif -lm
+      - name: Run 150k-neuron LIF test
+        run: |
+          output="$(timeout 60s /tmp/drosophila-lif)"
+          printf '%s\n' "$output"
+          grep -q '^NEBULA_LIF_OK <<< "$output"
+          grep -q '^neurons=150000 <<< "$output"
+          grep -q '^synapses=1189760 <<< "$output"
