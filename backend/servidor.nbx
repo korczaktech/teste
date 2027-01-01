@@ -17,6 +17,7 @@ importar persistencia(carregar_cerebro);
 importar evolucao(Evolucao);
 importar evolucao(evolucao_nova);
 importar evolucao(proxima_geracao);
+importar evolucao(avaliar_populacao);
 
 funcao ler_linha_entrada()->texto:{retornar ler_linha_entrada();};
 funcao escrever_linha_saida(valor:texto)->vazio:{escrever_linha_saida(valor);};
@@ -50,7 +51,7 @@ funcao snapshot(s:Simulacao)->texto:{
 
 publico funcao principal()->i32:{
  var sim:Simulacao=simulacao_nova(0.0003);
- var evolucao:Evolucao=evolucao_nova(12648430);
+ var evolucao:Evolucao=avaliar_populacao(evolucao_nova(12648430));
  escrever_linha_saida("READY");
  var ativo:booleano=verdadeiro;
  enquanto(ativo):{
@@ -76,7 +77,7 @@ publico funcao principal()->i32:{
    se(comando=="SAVE"):{se(salvar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro)):{escrever_linha_saida("OK|SAVE");};senao:{escrever_linha_saida("ERR|SAVE");};};
    se(comando=="LOAD"):{sim.cerebro=carregar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro);escrever_linha_saida("OK|LOAD");};
    se(comando=="EVOLVE"):{var quantidade:d64=limitar(numero(campo(linha,1)),1.0,1000000.0);enquanto(quantidade>0.0):{evolucao=proxima_geracao(evolucao);quantidade=quantidade-1.0;};escrever_linha_saida(snapshot_evolucao(evolucao));};
-   se(comando=="EVOLUTION_BEST"):{evolucao=evolucao;escrever_linha_saida(snapshot_evolucao(evolucao));};
+   se(comando=="EVOLUTION_BEST"):{escrever_linha_saida(snapshot_evolucao(evolucao));};
    se(comando=="SNAPSHOT"):{escrever_linha_saida(snapshot(sim));};
    se(comando=="STOP"):{escrever_linha_saida("BYE");ativo=falso;};
   };
