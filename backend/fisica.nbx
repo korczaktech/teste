@@ -1,16 +1,31 @@
 importar tipos(Vetor3);
 importar tipos(Fisica);
 importar matematica(limitar);
-publico constante ARRASTO_LINEAR: d64 = 0.45;
-publico constante ARRASTO_ANGULAR: d64 = 4.5;
-publico constante GRAVIDADE: d64 = 9.81;
-publico funcao integrar(estado: Fisica, aceleracao: Vetor3, dt: d64) -> Fisica: {
- var r: Fisica=estado;
- var vx: d64=(estado.vel.x+aceleracao.x*dt)*(1.0-ARRASTO_LINEAR*dt);
- var vy: d64=(estado.vel.y+(aceleracao.y-GRAVIDADE)*dt)*(1.0-ARRASTO_LINEAR*dt);
- var vz: d64=(estado.vel.z+aceleracao.z*dt)*(1.0-ARRASTO_LINEAR*dt);
- r.vel=Vetor3(x=vx,y=vy,z=vz);r.pos=Vetor3(x=estado.pos.x+vx*dt,y=estado.pos.y+vy*dt,z=estado.pos.z+vz*dt);
- se (r.pos.y<0.19): {r.pos.y=0.19;se (r.vel.y<0.0): {r.vel.y=0.0;};r.contato=verdadeiro;}; senao: {r.contato=falso;};
+
+publico constante ARRASTO_LINEAR:d64=0.45;
+publico constante ARRASTO_ANGULAR:d64=4.5;
+publico constante GRAVIDADE:d64=9.81;
+
+publico funcao integrar(estado:Fisica,aceleracao:Vetor3,torque:Vetor3,dt:d64)->Fisica:{
+ var r:Fisica=estado;
+ var fator_linear:d64=limitar(1.0-ARRASTO_LINEAR*dt,0.0,1.0);
+ var fator_angular:d64=limitar(1.0-ARRASTO_ANGULAR*dt,0.0,1.0);
+ r.vel=Vetor3(x=(estado.vel.x+aceleracao.x*dt)*fator_linear,y=(estado.vel.y+(aceleracao.y-GRAVIDADE)*dt)*fator_linear,z=(estado.vel.z+aceleracao.z*dt)*fator_linear);
+ r.pos=Vetor3(x=estado.pos.x+r.vel.x*dt,y=estado.pos.y+r.vel.y*dt,z=estado.pos.z+r.vel.z*dt);
+ r.angular=Vetor3(x=(estado.angular.x+torque.x*dt)*fator_angular,y=(estado.angular.y+torque.y*dt)*fator_angular,z=(estado.angular.z+torque.z*dt)*fator_angular);
+ r.rotacao=Vetor3(x=estado.rotacao.x+r.angular.x*dt,y=estado.rotacao.y+r.angular.y*dt,z=estado.rotacao.z+r.angular.z*dt);
+ r.contato=falso;r.colisao=falso;
+ se(r.pos.y<0.19):{r.pos.y=0.19;se(r.vel.y<0.0):{r.vel.y= -r.vel.y*0.12;};r.contato=verdadeiro;r.colisao=verdadeiro;};
+ se(r.pos.y>2.81):{r.pos.y=2.81;se(r.vel.y>0.0):{r.vel.y= -r.vel.y*0.12;};r.colisao=verdadeiro;};
+ se(r.pos.x< -4.81):{r.pos.x= -4.81;se(r.vel.x<0.0):{r.vel.x= -r.vel.x*0.12;};r.colisao=verdadeiro;};
+ se(r.pos.x>4.81):{r.pos.x=4.81;se(r.vel.x>0.0):{r.vel.x= -r.vel.x*0.12;};r.colisao=verdadeiro;};
+ se(r.pos.z< -4.81):{r.pos.z= -4.81;se(r.vel.z<0.0):{r.vel.z= -r.vel.z*0.12;};r.colisao=verdadeiro;};
+ se(r.pos.z>4.81):{r.pos.z=4.81;se(r.vel.z>0.0):{r.vel.z= -r.vel.z*0.12;};r.colisao=verdadeiro;};
  retornar r;
 };
-publico funcao aderencia_passiva(estado: Fisica, asa: d64)->Fisica: {var r:Fisica=estado;se (estado.contato e asa<0.05): {r.vel.x=limitar(estado.vel.x,-0.03,0.03);r.vel.z=limitar(estado.vel.z,-0.03,0.03);};retornar r;};
+
+publico funcao aderencia_passiva(estado:Fisica,asa:d64)->Fisica:{
+ var r:Fisica=estado;
+ se(estado.contato e asa<0.05):{r.vel.x=limitar(estado.vel.x,-0.03,0.03);r.vel.z=limitar(estado.vel.z,-0.03,0.03);};
+ retornar r;
+};
