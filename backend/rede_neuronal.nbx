@@ -39,7 +39,7 @@ publico estrutura RedeNeuronal:{
 };
 
 publico funcao rede_nova(taxa:d64)->RedeNeuronal:{
- var r:RedeNeuronal;
+ var r:RedeNeuronal=RedeNeuronal(potencial=nulo,refratario=nulo,corrente=nulo,sinaptica=nulo,proxima_sinaptica=nulo,traco=nulo,traco_passo=nulo,sinal=nulo,alvo=nulo,peso=nulo,elegibilidade=nulo,elegibilidade_passo=nulo,ativo=nulo,proximo_ativo=nulo,ativos=nulo,proximos=nulo,disparos=nulo,traco_motor=nulo,saidas=nulo,quantidade_ativos=0,quantidade_proximos=0,passos=0,disparos_totais=0,sinapses_modificadas=0,taxa_aprendizado=0.0);
  r.potencial=alocar(QUANTIDADE_NEURONIOS);
  r.refratario=alocar(QUANTIDADE_NEURONIOS);
  r.corrente=alocar(QUANTIDADE_NEURONIOS);
