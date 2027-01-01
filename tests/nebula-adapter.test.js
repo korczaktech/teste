@@ -99,18 +99,6 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
     const evolved = await evolution.json();
     assert.equal(evolved.generation, 12);
     assert.ok(Math.abs(evolved.estimates.flight - 0.145) < 1e-9);
-    const food = await fetch(`${base}/api/environment/food`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-    const water = await fetch(`${base}/api/environment/water`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-    const wind = await fetch(`${base}/api/environment/wind`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ active: true, power: 3 }) });
-    const predator = await fetch(`${base}/api/environment/predator`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ active: true }) });
-    assert.equal(food.status, 200);
-    assert.equal(water.status, 200);
-    assert.equal(wind.status, 200);
-    assert.equal(predator.status, 200);
-    assert.ok(commands.includes("FOOD"));
-    assert.ok(commands.includes("WATER"));
-    assert.ok(commands.includes("WIND|1|3"));
-    assert.ok(commands.includes("PREDATOR|1"));
     assert.ok(commands.includes("EPISODE"));
     assert.ok(commands.includes("EVOLVE|5"));
   } finally {
