@@ -11,6 +11,9 @@ importar matematica(car_para_texto);
 importar simulacao(Simulacao);
 importar telemetria(Resumo);
 importar telemetria(resumir);
+importar protocolo(Envelope);
+importar protocolo(VERSAO_PROTOCOLO);
+importar protocolo(envelope_valido);
 importar simulacao(simulacao_nova);
 importar simulacao(avancar_simulacao);
 importar simulacao(reiniciar_episodio);
@@ -67,12 +70,14 @@ publico funcao principal()->i32:{
  var sim:Simulacao=simulacao_nova(0.0003);
  var evolucao:Evolucao=avaliar_populacao(evolucao_nova(12648430));
  escrever_linha_saida("READY");
- var ativo:booleano=verdadeiro;
+ var ativo:booleano=verdadeiro;var sequencia_comando:u64=0;
  enquanto(ativo):{
   var linha:texto=ler_linha_entrada();
   se(linha==""):{ativo=falso;};
   senao:{
-   var comando:texto=campo(linha,0);
+   var comando:texto=campo(linha,0);sequencia_comando=sequencia_comando+1;
+   var envelope:Envelope=Envelope(versao=VERSAO_PROTOCOLO,tipo=comando,sequencia=sequencia_comando,payload=linha);
+   se(envelope_valido(envelope)):{
    se(comando=="INIT"):{
     sim=configurar_taxa_aprendizado(sim,limitar(numero(campo(linha,1)),0.000001,0.01));
     sim=definir_participacao_lif(sim,numero(campo(linha,2)));
@@ -98,6 +103,8 @@ publico funcao principal()->i32:{
    se(comando=="EVOLUTION_BEST"):{escrever_linha_saida(snapshot_evolucao(evolucao));};
    se(comando=="SNAPSHOT"):{escrever_linha_saida(snapshot(sim));};
    se(comando=="STOP"):{escrever_linha_saida("BYE");ativo=falso;};
+   };
+   senao:{escrever_linha_saida("ERR|PROTOCOL");};
   };
  };
  retornar 0;
