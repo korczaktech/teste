@@ -54,9 +54,9 @@ funcao snapshot(s:Simulacao)->texto:{
  var vivo:texto="0";se(s.organismo.fisiologia.vivo):{vivo="1";};
  var o:Organismo=s.organismo;var p:Vetor3=o.fisica.pos;var rot:Vetor3=o.fisica.rotacao;
  var resposta:texto="SNAP|"+texto_de_u64(s.passos)+"|"+texto_de_d64(o.fisiologia.idade)+"|"+texto_de_d64(o.fisiologia.energia)+"|"+texto_de_d64(o.fisiologia.agua)+"|"+texto_de_d64(o.fisiologia.fadiga)+"|"+texto_de_d64(p.x)+"|"+texto_de_d64(p.y)+"|"+texto_de_d64(p.z)+"|"+texto_de_d64(rot.x)+"|"+texto_de_d64(rot.y)+"|"+texto_de_d64(rot.z)+"|"+texto_de_d64(o.fisica.vel.x)+"|"+texto_de_d64(o.fisica.vel.y)+"|"+texto_de_d64(o.fisica.vel.z)+"|"+texto_de_d64(s.ultima_recompensa)+"|"+texto_de_u64(o.colisoes)+"|"+texto_de_u64(s.cerebro.passos)+"|"+texto_de_u64(s.rede.disparos_totais)+"|"+texto_de_u64(s.rede.sinapses_modificadas)+"|"+texto_de_d64(s.cerebro.taxa)+"|"+texto_de_d64(s.cerebro.dopamina)+"|"+vivo+"|"+texto_de_d64(o.recompensa)+"|"+texto_de_u64(s.rede.quantidade_ativos)+"|"+texto_de_d64(o.comida.x)+"|"+texto_de_d64(o.comida.y)+"|"+texto_de_d64(o.comida.z)+"|"+texto_de_d64(o.agua.x)+"|"+texto_de_d64(o.agua.y)+"|"+texto_de_d64(o.agua.z);
- var motores:lista_d64=s.motores;var motor:u64=0;enquanto(motor<10):{resposta=resposta+"|"+texto_de_d64(motores[motor]);motor=motor+1;};
  var vento_ativo:texto="0";se(o.vento_ativo):{vento_ativo="1";};var predador_ativo:texto="0";se(o.predador_ativo):{predador_ativo="1";};var descansando:texto="0";se(o.fisiologia.descansando):{descansando="1";};
  resposta=resposta+"|"+vento_ativo+"|"+texto_de_d64(o.potencia_vento)+"|"+predador_ativo+"|"+texto_de_d64(o.predador.x)+"|"+texto_de_d64(o.predador.z)+"|"+descansando;
+ var motores:lista_d64=s.motores;var motor:u64=0;enquanto(motor<10):{resposta=resposta+"|"+texto_de_d64(motores[motor]);motor=motor+1;};
  retornar resposta;
 };
 
