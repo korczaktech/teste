@@ -9,6 +9,7 @@ importar matematica(car_para_texto);
 importar simulacao(Simulacao);
 importar simulacao(simulacao_nova);
 importar simulacao(avancar_simulacao);
+importar simulacao(reiniciar_episodio);
 importar simulacao(definir_participacao_lif);
 importar cerebro(configurar_taxa);
 importar persistencia(salvar_cerebro);
@@ -61,6 +62,7 @@ publico funcao principal()->i32:{
    se(comando=="RATE"):{sim.cerebro=configurar_taxa(sim.cerebro,numero(campo(linha,1)));escrever_linha_saida("OK|RATE");};
    se(comando=="BLEND"):{sim=definir_participacao_lif(sim,numero(campo(linha,1)));escrever_linha_saida("OK|BLEND");};
    se(comando=="RESET"):{sim=simulacao_nova(sim.cerebro.taxa);escrever_linha_saida(snapshot(sim));};
+   se(comando=="EPISODE"):{sim=reiniciar_episodio(sim);escrever_linha_saida(snapshot(sim));};
    se(comando=="SAVE"):{se(salvar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro)):{escrever_linha_saida("OK|SAVE");};senao:{escrever_linha_saida("ERR|SAVE");};};
    se(comando=="LOAD"):{sim.cerebro=carregar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro);escrever_linha_saida("OK|LOAD");};
    se(comando=="SNAPSHOT"):{escrever_linha_saida(snapshot(sim));};
