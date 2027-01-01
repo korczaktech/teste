@@ -1,7 +1,7 @@
 import http from "node:http";
 import { URL } from "node:url";
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import readline from "node:readline";
@@ -155,6 +155,8 @@ function sendJson(res, status, value) {
 }
 
 export function createAppServer(options = {}) {
+  const stateDirectory = path.resolve(options.stateDirectory || process.env.DROSOPHILA_DATA_DIR || "/tmp");
+  try { mkdirSync(stateDirectory, { recursive: true }); } catch (error) { console.error("Não foi possível preparar o diretório de estado:", error); }
   let learningRate = DEFAULT_LEARNING_RATE;
   let brainBlend = 0;
   let runtime = options.worker;
