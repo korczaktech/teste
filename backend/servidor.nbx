@@ -40,7 +40,7 @@ funcao numero(valor:texto)->d64:{var convertido:ResultadoDecimal=converter_d64(v
 
 funcao snapshot_evolucao(estado:Evolucao)->texto:{
  var linha:texto="EVOLUTION|"+texto_de_u64(estado.geracao)+"|"+texto_de_d64(estado.melhor_fitness);
- var gene:u64=0;enquanto(gene<10):{linha=linha+"|"+texto_de_d64(estado.melhor[gene]);gene=gene+1;};
+ var genes:lista_d64=estado.melhor;var gene:u64=0;enquanto(gene<10):{linha=linha+"|"+texto_de_d64(genes[gene]);gene=gene+1;};
  retornar linha;
 };
 
@@ -48,7 +48,7 @@ funcao snapshot(s:Simulacao)->texto:{
  var vivo:texto="0";se(s.organismo.fisiologia.vivo):{vivo="1";};
  var o:Organismo=s.organismo;var p:Vetor3=o.fisica.pos;var rot:Vetor3=o.fisica.rotacao;
  var resposta:texto="SNAP|"+texto_de_u64(s.passos)+"|"+texto_de_d64(o.fisiologia.idade)+"|"+texto_de_d64(o.fisiologia.energia)+"|"+texto_de_d64(o.fisiologia.agua)+"|"+texto_de_d64(o.fisiologia.fadiga)+"|"+texto_de_d64(p.x)+"|"+texto_de_d64(p.y)+"|"+texto_de_d64(p.z)+"|"+texto_de_d64(rot.x)+"|"+texto_de_d64(rot.y)+"|"+texto_de_d64(rot.z)+"|"+texto_de_d64(o.fisica.vel.x)+"|"+texto_de_d64(o.fisica.vel.y)+"|"+texto_de_d64(o.fisica.vel.z)+"|"+texto_de_d64(s.ultima_recompensa)+"|"+texto_de_u64(o.colisoes)+"|"+texto_de_u64(s.cerebro.passos)+"|"+texto_de_u64(s.rede.disparos_totais)+"|"+texto_de_u64(s.rede.sinapses_modificadas)+"|"+texto_de_d64(s.cerebro.taxa)+"|"+texto_de_d64(s.cerebro.dopamina)+"|"+vivo+"|"+texto_de_d64(o.recompensa)+"|"+texto_de_u64(s.rede.quantidade_ativos)+"|"+texto_de_d64(o.comida.x)+"|"+texto_de_d64(o.comida.y)+"|"+texto_de_d64(o.comida.z)+"|"+texto_de_d64(o.agua.x)+"|"+texto_de_d64(o.agua.y)+"|"+texto_de_d64(o.agua.z);
- var motor:u64=0;enquanto(motor<10):{resposta=resposta+"|"+texto_de_d64(s.motores[motor]);motor=motor+1;};
+ var motores:lista_d64=s.motores;var motor:u64=0;enquanto(motor<10):{resposta=resposta+"|"+texto_de_d64(motores[motor]);motor=motor+1;};
  retornar resposta;
 };
 
