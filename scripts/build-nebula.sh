@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${NEBULA_VERSION:-v0.2.20}"
+VERSION="${NEBULA_VERSION:-v0.2.21}"
 ARCHIVE="/tmp/nebula-${VERSION}.tar.gz"
 CHECKSUMS="/tmp/nebula-${VERSION}.sha256"
 DIST="/tmp/nebula-${VERSION}"
