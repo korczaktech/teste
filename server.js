@@ -150,7 +150,8 @@ function sendJson(res, status, value) {
 export function createAppServer(options = {}) {
   let learningRate = DEFAULT_LEARNING_RATE;
   let brainBlend = 0;
-  let runtime = options.worker;\n  let runtimeState = "unavailable";
+  let runtime = options.worker;
+  let runtimeState = "unavailable";
   if (runtime === undefined) {
     try {
       runtime = options.workerFactory ? options.workerFactory() : new NebulaWorker();
