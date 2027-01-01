@@ -41,9 +41,9 @@ publico estrutura ResultadoRuido:{politica:PoliticaPPO,valor:d64;};
 
 publico funcao politica_nova(taxa:d64)->PoliticaPPO:{
  var pesos:lista_d64=[];var bias:lista_d64=[];var critico:lista_d64=[];
- var indice:u64=0;enquanto(indice<210):{pesos=anexar_lista_d64(pesos,[0.0]);indice=indice+1;};
- indice=0;enquanto(indice<10):{bias=anexar_lista_d64(bias,[0.0]);indice=indice+1;};
- indice=0;enquanto(indice<21):{critico=anexar_lista_d64(critico,[0.0]);indice=indice+1;};
+ var indice:u64=0;enquanto(indice<210):{pesos=anexar_valor_lista_d64(pesos,0.0);indice=indice+1;};
+ indice=0;enquanto(indice<10):{bias=anexar_valor_lista_d64(bias,0.0);indice=indice+1;};
+ indice=0;enquanto(indice<21):{critico=anexar_valor_lista_d64(critico,0.0);indice=indice+1;};
  retornar PoliticaPPO(pesos_ator=pesos,bias_ator=bias,pesos_critico=critico,bias_critico=0.0,taxa=limitar(taxa,0.000001,0.01),sigma=0.6,gamma=0.97,clip=0.2,rng=860752,recompensa_total=0.0,dopamina=0.0,passos=0,ultimo_estado=[],ultima_acao=[],ultimo_logp=0.0,tem_ultima=falso,buffer_estados=[],buffer_acoes=[],buffer_logp=[],buffer_recompensas=[],buffer_proximos=[],buffer_terminais=[],quantidade_buffer=0);
 };
 
@@ -63,7 +63,7 @@ funcao valor_critico(p:PoliticaPPO,estado:lista_d64)->d64:{
 
 publico funcao inferir(p:PoliticaPPO,estado:lista_d64)->lista_d64:{
  var acoes:lista_d64=[];var motor:u64=0;
- enquanto(motor<QUANTIDADE_MOTORES):{acoes=anexar_lista_d64(acoes,[media_motor(p,estado,motor)]);motor=motor+1;};
+ enquanto(motor<QUANTIDADE_MOTORES):{acoes=anexar_valor_lista_d64(acoes,media_motor(p,estado,motor));motor=motor+1;};
  retornar acoes;
 };
 
@@ -86,7 +86,7 @@ publico funcao amostrar_acao(p:PoliticaPPO,estado:lista_d64)->ResultadoAcao:{
   var ruido:ResultadoRuido=gerar_ruido(r);r=ruido.politica;
   var media:d64=media_motor(r,estado,motor);var latente:d64=media+ruido.valor*r.sigma;var acao:d64=limitar(latente,-1.0,1.0);
   var erro:d64=(acao-media)/r.sigma;logp=logp-0.5*erro*erro;
-  acoes=anexar_lista_d64(acoes,[acao]);motor=motor+1;
+  acoes=anexar_valor_lista_d64(acoes,acao);motor=motor+1;
  };
  r.ultimo_estado=estado;r.ultima_acao=acoes;r.ultimo_logp=logp;r.tem_ultima=verdadeiro;
  retornar ResultadoAcao(politica=r,acoes=acoes,logp=logp);
