@@ -139,7 +139,7 @@ export class NebulaWorker {
       if (this.closed || this.child.stdin.destroyed) throw new Error("Processo Nebula indisponível.");
       await this.ready;
       const response = this.readLine(timeoutMs);
-      this.child.stdin.write(`${command}\\n`);
+      this.child.stdin.write(`${command}\n`);
       try {
         return await response;
       } catch (error) {
