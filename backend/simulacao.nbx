@@ -14,6 +14,7 @@ importar corpo(impulso_pernas);
 importar rede_neuronal(RedeNeuronal);
 importar rede_neuronal(rede_nova);
 importar rede_neuronal(passo_rede);
+importar rede_neuronal(imitar_saida);
 importar rede_neuronal(reiniciar_estado_rede);
 importar rede_neuronal(configurar_taxa_rede);
 importar rede_neuronal(resetar_pesos_rede);
@@ -114,6 +115,7 @@ publico funcao avancar_simulacao(s:Simulacao,dt:d64)->Simulacao:{
  var estado:lista_d64=sensores_do_organismo(s.organismo);
  var amostra:ResultadoAcao=amostrar_acao(s.cerebro,estado);
  var rede:RedeNeuronal=passo_rede(s.rede,estado,dt,amostra.politica.dopamina);
+ rede=imitar_saida(rede,amostra.acoes,rede.taxa_aprendizado);
  var acoes:lista_d64=[];var motor:u64=0;var acoes_ppo:lista_d64=amostra.acoes;var acoes_lif:lista_d64=rede.saidas;
  enquanto(motor<10):{
   var valor_ppo:d64=acoes_ppo[motor]*(1.0-s.participacao_lif);
