@@ -184,6 +184,11 @@ export function createAppServer(options = {}) {
   let brainBlend = 0;
   let runtime = options.worker;
   let runtimeState = "unavailable";
+  let latestSnapshot = null;
+  const acceptSnapshot = line => {
+    latestSnapshot = parseNebulaSnapshot(line);
+    return latestSnapshot;
+  };
   let persistence = options.persistence || null;
   let dirty = false;
   let mutationVersion = 0;
@@ -261,6 +266,7 @@ export function createAppServer(options = {}) {
         snapshot = restored || snapshot;
         console.log(restored ? "Treinamento anterior restaurado do MongoDB Atlas." : "Nenhum treinamento anterior encontrado; iniciando novo estado.");
       }
+      latestSnapshot = snapshot;
       runtimeState = "live";
       if (persistence) {
         saveTimer = setInterval(() => {
@@ -336,6 +342,7 @@ export function createAppServer(options = {}) {
           if (result !== "OK|RATE") throw new Error(`Resposta inesperada ao configurar taxa: ${result}`);
         }
         learningRate = nextRate;
+        if (latestSnapshot) latestSnapshot.learningRate = nextRate;
         markDirty();
         sendJson(res, 200, { learningRate, applied: runtimeState === "live" });
         return;
@@ -364,14 +371,15 @@ export function createAppServer(options = {}) {
         await runtimeReady;
         const line = await runtime.request(`STEP|${steps}|0.0166666667`);
         markDirty();
-        sendJson(res, 200, parseNebulaSnapshot(line));
+        sendJson(res, 200, acceptSnapshot(line));
         return;
       }
 
       if (url.pathname === "/api/simulation/snapshot" && req.method === "GET") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
-        sendJson(res, 200, parseNebulaSnapshot(await runtime.request("SNAPSHOT")));
+        if (!latestSnapshot) acceptSnapshot(await runtime.request("SNAPSHOT"));
+        sendJson(res, 200, latestSnapshot);
         return;
       }
 
@@ -379,7 +387,7 @@ export function createAppServer(options = {}) {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
         markDirty();
-        sendJson(res, 200, parseNebulaSnapshot(await runtime.request("EPISODE")));
+        sendJson(res, 200, acceptSnapshot(await runtime.request("EPISODE")));
         return;
       }
 
@@ -387,7 +395,7 @@ export function createAppServer(options = {}) {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
         markDirty();
-        sendJson(res, 200, parseNebulaSnapshot(await runtime.request("RESET")));
+        sendJson(res, 200, acceptSnapshot(await runtime.request("RESET")));
         return;
       }
 
@@ -415,7 +423,7 @@ export function createAppServer(options = {}) {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
         markDirty();
-        sendJson(res, 200, parseNebulaSnapshot(await runtime.request("FOOD")));
+        sendJson(res, 200, acceptSnapshot(await runtime.request("FOOD")));
         return;
       }
 
@@ -423,7 +431,7 @@ export function createAppServer(options = {}) {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
         markDirty();
-        sendJson(res, 200, parseNebulaSnapshot(await runtime.request("WATER")));
+        sendJson(res, 200, acceptSnapshot(await runtime.request("WATER")));
         return;
       }
 
@@ -436,7 +444,7 @@ export function createAppServer(options = {}) {
         if (!Number.isFinite(power) || power < 0 || power > 8) return sendJson(res, 400, { error: "power deve estar entre 0 e 8." });
         await runtimeReady;
         markDirty();
-        sendJson(res, 200, parseNebulaSnapshot(await runtime.request(`WIND|${active ? 1 : 0}|${power}`)));
+        sendJson(res, 200, acceptSnapshot(await runtime.request(`WIND|${active ? 1 : 0}|${power}`)));
         return;
       }
 
@@ -446,7 +454,7 @@ export function createAppServer(options = {}) {
         if (typeof payload.active !== "boolean") return sendJson(res, 400, { error: "active deve ser booleano." });
         await runtimeReady;
         markDirty();
-        sendJson(res, 200, parseNebulaSnapshot(await runtime.request(`PREDATOR|${payload.active ? 1 : 0}`)));
+        sendJson(res, 200, acceptSnapshot(await runtime.request(`PREDATOR|${payload.active ? 1 : 0}`)));
         return;
       }
 
@@ -463,11 +471,13 @@ export function createAppServer(options = {}) {
         if (persistence) {
           const restored = await restoreState();
           if (!restored) return sendJson(res, 404, { error: "no_persisted_training_state" });
+          latestSnapshot = restored;
           dirty = false;
           sendJson(res, 200, { loaded: true, durable: true, snapshot: restored });
         } else {
           const result = await runtime.request(`LOAD|${stateDirectory}`);
-          sendJson(res, result === "OK|LOAD" ? 200 : 502, { loaded: result === "OK|LOAD", durable: false });
+          if (result === "OK|LOAD") acceptSnapshot(await runtime.request("SNAPSHOT"));
+          sendJson(res, result === "OK|LOAD" ? 200 : 502, { loaded: result === "OK|LOAD", durable: false, snapshot: latestSnapshot });
         }
         return;
       }

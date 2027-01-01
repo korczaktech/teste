@@ -46,6 +46,10 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
+    const firstSnapshot = await fetch(`${base}/api/simulation/snapshot`);
+    assert.equal(firstSnapshot.status, 200);
+    assert.equal((await firstSnapshot.json()).steps, 0);
+    assert.equal(commands.includes("SNAPSHOT"), false, "snapshot inicial deve vir do cache autoritativo");
     const rate = await fetch(`${base}/api/config/learning-rate`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ learningRate: 0.001 }),
@@ -65,6 +69,10 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
     });
     assert.equal(step.status, 200);
     assert.equal((await step.json()).steps, 24);
+    const refreshedSnapshot = await fetch(`${base}/api/simulation/snapshot`);
+    assert.equal(refreshedSnapshot.status, 200);
+    assert.equal((await refreshedSnapshot.json()).steps, 24);
+    assert.equal(commands.includes("SNAPSHOT"), false, "GET snapshot não deve enfileirar um comando extra no worker");
     assert.ok(commands.includes("PING"));
     assert.ok(commands.some(command => command.startsWith("INIT|")));
     assert.ok(commands.includes("RATE|0.001"));
