@@ -28,7 +28,8 @@ publico estrutura Simulacao:{
  cerebro:PoliticaPPO,
  passos:u64,
  participacao_lif:d64,
- ultima_recompensa:d64;
+ ultima_recompensa:d64,
+ motores:lista_d64;
 };
 
 publico funcao novo_organismo()->Organismo:{
@@ -41,7 +42,7 @@ publico funcao novo_organismo()->Organismo:{
 };
 
 publico funcao simulacao_nova(taxa:d64)->Simulacao:{
- retornar Simulacao(organismo=novo_organismo(),rede=rede_nova(0.025),cerebro=politica_nova(taxa),passos=0,participacao_lif=0.0,ultima_recompensa=0.0);
+ retornar Simulacao(organismo=novo_organismo(),rede=rede_nova(0.025),cerebro=politica_nova(taxa),passos=0,participacao_lif=0.0,ultima_recompensa=0.0,motores=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]);
 };
 
 publico funcao definir_participacao_lif(s:Simulacao,valor:d64)->Simulacao:{var r:Simulacao=s;r.participacao_lif=limitar(valor,0.0,1.0);retornar r;};
@@ -103,7 +104,7 @@ publico funcao avancar_simulacao(s:Simulacao,dt:d64)->Simulacao:{
  var proximo:lista_d64=sensores_do_organismo(organismo);
  var terminal:booleano=nao organismo.fisiologia.vivo;
  var cerebro:PoliticaPPO=registrar_transicao(amostra.politica,recompensa,proximo,terminal);
- r.organismo=organismo;r.rede=rede;r.cerebro=cerebro;r.passos=s.passos+1;r.ultima_recompensa=recompensa;
+ r.organismo=organismo;r.rede=rede;r.cerebro=cerebro;r.passos=s.passos+1;r.ultima_recompensa=recompensa;r.motores=acoes;
  retornar r;
 };
 
