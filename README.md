@@ -40,7 +40,7 @@ O treinamento por episódios executa sequencialmente em uma arena física. Ao te
 
 A rede LIF tem 150.000 neurônios e 1.189.760 sinapses. O cérebro PPO é experimental e simplificado; não deve ser confundido com uma implementação de pesquisa completa de PPO com GAE. O aprendizado deve ser avaliado por mudanças comportamentais e testes físicos, não apenas por alterações de pesos.
 
-Os controles ambientais permitem reposicionar glicose e água, configurar vento e ativar um predador. A fisiologia considera energia, hidratação, fadiga, descanso e limite de vida de 120 segundos.
+Os controles ambientais permitem reposicionar glicose e água, configurar vento e ativar um predador. A fisiologia considera energia, hidratação, fadiga e limite de vida de 120 segundos. Quando a fadiga ou a energia atingem o limiar, o organismo mantém o estado de descanso até recuperar 100% de energia e 0% de fadiga; hidratação baixa é tratada como necessidade de beber, não como gatilho de descanso.
 
 A evolução genética atual usa uma função heurística. O fitness não é uma medição física e os genomas ainda não passam por validação física automática.
 
