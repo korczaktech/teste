@@ -107,7 +107,7 @@ publico funcao passo_rede(r:RedeNeuronal,sensores:lista_d64,dt:d64,dopamina:d64)
       var sinal:d64=1.0;se(indice%5==0):{sinal= -1.0;};
       r.proxima_sinaptica[destino]=r.proxima_sinaptica[destino]+sinal*r.peso[aresta]*(12.0/255.0);r=enfileirar_proximo(r,destino);
       var idade:u64=r.passos-r.elegibilidade_passo[aresta];
-      se(idade<=6):{var traco_elegivel:d64=r.elegibilidade[aresta]*(1.0-idade/7.0);var delta:d64=r.taxa_aprendizado*limitar(dopamina,-1.0,1.0)*traco_elegivel;se(delta!=0.0):{var anterior:d64=r.peso[aresta];r.peso[aresta]=limitar(anterior+delta,0.004,1.0);se(r.peso[aresta]!=anterior):{r.sinapses_modificadas=r.sinapses_modificadas+1;};};};
+      se(idade<=6):{var fator_idade:d64=1.0;se(idade==1):{fator_idade=0.857142857;};se(idade==2):{fator_idade=0.714285714;};se(idade==3):{fator_idade=0.571428571;};se(idade==4):{fator_idade=0.428571429;};se(idade==5):{fator_idade=0.285714286;};se(idade==6):{fator_idade=0.142857143;};var traco_elegivel:d64=r.elegibilidade[aresta]*fator_idade;var delta:d64=r.taxa_aprendizado*limitar(dopamina,-1.0,1.0)*traco_elegivel;se(delta!=0.0):{var anterior:d64=r.peso[aresta];r.peso[aresta]=limitar(anterior+delta,0.004,1.0);se(r.peso[aresta]!=anterior):{r.sinapses_modificadas=r.sinapses_modificadas+1;};};};
       se(r.traco[destino]>0.02):{r.elegibilidade[aresta]=r.traco[destino];r.elegibilidade_passo[aresta]=r.passos;};
       k=k+1;
      };
@@ -123,8 +123,8 @@ publico funcao passo_rede(r:RedeNeuronal,sensores:lista_d64,dt:d64,dopamina:d64)
  var canal_motor:u64=0;
  enquanto(canal_motor<10):{
   var esquerda:u64=canal_motor*2;var direita:u64=esquerda+1;
-  r.traco_motor[esquerda]=r.traco_motor[esquerda]*limitar(1.0-dt/0.12,0.0,1.0)+r.disparos[esquerda];
-  r.traco_motor[direita]=r.traco_motor[direita]*limitar(1.0-dt/0.12,0.0,1.0)+r.disparos[direita];
+  r.traco_motor[esquerda]=r.traco_motor[esquerda]*limitar(1.0-dt/0.12,0.0,1.0);se(r.disparos[esquerda]>0):{r.traco_motor[esquerda]=r.traco_motor[esquerda]+1.0;};
+  r.traco_motor[direita]=r.traco_motor[direita]*limitar(1.0-dt/0.12,0.0,1.0);se(r.disparos[direita]>0):{r.traco_motor[direita]=r.traco_motor[direita]+1.0;};
   r.saidas[canal_motor]=limitar((r.traco_motor[esquerda]-r.traco_motor[direita])/64.0,-1.0,1.0);
   r.disparos[esquerda]=0;r.disparos[direita]=0;canal_motor=canal_motor+1;
  };
