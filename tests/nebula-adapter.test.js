@@ -28,6 +28,7 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
   const worker = {
     async request(command) {
       commands.push(command);
+      if (command === "PING") return "PONG";
       if (command.startsWith("INIT|")) return snapshotLine(0);
       if (command.startsWith("RATE|")) return "OK|RATE";
       if (command.startsWith("BLEND|")) return "OK|BLEND";
@@ -64,6 +65,7 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
     });
     assert.equal(step.status, 200);
     assert.equal((await step.json()).steps, 24);
+    assert.ok(commands.includes("PING"));
     assert.ok(commands.some(command => command.startsWith("INIT|")));
     assert.ok(commands.includes("RATE|0.001"));
     assert.ok(commands.includes("BLEND|0.4"));
