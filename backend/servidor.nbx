@@ -14,7 +14,7 @@ importar simulacao(avancar_simulacao);
 importar simulacao(reiniciar_episodio);
 importar simulacao(resetar_simulacao);
 importar simulacao(definir_participacao_lif);
-importar cerebro(configurar_taxa);
+importar simulacao(configurar_taxa_aprendizado);
 importar persistencia(salvar_cerebro);
 importar persistencia(carregar_cerebro);
 importar evolucao(Evolucao);
@@ -73,7 +73,7 @@ publico funcao principal()->i32:{
     enquanto(quantidade>0.0 e sim.organismo.fisiologia.vivo):{sim=avancar_simulacao(sim,dt);quantidade=quantidade-1.0;};
     escrever_linha_saida(snapshot(sim));
    };
-   se(comando=="RATE"):{sim.cerebro=configurar_taxa(sim.cerebro,numero(campo(linha,1)));escrever_linha_saida("OK|RATE");};
+   se(comando=="RATE"):{sim=configurar_taxa_aprendizado(sim,numero(campo(linha,1)));escrever_linha_saida("OK|RATE");};
    se(comando=="BLEND"):{sim=definir_participacao_lif(sim,numero(campo(linha,1)));escrever_linha_saida("OK|BLEND");};
    se(comando=="RESET"):{sim=resetar_simulacao(sim);escrever_linha_saida(snapshot(sim));};
    se(comando=="EPISODE"):{sim=reiniciar_episodio(sim);escrever_linha_saida(snapshot(sim));};
