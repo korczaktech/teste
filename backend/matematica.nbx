@@ -11,10 +11,6 @@ publico funcao caractere_em_byte(valor:texto,indice:u64)->car:{retornar caracter
 publico funcao car_para_texto(valor:car)->texto:{retornar car_para_texto(valor);};
 publico funcao arquivo_existe(caminho:texto)->booleano:{retornar arquivo_existe(caminho);};
 
-publico funcao anexar_valor_lista_d64(valores:lista_d64,valor:d64)->lista_d64:{retornar anexar_valor_lista_d64(valores,valor);};
-publico funcao anexar_valor_lista_u64(valores:lista_u64,valor:u64)->lista_u64:{retornar anexar_valor_lista_u64(valores,valor);};
 
 publico funcao anexar_lista_d64(valores:lista_d64,novos:lista_d64)->lista_d64:{retornar valores+novos;};
 
-publico funcao salvar_lista_d64(caminho:texto,valores:lista_d64)->booleano:{retornar salvar_lista_d64(caminho,valores);};
-publico funcao carregar_lista_d64(caminho:texto)->lista_d64:{retornar carregar_lista_d64(caminho);};
