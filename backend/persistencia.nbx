@@ -1,7 +1,5 @@
 importar cerebro(PoliticaPPO);
 importar rede_neuronal(RedeNeuronal);
-importar matematica(salvar_lista_d64);
-importar matematica(carregar_lista_d64);
 importar matematica(texto_de_d64);
 importar matematica(converter_d64);
 importar matematica(ResultadoDecimal);
