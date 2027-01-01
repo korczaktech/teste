@@ -1,4 +1,6 @@
 importar cerebro(PoliticaPPO);
+importar rede_neuronal(RedeNeuronal);
+importar rede_neuronal(imitar_saida);
 importar matematica(limitar);
 
 publico funcao ajustar_demonstracao(p:PoliticaPPO,estado:lista_d64,acao_alvo:lista_d64,taxa:d64)->PoliticaPPO:{
@@ -11,4 +13,8 @@ publico funcao ajustar_demonstracao(p:PoliticaPPO,estado:lista_d64,acao_alvo:lis
   r.bias_ator[motor]=limitar(r.bias_ator[motor]+taxa*erro,-1.0,1.0);motor=motor+1;
  };
  r.passos=r.passos+1;retornar r;
+};
+
+publico funcao imitar_rede(rede:RedeNeuronal,acoes_professoras:lista_d64,taxa:d64)->RedeNeuronal:{
+ retornar imitar_saida(rede,acoes_professoras,taxa);
 };
