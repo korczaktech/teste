@@ -24,7 +24,7 @@ importar cerebro(registrar_transicao);
 importar matematica(limitar);
 importar matematica(anexar_valor_lista_d64);
 
-publico funcao anexar_valor_lista_d64(valores:lista_d64,item:d64)->lista_d64:{retornar valores+[item];};
+publico funcao anexar_valor_lista_d64(valores:lista_d64,valor_adicionado:d64)->lista_d64:{retornar valores+[valor_adicionado];};
 
 publico estrutura Simulacao:{
  organismo:Organismo,
