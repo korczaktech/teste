@@ -10,7 +10,7 @@ const ui = {
   pause: $("pause"), reset: $("reset"), speed: $("speed"), ai: $("ai-connection"),
   blend: $("brain-blend"), blendValue: $("brain-blend-value"), learningRate: $("learning-rate"),
   train: $("train"), physicsTrain: $("physics-train"), evolutionStart: $("evolution-start"),
-  evolutionExport: $("evolution-export"), save: $("save"), load: $("load"),
+  evolutionExport: $("evolution-export"), save: $("save"), load: $("load"),\n  addFood: $("add-food"), addWater: $("add-water"), wind: $("wind"), predator: $("predator"), windPower: $("wind-power"),
   addFood: $("add-food"), addWater: $("add-water"), wind: $("wind"), predator: $("predator"), windPower: $("wind-power"),
 };
 const state = {
@@ -122,7 +122,7 @@ function initScene() {
 
   foodMesh = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshStandardMaterial({ color: 0x83d58b, emissive: 0x163c1d }));
   waterMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: 0x61b9ed, emissive: 0x102b45 }));
-  scene.add(foodMesh, waterMesh);
+  predatorMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), new THREE.MeshStandardMaterial({ color: 0xd84f55, emissive: 0x501418, roughness: 0.5 }));\n  predatorMesh.visible = false;\n  scene.add(foodMesh, waterMesh, predatorMesh);
   predatorMesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 14), new THREE.MeshStandardMaterial({ color: 0xd45d58, emissive: 0x3b1010, roughness: 0.6 }));
   predatorMesh.visible = false;
   scene.add(predatorMesh);
@@ -287,7 +287,7 @@ function updateSnapshot(snapshot) {
     fly.rotation.set(snapshot.rotation.x, snapshot.rotation.y, snapshot.rotation.z);
   }
   if (foodMesh) foodMesh.position.set(snapshot.food.x, Math.max(0.1, snapshot.food.y), snapshot.food.z);
-  if (waterMesh) waterMesh.position.set(snapshot.water.x, Math.max(0.1, snapshot.water.y), snapshot.water.z);
+  if (waterMesh) waterMesh.position.set(snapshot.water.x, Math.max(0.1, snapshot.water.y), snapshot.water.z);\n  if (predatorMesh) { predatorMesh.visible = snapshot.predator.active; predatorMesh.position.set(snapshot.predator.x, 1, snapshot.predator.z); }\n  state.windActive = snapshot.wind.active; state.windPower = snapshot.wind.power; state.predatorActive = snapshot.predator.active;\n  ui.wind.textContent = state.windActive ? `Vento: ligado (${state.windPower.toFixed(1)})` : "Vento: desligado";\n  ui.predator.textContent = state.predatorActive ? "Predador: ativo" : "Predador: lançar";\n  ui.windPower.value = String(state.windPower);\n  setText("rest-state", snapshot.resting ? "Descansando" : "Ativo");
   if (predatorMesh) { predatorMesh.visible = snapshot.predatorActive; predatorMesh.position.set(snapshot.predatorPosition.x, 0.4, snapshot.predatorPosition.z); }
   if (ui.wind) ui.wind.textContent = snapshot.windActive ? `Vento: ligado (${snapshot.windPower.toFixed(1)})` : "Vento: desligado";
   if (ui.predator) ui.predator.textContent = snapshot.predatorActive ? "Predador: ativo" : "Predador: inativo";
@@ -499,6 +499,31 @@ function wireControls() {
   ui.physicsTrain.addEventListener("click", () => trainEpochs("physics"));
   ui.evolutionStart.addEventListener("click", runEvolution);
   ui.evolutionExport.addEventListener("click", exportBestGenome);
+  ui.addFood.addEventListener("click", async () => {
+    try { updateSnapshot(await api("/api/environment/food", { method: "POST", body: "{}" })); }
+    catch (error) { setStatus(`Falha ao reposicionar glicose: ${error.message}`, "warning"); }
+  });
+  ui.addWater.addEventListener("click", async () => {
+    try { updateSnapshot(await api("/api/environment/water", { method: "POST", body: "{}" })); }
+    catch (error) { setStatus(`Falha ao reposicionar água: ${error.message}`, "warning"); }
+  });
+  ui.wind.addEventListener("click", async () => {
+    try {
+      const active = !state.windActive;
+      updateSnapshot(await api("/api/environment/wind", { method: "POST", body: JSON.stringify({ active, power: Number(ui.windPower.value) }) }));
+    } catch (error) { setStatus(`Falha ao configurar vento: ${error.message}`, "warning"); }
+  });
+  ui.windPower.addEventListener("change", async () => {
+    try {
+      updateSnapshot(await api("/api/environment/wind", { method: "POST", body: JSON.stringify({ active: state.windActive, power: Number(ui.windPower.value) }) }));
+    } catch (error) { setStatus(`Falha ao ajustar vento: ${error.message}`, "warning"); }
+  });
+  ui.predator.addEventListener("click", async () => {
+    try {
+      updateSnapshot(await api("/api/environment/predator", { method: "POST", body: JSON.stringify({ active: !state.predatorActive }) }));
+    } catch (error) { setStatus(`Falha ao configurar predador: ${error.message}`, "warning"); }
+  });
+
   ui.addFood.addEventListener("click", async () => {
     try { await sendEnvironmentCommand("/api/environment/food"); setStatus("Fonte de glicose reposicionada", "ready"); }
     catch (error) { setStatus(`Falha ao adicionar glicose: ${error.message}`, "warning"); }
