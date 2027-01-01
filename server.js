@@ -267,7 +267,7 @@ export function createAppServer(options = {}) {
           if (dirty && runtimeState === "live") {
             persistState().catch(error => console.error("Falha no autosave do treinamento:", error.message));
           }
-        }, 60000);
+        }, options.autosaveIntervalMs ?? 60000);
         saveTimer.unref?.();
       }
       return snapshot;
