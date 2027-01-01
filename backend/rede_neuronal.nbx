@@ -146,3 +146,14 @@ publico funcao reiniciar_estado_rede(rede:RedeNeuronal)->RedeNeuronal:{
  r.ativos=[];r.proximos=[];r.quantidade_ativos=0;r.quantidade_proximos=0;r.passos=0;
  retornar r;
 };
+
+publico funcao resetar_pesos_rede(rede:RedeNeuronal)->RedeNeuronal:{
+ var r:RedeNeuronal=reiniciar_estado_rede(rede);var aresta:u64=0;
+ enquanto(aresta<QUANTIDADE_SINAPSES):{
+  var origem:u64=aresta/FANOUT;
+  se(origem%5==0):{r.peso[aresta]= -180.0;};
+  senao:{r.peso[aresta]=180.0;};
+  r.elegibilidade[aresta]=0.0;r.elegibilidade_passo[aresta]=0;aresta=aresta+1;
+ };
+ r.disparos_totais=0;r.sinapses_modificadas=0;retornar r;
+};
