@@ -47,7 +47,7 @@ publico funcao novo_organismo()->Organismo:{
  var a:Ambiente=ambiente_padrao();
  retornar Organismo(
   fisica=Fisica(pos=Vetor3(x=0.0,y=1.0,z=0.0),vel=Vetor3(x=0.0,y=0.0,z=0.0),rotacao=Vetor3(x=0.0,y=0.0,z=0.0),angular=Vetor3(x=0.0,y=0.0,z=0.0),contato=falso,colisao=falso),
-  fisiologia=Fisiologia(idade=0.0,energia=1.0,agua=1.0,fadiga=0.0,saude=1.0,descansando=falso,precisa_descansar=falso,vivo=verdadeiro),
+  fisiologia=Fisiologia(idade=0.0,energia=1.0,agua=1.0,fadiga=0.0,saude=1.0,descansando=falso,precisa_descansar=falso,precisa_beber=falso,vivo=verdadeiro),
   comida=a.comida,agua=a.agua,vento=Vetor3(x=0.0,y=0.0,z=0.0),vento_ativo=falso,potencia_vento=0.0,predador=Vetor3(x=0.0,y=0.0,z=0.0),predador_ativo=falso,passos=0,recompensa=0.0,colisoes=0
  );
 };
@@ -129,6 +129,9 @@ publico funcao avancar_simulacao(s:Simulacao,dt:d64)->Simulacao:{
   var canal:Canal=Canal(comando=valor_motor,resposta=0.0,fadiga=fadiga_canais[motor],bloqueado=falso);
   canal=transmitir(canal,dt);fadiga_canais[motor]=canal.fadiga;
   acoes=anexar_valor_lista_d64(acoes,canal.resposta);motor=motor+1;
+ };
+ se(s.organismo.fisiologia.precisa_descansar):{
+  var canal_descanso:u64=0;enquanto(canal_descanso<10):{acoes[canal_descanso]=0.0;canal_descanso=canal_descanso+1;};
  };
  var asa:d64=(acoes[0]+acoes[1])*0.5;
  var pernas:d64=(acoes[5]+acoes[6]+acoes[7])/3.0;
