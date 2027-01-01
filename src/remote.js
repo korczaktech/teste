@@ -124,7 +124,7 @@ function initScene() {
   waterMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: 0x61b9ed, emissive: 0x102b45 }));
   predatorMesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 14), new THREE.MeshStandardMaterial({ color: 0xd45d58, emissive: 0x3b1010, roughness: 0.6 }));
   predatorMesh.visible = false;
-  scene.add(predatorMesh);
+  scene.add(foodMesh, waterMesh, predatorMesh);
 
   fly = createFly();
   fly.position.set(0, 1, 0);
@@ -287,7 +287,6 @@ function updateSnapshot(snapshot) {
   }
   if (foodMesh) foodMesh.position.set(snapshot.food.x, Math.max(0.1, snapshot.food.y), snapshot.food.z);
   if (waterMesh) waterMesh.position.set(snapshot.water.x, Math.max(0.1, snapshot.water.y), snapshot.water.z);
-  setText("rest-state", snapshot.resting ? "Descansando" : "Ativo");
   if (predatorMesh) { predatorMesh.visible = snapshot.predator.active; predatorMesh.position.set(snapshot.predator.x, 0.4, snapshot.predator.z); }
   if (ui.wind) ui.wind.textContent = snapshot.wind.active ? `Vento: ligado (${snapshot.wind.power.toFixed(1)})` : "Vento: desligado";
   if (ui.windPower) ui.windPower.value = String(snapshot.windPower);
