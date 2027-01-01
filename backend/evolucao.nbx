@@ -45,8 +45,8 @@ publico funcao evolucao_nova(seed:u64)->Evolucao:{
  retornar r;
 };
 
-publico funcao avaliar_populacao(e:Evolucao)->Evolucao:{
- var r:Evolucao=e;r.fitness=[];var indice:u64=0;var melhor_indice:u64=0;var melhor_atual:d64= -1000000.0;
+publico funcao avaliar_populacao(estado:Evolucao)->Evolucao:{
+ var r:Evolucao=estado;r.fitness=[];var indice:u64=0;var melhor_indice:u64=0;var melhor_atual:d64= -1000000.0;
  enquanto(indice<TAMANHO_POPULACAO):{
   var valor:d64=fitness_heuristico(r.populacao[indice]);r.fitness=anexar_lista_d64(r.fitness,[valor]);
   se(valor>melhor_atual):{melhor_atual=valor;melhor_indice=indice;};
@@ -56,8 +56,8 @@ publico funcao avaliar_populacao(e:Evolucao)->Evolucao:{
  retornar r;
 };
 
-publico funcao proxima_geracao(e:Evolucao)->Evolucao:{
- var r:Evolucao=avaliar_populacao(e);var melhor_indice:u64=0;var segundo_indice:u64=0;var melhor_valor:d64= -1000000.0;var segundo_valor:d64= -1000000.0;var indice:u64=0;
+publico funcao proxima_geracao(estado:Evolucao)->Evolucao:{
+ var r:Evolucao=avaliar_populacao(estado);var melhor_indice:u64=0;var segundo_indice:u64=0;var melhor_valor:d64= -1000000.0;var segundo_valor:d64= -1000000.0;var indice:u64=0;
  enquanto(indice<TAMANHO_POPULACAO):{
   var valor:d64=r.fitness[indice];
   se(valor>melhor_valor):{segundo_valor=melhor_valor;segundo_indice=melhor_indice;melhor_valor=valor;melhor_indice=indice;};
@@ -82,8 +82,8 @@ publico funcao proxima_geracao(e:Evolucao)->Evolucao:{
  retornar r;
 };
 
-publico funcao evoluir(e:Evolucao,geracoes:u64)->Evolucao:{
- var r:Evolucao=e;var indice:u64=0;
+publico funcao evoluir(estado:Evolucao,geracoes:u64)->Evolucao:{
+ var r:Evolucao=estado;var indice:u64=0;
  enquanto(indice<geracoes):{r=proxima_geracao(r);indice=indice+1;};
  retornar avaliar_populacao(r);
 };
