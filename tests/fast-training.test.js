@@ -20,7 +20,7 @@ test("interface executa somente a renderizacao Three.js e o estado remoto Nebula
 
 test("treinamento fisico e por epocas envia lotes ao backend e preserva pesos entre episodios",()=>{
  assert.match(remote,/async function trainEpochs/);
- assert.match(remote,/Math\.min\(240, remaining\)/);
+ assert.match(remote,/Math\.min\(2, remaining\)/);
  assert.match(remote,/\/api\/simulation\/episode/);
  assert.match(remote,/if \(!snapshot\.alive \|\| advanced === 0\) break/);
  assert.match(remote,/\/api\/simulation\/step/);
