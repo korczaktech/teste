@@ -85,6 +85,11 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
       body: JSON.stringify({ active: true, power: 3.5 }),
     });
     assert.equal(wind.status, 200);
+    const badWind = await fetch(`${base}/api/environment/wind`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ active: "true", power: 12 }),
+    });
+    assert.equal(badWind.status, 400);
     const predator = await fetch(`${base}/api/environment/predator`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ active: true }),
