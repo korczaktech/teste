@@ -23,6 +23,8 @@ importar cerebro(amostrar_acao);
 importar cerebro(registrar_transicao);
 importar matematica(limitar);
 
+funcao anexar_valor_lista_d64(valores:lista_d64,item:d64)->lista_d64:{retornar valores+[item];};
+
 publico estrutura Simulacao:{
  organismo:Organismo,
  rede:RedeNeuronal,
