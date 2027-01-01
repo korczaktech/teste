@@ -428,7 +428,12 @@ export function createAppServer(options = {}) {
         }
         await runtimeReady;
         markDirty();
-        sendJson(res, 200, parseEvolution(await runtime.request(`EVOLVE|${generations}`, 600_000)));
+        let result = null;
+        for (let completed = 0; completed < generations; completed += 1000) {
+          const batch = Math.min(1000, generations - completed);
+          result = await runtime.request(`EVOLVE|${batch}`, 600_000, 0);
+        }
+        sendJson(res, 200, parseEvolution(result));
         return;
       }
 
