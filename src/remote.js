@@ -290,7 +290,7 @@ function updateSnapshot(snapshot) {
   if (predatorMesh) { predatorMesh.visible = snapshot.predator.active; predatorMesh.position.set(snapshot.predator.x, 0.4, snapshot.predator.z); }
   if (ui.wind) ui.wind.textContent = snapshot.wind.active ? `Vento: ligado (${snapshot.wind.power.toFixed(1)})` : "Vento: desligado";
   if (ui.windPower) ui.windPower.value = String(snapshot.wind.power);
-  setText("rest-state", snapshot.resting ? "Descansando" : "Ativo");
+  setText("rest-state", snapshot.resting ? "Descansando" : snapshot.needsRest ? "Pousando" : snapshot.needsWater ? "Procurando água" : "Ativa");
   if (ui.predator) ui.predator.textContent = snapshot.predator.active ? "Predador: ativo" : "Predador: inativo";
   updateNerves(snapshot.motors);
   state.rewardHistory.push(snapshot.reward);
