@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAppServer, parseNebulaSnapshot } from "../server.js";
+import { createAppServer, parseNebulaSnapshot, parseEvolution } from "../server.js";
 
 function snapshotLine(step = 12) {
   return ["SNAP", step, 2.5, 0.8, 0.7, 0.2, 1, 1.2, -0.5, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 2, 4, 90, 11, 0.0003, 0.2, 1, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4, 0.5, -0.5].join("|");
@@ -25,7 +25,8 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
       if (command.startsWith("RATE|")) return "OK|RATE";
       if (command.startsWith("BLEND|")) return "OK|BLEND";
       if (command.startsWith("STEP|")) return snapshotLine(24);
-      if (command === "SNAPSHOT" || command === "RESET") return snapshotLine(24);
+      if (command === "SNAPSHOT" || command === "RESET" || command === "EPISODE") return snapshotLine(24);
+      if (command.startsWith("EVOLVE|") || command === "EVOLUTION_BEST") return ["EVOLUTION", 12, 0.91, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].join("|");
       if (command === "SAVE") return "OK|SAVE";
       if (command === "LOAD") return "OK|LOAD";
       throw new Error("comando desconhecido");
@@ -80,4 +81,11 @@ test("sem binário Nebula, API declara indisponibilidade e não simula sucesso",
   } finally {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
+});
+
+test("resultado evolutivo valida geracao, fitness e dez genes", () => {
+  const result = parseEvolution(["EVOLUTION", 12, 0.91, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].join("|"));
+  assert.equal(result.generation, 12);
+  assert.equal(result.fitness, 0.91);
+  assert.equal(result.genes.length, 10);
 });
