@@ -1,5 +1,3 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-
 const API_BASE = new URLSearchParams(location.search).get("api")
   || (location.hostname === "localhost" || location.hostname === "127.0.0.1"
     ? "http://localhost:10000"
@@ -21,6 +19,7 @@ const state = {
   lastRequestMs: 0, evolution: null, epoch: 0, epochs: 0, epochDuration: 120,
 };
 
+let THREE;
 let scene, camera, renderer, fly, leftWing, rightWing, foodMesh, waterMesh, predatorMesh, legs = [];
 let cameraRadius = 10, cameraTheta = Math.PI / 4, cameraPhi = 1.05;
 let dragging = false, dragPointer = null, lastPointer = { x: 0, y: 0 };
@@ -148,14 +147,14 @@ function initScene() {
     const dy = event.clientY - lastPointer.y;
     lastPointer = { x: event.clientX, y: event.clientY };
     cameraTheta -= dx * 0.006;
-    cameraPhi = THREE.MathUtils.clamp(cameraPhi + dy * 0.006, 0.2, Math.PI - 0.2);
+    cameraPhi = Math.max(0.2, Math.min(Math.PI - 0.2, cameraPhi + dy * 0.006));
     updateCamera();
   });
   const stopDrag = () => { dragging = false; dragPointer = null; };
   ui.viewport.addEventListener("pointerup", stopDrag);
   ui.viewport.addEventListener("pointercancel", stopDrag);
   ui.viewport.addEventListener("wheel", event => {
-    cameraRadius = THREE.MathUtils.clamp(cameraRadius + event.deltaY * 0.008, 4, 22);
+    cameraRadius = Math.max(4, Math.min(22, cameraRadius + event.deltaY * 0.008));
     updateCamera();
   }, { passive: true });
   updateCamera();
@@ -188,7 +187,7 @@ function setText(id, value) {
 function setBar(id, value, color) {
   const element = $(id);
   if (!element) return;
-  element.style.width = `${THREE.MathUtils.clamp(value, 0, 1) * 100}%`;
+  element.style.width = `${Math.max(0, Math.min(1, value)) * 100}%`;
   if (color) element.style.background = color;
 }
 
@@ -565,6 +564,9 @@ async function boot() {
 
   let graphicsError = null;
   try {
+    // Load graphics only after the controls are bound. A CDN outage must not
+    // prevent the backend simulation or its controls from starting.
+    THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
     initScene();
   } catch (error) {
     graphicsError = error;
