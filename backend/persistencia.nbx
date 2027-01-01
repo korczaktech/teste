@@ -16,7 +16,7 @@ funcao ler_numero(conteudo:texto,inicio:u64)->ResultadoLeitura:{
   senao:{numero=numero+car_para_texto(simbolo);};
   posicao=posicao+1;
  };
- var convertido=converter_d64(numero);
+ var convertido:ResultadoDecimal=converter_d64(numero);
  retornar ResultadoLeitura(valor=convertido.valor,proximo=posicao,ok=convertido.ok);
 };
 
