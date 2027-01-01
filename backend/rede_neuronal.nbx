@@ -150,7 +150,7 @@ publico funcao reiniciar_estado_rede(rede:RedeNeuronal)->RedeNeuronal:{
  indice=0;enquanto(indice<QUANTIDADE_SINAPSES):{r.elegibilidade[indice]=0.0;r.elegibilidade_passo[indice]=0;indice=indice+1;};
  indice=0;enquanto(indice<20):{r.disparos[indice]=0;r.traco_motor[indice]=0.0;indice=indice+1;};
  indice=0;enquanto(indice<10):{r.saidas[indice]=0.0;indice=indice+1;};
- r.ativos=[];r.proximos=[];r.quantidade_ativos=0;r.quantidade_proximos=0;r.passos=0;
+ r.ativos=[];r.proximos=[];r.quantidade_ativos=0;r.quantidade_proximos=0;r.erro_imitacao=1.0;r.atualizacoes_imitacao=0;r.passos=0;
  retornar r;
 };
 
