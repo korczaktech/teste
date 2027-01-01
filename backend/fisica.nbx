@@ -15,7 +15,7 @@ publico funcao integrar(estado:Fisica,aceleracao:Vetor3,torque:Vetor3,dt:d64)->F
  r.angular=Vetor3(x=(estado.angular.x+torque.x*dt)*fator_angular,y=(estado.angular.y+torque.y*dt)*fator_angular,z=(estado.angular.z+torque.z*dt)*fator_angular);
  r.rotacao=Vetor3(x=estado.rotacao.x+r.angular.x*dt,y=estado.rotacao.y+r.angular.y*dt,z=estado.rotacao.z+r.angular.z*dt);
  r.contato=falso;r.colisao=falso;
- se(r.pos.y<0.19):{r.pos.y=0.19;se(r.vel.y<0.0):{r.vel.y= -r.vel.y*0.12;};r.contato=verdadeiro;r.colisao=verdadeiro;};
+ se(r.pos.y<=0.19):{r.pos.y=0.19;se(r.vel.y<0.0):{r.vel.y= -r.vel.y*0.12;};r.contato=verdadeiro;r.colisao=nao estado.contato;};
  se(r.pos.y>2.81):{r.pos.y=2.81;se(r.vel.y>0.0):{r.vel.y= -r.vel.y*0.12;};r.colisao=verdadeiro;};
  se(r.pos.x< -4.81):{r.pos.x= -4.81;se(r.vel.x<0.0):{r.vel.x= -r.vel.x*0.12;};r.colisao=verdadeiro;};
  se(r.pos.x>4.81):{r.pos.x=4.81;se(r.vel.x>0.0):{r.vel.x= -r.vel.x*0.12;};r.colisao=verdadeiro;};
