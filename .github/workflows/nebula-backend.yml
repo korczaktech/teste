@@ -34,7 +34,7 @@ jobs:
       - name: Install Nebula compiler
         run: |
           mkdir -p /tmp/nebula-dist
-          curl --fail --location --retry 3 https://github.com/korczaktech/Nebula/releases/download/v0.2.17/nebula-linux-x86_64.tar.gz --output /tmp/nebula.tar.gz
+          curl --fail --location --retry 3 https://github.com/korczaktech/Nebula/releases/download/v0.2.18/nebula-linux-x86_64.tar.gz --output /tmp/nebula.tar.gz
           tar -xzf /tmp/nebula.tar.gz -C /tmp/nebula-dist
           test -x /tmp/nebula-dist/nebula/nebula
           echo "/tmp/nebula-dist/nebula" >> "$GITHUB_PATH"
