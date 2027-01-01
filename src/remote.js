@@ -323,7 +323,8 @@ async function simulationLoop() {
   const now = performance.now();
   const elapsed = Math.max(1 / 60, (now - state.lastStepAt) / 1000);
   state.lastStepAt = now;
-  const steps = Math.max(1, Math.min(240, Math.round(elapsed * 60 * state.speed)));
+  const maxBatch = Math.max(4, Math.min(60, Math.round(state.speed * 4)));
+  const steps = Math.max(1, Math.min(maxBatch, Math.round(elapsed * 60 * state.speed)));
   try {
     await stepBatch(steps);
   } catch (error) {
@@ -553,12 +554,16 @@ async function waitForBackend() {
 }
 
 async function boot() {
+  document.addEventListener("visibilitychange", () => {
+    state.lastStepAt = performance.now();
+  });
   initScene();
   wireControls();
   updateNerves();
   try {
     await waitForBackend();
     await requestSnapshot();
+    state.lastStepAt = performance.now();
     state.connected = true;
     setStatus("Núcleo Nebula conectado", "ready");
     ui.loading.style.display = "none";
