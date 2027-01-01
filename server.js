@@ -93,7 +93,7 @@ export class NebulaWorker {
     this.responses = [];
     this.waiters = [];
     this.closed = false;
-    this.queue = Promise.resolve();
+    this.pending = [];\n    this.requestOrder = 0;\n    this.busy = false;
     this.lines = readline.createInterface({ input: this.child.stdout });
     this.lines.on("line", line => {
       const waiter = this.waiters.shift();
@@ -134,24 +134,41 @@ export class NebulaWorker {
     while (this.waiters.length) this.waiters.shift().reject(error);
   }
 
-  request(command, timeoutMs = 180_000) {
-    const execute = async () => {
-      if (this.closed || this.child.stdin.destroyed) throw new Error("Processo Nebula indisponível.");
-      await this.ready;
-      const response = this.readLine(timeoutMs);
-      this.child.stdin.write(`${command}\n`);
-      try {
-        return await response;
-      } catch (error) {
-        this.closed = true;
-        this.child.kill("SIGKILL");
-        this.fail(error);
-        throw error;
+  request(command, timeoutMs = 180_000, priority = 10) {
+    return new Promise((resolve, reject) => {
+      if (this.closed || this.child.stdin.destroyed) {
+        reject(new Error("Processo Nebula indisponível."));
+        return;
       }
-    };
-    const result = this.queue.then(execute);
-    this.queue = result.catch(() => {});
-    return result;
+      this.pending.push({ command, timeoutMs, priority, order: this.requestOrder++, resolve, reject });
+      this.pending.sort((a, b) => b.priority - a.priority || a.order - b.order);
+      this.pump();
+    });
+  }
+
+  async pump() {
+    if (this.busy || this.closed) return;
+    this.busy = true;
+    try {
+      await this.ready;
+      while (this.pending.length && !this.closed) {
+        const task = this.pending.shift();
+        try {
+          const response = this.readLine(task.timeoutMs);
+          this.child.stdin.write(`${task.command}\\n`);
+          task.resolve(await response);
+        } catch (error) {
+          task.reject(error);
+          this.closed = true;
+          this.child.kill("SIGKILL");
+          this.fail(error);
+        }
+      }
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.busy = false;
+    }
   }
 
   close() {
@@ -366,10 +383,10 @@ export function createAppServer(options = {}) {
         const payload = await readJson(req);
         const steps = Number(payload.steps ?? 2);
         if (!Number.isInteger(steps) || steps < 1 || steps > 240) {
-          return sendJson(res, 400, { error: "steps deve ser inteiro entre 1 e 240." });
+          return sendJson(res, 400, { error: "steps deve ser inteiro entre 1 e 2 para manter os controles responsivos." });
         }
         await runtimeReady;
-        const line = await runtime.request(`STEP|${steps}|0.0166666667`);
+        const line = await runtime.request(`STEP|${steps}|0.0166666667`, 180_000, 0);
         markDirty();
         sendJson(res, 200, acceptSnapshot(line));
         return;
