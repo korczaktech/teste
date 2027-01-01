@@ -487,7 +487,7 @@ function wireControls() {
   ui.evolutionStart.addEventListener("click", runEvolution);
   ui.evolutionExport.addEventListener("click", exportBestGenome);
   ui.save.addEventListener("click", async () => {
-    try { await api("/api/simulation/save", { method: "POST", body: "{}" }); setStatus("Pesos PPO salvos na instância atual; armazenamento temporário", "ready"); }
+    try { await api("/api/simulation/save", { method: "POST", body: "{}" }); setStatus("Pesos PPO e LIF salvos na instância atual; armazenamento temporário", "ready"); }
     catch (error) { setStatus(`Falha ao salvar: ${error.message}`, "warning"); }
   });
   ui.load.addEventListener("click", async () => {
