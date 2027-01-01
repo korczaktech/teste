@@ -1,6 +1,7 @@
 importar cerebro(PoliticaPPO);
 importar matematica(texto_de_d64);
 importar matematica(converter_d64);
+importar matematica(ResultadoDecimal);
 importar matematica(tamanho_bytes_texto);
 importar matematica(caractere_em_byte);
 importar matematica(car_para_texto);
@@ -16,8 +17,8 @@ funcao ler_numero(conteudo:texto,inicio:u64)->ResultadoLeitura:{
   senao:{numero=numero+car_para_texto(simbolo);};
   posicao=posicao+1;
  };
- var convertido:ResultadoDecimal=converter_d64(numero);
- retornar ResultadoLeitura(valor=convertido.valor,proximo=posicao,ok=convertido.ok);
+ var numero_parseado:ResultadoDecimal=converter_d64(numero);
+ retornar ResultadoLeitura(valor=numero_parseado.valor,proximo=posicao,ok=numero_parseado.ok);
 };
 
 publico funcao serializar_configuracao(taxa:d64)->texto:{
