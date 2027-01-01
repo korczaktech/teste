@@ -161,3 +161,9 @@ publico funcao resetar_pesos_rede(rede:RedeNeuronal)->RedeNeuronal:{
  };
  r.disparos_totais=0;r.sinapses_modificadas=0;retornar r;
 };
+
+publico funcao configurar_taxa_rede(r:RedeNeuronal,taxa:d64)->RedeNeuronal:{
+ var atualizada:RedeNeuronal=r;
+ atualizada.taxa_aprendizado=limitar(taxa,0.000001,0.1);
+ retornar atualizada;
+};
