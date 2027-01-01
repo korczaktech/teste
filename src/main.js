@@ -1,99 +1,514 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-import RAPIER from "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm";
-import {CerebroIA} from "./cerebro_ia.js";
-import {SistemaNervoso} from "./sistema_nervoso.js";
-import {RedeNeuronal} from "./rede_neuronal.js";
-import {Ambiente3D} from "./ambiente_3d.js";
-import {Corpo3D} from "./corpo_3d.js";
-import {Telemetria} from "./telemetria.js";
-import {TreinadorFisico} from "./treinador_fisico.js";
-import {EvolucaoDrosophila} from "./evolucao.js";
-const $=id=>document.getElementById(id);let brain=new CerebroIA();const telemetry=new Telemetria();let running=true,speed=1,aiConnected=false,simTime=0,last=performance.now(),acc=0,frames=0,fpsTime=0,windOn=false,collisions=0,collisionCooldown=0,lastRewardAt=0,rewardWindow=0,windPower=2;
-let renderer,scene,camera,world,environment,fly,nerves,neuralNetwork;const fixed=1/60,MAX_LIFESPAN_SECONDS=120;let cameraTarget=new THREE.Vector3(0,1,0),cameraRadius=10,cameraTheta=Math.PI/4,cameraPhi=1.05,dragging=false,dragMode=false,lastPointer={x:0,y:0};let trainingActive=false,trainingEpoch=0,trainingEpochs=10,epochDuration=60,epochElapsed=0;let physicsTrainer=null,physicsTraining=false,physicsWasRunning=true,physicsUpdates=0,lastDopamine=0,neuralStepMs=0,generation=1,aliveTime=0,bestAliveTime=0,lastTrainingUI=0,lastEpisodeRateAt=0,lastEpisodeCount=0,episodeRate=0;let evolution=null,evolutionRunning=false,evolutionTotal=1000000,evolutionChunk=4000,evolutionLastUpdate=0,evolutionTestActive=false,evolutionTestElapsed=0,evolutionTestDuration=MAX_LIFESPAN_SECONDS,evolutionTestFlight=0,evolutionTestMaxAltitude=0,evolutionGenomeApplied=null,evolutionTestFood=0,evolutionTestWater=0,evolutionTestRest=0,evolutionTestPreviousSpeed=1,eventCooldowns=Object.create(null),liveTrajectory=0;const blendAlpha=()=>Math.max(0,Math.min(1,(Number($("brain-blend")?.value)||0)/100));
-function setupScene(){const host=$("viewport");scene=new THREE.Scene();scene.background=new THREE.Color(0x101c27);scene.fog=new THREE.Fog(0x101c27,12,24);camera=new THREE.PerspectiveCamera(48,host.clientWidth/host.clientHeight,.1,80);updateCamera();renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.prepend(renderer.domElement);scene.add(new THREE.HemisphereLight(0xa9c9db,0x26333b,2));const light=new THREE.DirectionalLight(0xffe5c4,2.1);light.position.set(-4,8,5);light.castShadow=true;scene.add(light);environment=new Ambiente3D(THREE,scene);fly=new Corpo3D(THREE,scene);fly.setMotorConnection(aiConnected);$("ai-connection").textContent="IA → corpo: desligada";const axes=new THREE.AxesHelper(.5);axes.position.y=.02;scene.add(axes);window.addEventListener("resize",()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)});setupCameraControls(host)}
-function updateCamera(){if(!camera)return;const sin=Math.sin(cameraPhi);camera.position.set(cameraTarget.x+cameraRadius*sin*Math.sin(cameraTheta),cameraTarget.y+cameraRadius*Math.cos(cameraPhi),cameraTarget.z+cameraRadius*sin*Math.cos(cameraTheta));camera.lookAt(cameraTarget)}
-function rotateCamera(dx,dy){cameraTheta-=dx*.006;cameraPhi=Math.max(.12,Math.min(Math.PI-.12,cameraPhi+dy*.006));updateCamera()}
-function setupCameraControls(host){host.addEventListener("contextmenu",e=>e.preventDefault());host.addEventListener("pointerdown",e=>{const right=e.button===2,left=e.button===0&&dragMode;if(!right&&!left)return;dragging=true;lastPointer={x:e.clientX,y:e.clientY};host.setPointerCapture(e.pointerId)});host.addEventListener("pointermove",e=>{if(!dragging)return;rotateCamera(e.clientX-lastPointer.x,e.clientY-lastPointer.y);lastPointer={x:e.clientX,y:e.clientY}});const stop=()=>{dragging=false};host.addEventListener("pointerup",stop);host.addEventListener("pointercancel",stop);host.addEventListener("wheel",e=>{cameraRadius=Math.max(3,Math.min(24,cameraRadius+Math.sign(e.deltaY)*.7));updateCamera()},{passive:true});window.addEventListener("keydown",e=>{if(e.target?.matches?.("input,textarea,select"))return;if(e.shiftKey&&e.ctrlKey){dragMode=true;$("camera-mode").textContent="Arrastar esquerdo: ligado"}});window.addEventListener("keyup",e=>{if(e.key==="Shift"||e.key==="Control"){dragMode=false;$("camera-mode").textContent="Arrastar esquerdo: desligado"}});window.addEventListener("blur",()=>{dragging=false;dragMode=false;$("camera-mode").textContent="Arrastar esquerdo: desligado"})}
-function setupPhysics(){const R=window.RAPIER;world=new R.World({x:0,y:-9.81,z:0});world.timestep=fixed;const ground=world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(0,-.12,0));world.createCollider(R.ColliderDesc.cuboid(5,.12,5).setFriction(.9),ground);const walls=[[0,1.5,-5,5,1.5,.1],[0,1.5,5,5,1.5,.1],[-5,1.5,0,.1,1.5,5],[5,1.5,0,.1,1.5,5],[0,3,0,5,.1,5]];for(const [x,y,z,hx,hy,hz] of walls){const b=world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(x,y,z));world.createCollider(R.ColliderDesc.cuboid(hx,hy,hz),b)}fly.attachPhysics(world);fly.rb.setTranslation({x:0,y:1,z:0},true);fly.rb.setLinvel({x:0,y:0,z:0},true);fly.rb.setAngvel({x:0,y:0,z:0},true);fly.sync()}
-function rayDistance(origin,dir){const ray=new window.RAPIER.Ray(origin,dir);const hit=world.castRay(ray,4,true,undefined,undefined,fly.collider,fly.rb);return hit?hit.timeOfImpact:4}
-function odor(side){const p=fly.rb.translation(),q=fly.rb.rotation(),f=new THREE.Vector3(0,0,-1).applyQuaternion(new THREE.Quaternion(q.x,q.y,q.z,q.w)),right=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(q.x,q.y,q.z,q.w));const x=p.x+f.x*.22+right.x*side*.12,z=p.z+f.z*.22+right.z*side*.12;return environment.concentration(x,z,"food")}
-function water(side){const p=fly.rb.translation(),q=fly.rb.rotation(),f=new THREE.Vector3(0,0,-1).applyQuaternion(new THREE.Quaternion(q.x,q.y,q.z,q.w)),right=new THREE.Vector3(1,0,0).applyQuaternion(new THREE.Quaternion(q.x,q.y,q.z,q.w));const x=p.x+f.x*.22+right.x*side*.12,z=p.z+f.z*.22+right.z*side*.12;return environment.concentration(x,z,"water")}
-function emitLearningEvent(events,type,outcome,severity=1,details=null,cooldown=1){if(simTime-(eventCooldowns[type]??-Infinity)<cooldown)return;eventCooldowns[type]=simTime;events.push({type,outcome,severity,details})}
-function rewardAndMetabolism(commands,contact,dt,impactSpeed=0){
- const p=fly.rb.translation(),v=fly.rb.linvel(),food=(p.y<.42&&fly.motor[8]>.1)?environment.consume(p.x,p.z):null,threat=environment.nearestThreat(p.x,p.z),horizontalSpeed=Math.hypot(v.x,v.z),motorEffort=commands.reduce((sum,value)=>sum+Math.abs(value),0)/10,grounded=p.y<=.36,needsRest=fly.fatigue>.8||fly.energy<.2,voluntarilyStill=grounded&&horizontalSpeed<.08&&Math.abs(v.y)<.08&&motorEffort<.08;if(!fly.resting&&needsRest&&voluntarilyStill)fly.resting=true;if(fly.resting&&(!grounded||horizontalSpeed>.16||motorEffort>.15))fly.resting=false;const wasFatigue=fly.fatigue,metabolism=fly.metabolize(dt,{grounded,resting:fly.resting,food:food==="food",water:food==="water",impact:impactSpeed,threat}),events=[];
- if(food==="food"){emitLearningEvent(events,"alimentacao",1,1,{energia:fly.energy},.5);if(evolutionTestActive)evolutionTestFood++}
- if(food==="water"){emitLearningEvent(events,"hidratacao",1,1,{hidratacao:fly.hydration},.5);if(evolutionTestActive)evolutionTestWater++}
- if(fly.resting&&fly.energy>=1&&fly.fatigue<=0)fly.resting=false;if(metabolism.resting){emitLearningEvent(events,"descanso",.45,Math.max(.1,1-fly.energy,fly.fatigue),{energia:fly.energy,fadiga:fly.fatigue},2);if(evolutionTestActive)evolutionTestRest+=dt}
- if(threat>.82)emitLearningEvent(events,"ameaca_proxima",-.35,threat,{intensidade:threat},1.5);
- if(metabolism.dopamine)brain.dopamine=Math.min(1,brain.dopamine+metabolism.dopamine);
- let r=metabolism.reward;if(metabolism.resting)r+=dt*.18;else if(metabolism.needsRest)r-=dt*(.035+motorEffort*.12);
- const speed2=Math.hypot(v.x,v.z),stable=1-Math.min(1,Math.abs(v.y)*.25+Math.abs(v.x)*.06+Math.abs(v.z)*.06);
- if(p.y>.45&&p.y<2.6)r+=stable*.075;
- if(contact)r+=.003;
- if(p.y<.28&&speed2<.25)r+=.002;
- if(collisionCooldown>0){r-=.08;collisionCooldown=Math.max(0,collisionCooldown-dt)}
- if(p.y<.24)r-=.015;
- r-=metabolism.energyCost*90+metabolism.waterCost*70;
- r-=Math.max(0,.3-fly.energy)*.04;
- r-=Math.max(0,.3-fly.hydration)*.04;
- r-=fly.boundaryContact*.35;
- if(fly.boundaryContact>.65&&Math.hypot(v.x,v.z)<.08)r-=.04;
- r-=threat*.012;
- return {reward:r,events}
+
+const API_BASE = new URLSearchParams(location.search).get("api")
+  || (location.hostname === "localhost" || location.hostname === "127.0.0.1"
+    ? "http://localhost:10000"
+    : "https://drosophila-simulation-backend.onrender.com");
+const $ = id => document.getElementById(id);
+const ui = {
+  status: $("status"), statusDot: $("status-dot"), loading: $("loading"), viewport: $("viewport"),
+  pause: $("pause"), reset: $("reset"), speed: $("speed"), ai: $("ai-connection"),
+  blend: $("brain-blend"), blendValue: $("brain-blend-value"), learningRate: $("learning-rate"),
+  train: $("train"), physicsTrain: $("physics-train"), evolutionStart: $("evolution-start"),
+  evolutionExport: $("evolution-export"), save: $("save"), load: $("load"),
+};
+const state = {
+  connected: false, running: true, speed: 1, brainBlend: 0, training: false,
+  trainingKind: "", trainingStop: false, snapshot: null, bestAlive: 0,
+  lastSpikeCount: 0, lastSpikeAt: performance.now(), rewardHistory: [],
+  lastStepAt: performance.now(), lastRenderAt: performance.now(), frames: 0, fpsAt: performance.now(),
+  lastRequestMs: 0, evolution: null, epoch: 0, epochs: 0, epochDuration: 60,
+};
+
+let scene, camera, renderer, fly, leftWing, rightWing, foodMesh, waterMesh, legs = [];
+let cameraRadius = 10, cameraTheta = Math.PI / 4, cameraPhi = 1.05;
+let dragging = false, dragPointer = null, lastPointer = { x: 0, y: 0 };
+
+async function api(path, options = {}) {
+  const response = await fetch(API_BASE + path, {
+    ...options,
+    headers: { "content-type": "application/json", ...(options.headers || {}) },
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+  return payload;
 }
-let lastActions=new Float32Array(10),lastSensors=new Array(21).fill(0),nervousOutput=new Float32Array(10);
-function physicsStep(dt){simTime+=dt;const p=fly.rb.translation();environment.update(dt,simTime,fly.group.position);const threat=environment.nearestThreat(p.x,p.z);lastSensors=fly.sensors(rayDistance,threat,odor,water);const previousBoundary=fly.boundaryContact,previousResourceSignal=Math.max(lastSensors[0],lastSensors[1],lastSensors[2],lastSensors[3]);const ppoActions=brain.act(lastSensors);const dopamineDelta=Math.max(-1,Math.min(1,(brain.dopamine-lastDopamine)*1000));lastDopamine=brain.dopamine;const alpha=blendAlpha(),neuralStart=performance.now();const neuralMotor=neuralNetwork.step(lastSensors,dt,dopamineDelta-fly.boundaryContact*.25,alpha<0.001?(brain.lastMean||ppoActions):null);neuralStepMs=neuralStepMs*.9+(performance.now()-neuralStart)*.1;nervousOutput=nerves.send(neuralMotor,dt);const actions=aiConnected?ppoActions.map((v,i)=>v*(1-alpha)+nervousOutput[i]*alpha):new Array(10).fill(0);fly.setMotorConnection(aiConnected);lastActions=actions;const beforeVelocity=fly.rb.linvel();const wind=environment.wind(p.x,p.z,simTime);fly.apply(actions,dt,wind,lastSensors);world.step();fly.sync();if(evolutionTestActive){evolutionTestElapsed+=dt;if(fly.rb.translation().y>.45)evolutionTestFlight+=dt;evolutionTestMaxAltitude=Math.max(evolutionTestMaxAltitude,fly.rb.translation().y);if(evolutionTestElapsed>=evolutionTestDuration||fly.health<=0){evolutionTestActive=false;evolutionGenomeApplied=null;fly.clearEvolutionGenome?.();$("evolution-test-status").textContent=fly.health<=0?"Morreu antes de completar 120 s":"Ciclo de vida concluído";$("status").textContent="Validação física de sobrevivência concluída";}}const post=fly.rb.translation(),velocity=fly.rb.linvel(),impactSpeed=Math.hypot(velocity.x-beforeVelocity.x,velocity.y-beforeVelocity.y,velocity.z-beforeVelocity.z);const nextState=fly.sensors(rayDistance,environment.nearestThreat(post.x,post.z),odor,water);const maxHorizontal=Math.max(Math.abs(post.x),Math.abs(post.z)),wallPressure=Math.max(0,Math.min(1,(maxHorizontal-4.45)/.26)),ceilingPressure=Math.max(0,Math.min(1,(post.y-2.55)/.17)),boundaryPressure=Math.max(wallPressure,ceilingPressure);let collisionImpact=0;if(boundaryPressure>.65){collisionImpact=impactSpeed;if(simTime-fly.lastCollision>1.2){fly.lastCollision=simTime;collisions++;fly.collisions=collisions}}const rewardResult=rewardAndMetabolism(actions,fly.contact,dt,collisionImpact);const resourceSignal=Math.max(nextState[0],nextState[1],nextState[2],nextState[3]),resourceProgress=Math.max(-.05,Math.min(.05,(resourceSignal-previousResourceSignal)*1.5)),boundaryProgress=Math.max(-.06,Math.min(.06,(previousBoundary-fly.boundaryContact)*.8)),explorationReward=Math.min(.02,Math.hypot(velocity.x,velocity.z)*.008)*(1-boundaryPressure);rewardResult.reward+=resourceProgress+boundaryProgress+explorationReward;
- if(wallPressure>.65)emitLearningEvent(rewardResult.events,maxHorizontal>=4.68?"colisao_parede":"parede_proxima",maxHorizontal>=4.68?-1:-.3,wallPressure,{pressao:wallPressure,posicao:{x:post.x,y:post.y,z:post.z},velocidade:{x:velocity.x,y:velocity.y,z:velocity.z}},maxHorizontal>=4.68?1.2:.8);
- if(ceilingPressure>.65)emitLearningEvent(rewardResult.events,post.y>=2.72?"colisao_teto":"teto_proximo",post.y>=2.72?-1:-.3,ceilingPressure,{pressao:ceilingPressure,altura:post.y},1.2);
- if(post.y<.3&&velocity.y<-1.2)emitLearningEvent(rewardResult.events,"queda",-1,Math.min(1,Math.abs(velocity.y)/3),{altura:post.y,velocidade:velocity.y},1);
- if(fly.health<=0)emitLearningEvent(rewardResult.events,"morte",-1,1,{energia:fly.energy,hidratacao:fly.hydration,fadiga:fly.fatigue},120);
- aliveTime+=dt;brain.remember(rewardResult.reward,nextState,fly.health<=0||aliveTime>=MAX_LIFESPAN_SECONDS,rewardResult.events,"live:"+liveTrajectory);rewardWindow+=rewardResult.reward;bestAliveTime=Math.max(bestAliveTime,aliveTime);if(trainingActive){epochElapsed+=dt;if(epochElapsed>=epochDuration)finishTrainingEpoch()}if(simTime-lastRewardAt>=1){telemetry.record(rewardWindow);rewardWindow=0;lastRewardAt=simTime}const pos=fly.rb.translation();if((Math.abs(pos.x)>4.65||Math.abs(pos.z)>4.65||pos.y<.24||pos.y>2.78)&&collisionCooldown<=0){collisions++;fly.collisions=collisions;collisionCooldown=.5;rewardWindow-=.3}if(pos.y<.22)fly.contact=1;else fly.contact=0;if(!evolutionTestActive&&!evolutionGenomeApplied&&(fly.health<=0||aliveTime>=MAX_LIFESPAN_SECONDS))startNextGeneration()}
-function updateEvolutionUI(){if(!evolution)return;const p=evolution.getProgress();$("evolution-progress").textContent=p.generation.toLocaleString("pt-BR")+" / "+evolutionTotal.toLocaleString("pt-BR");$("evolution-fitness").textContent=Number.isFinite(p.bestFitness)?p.bestFitness.toFixed(2):"—";$("evolution-flight").textContent=p.bestMetrics?p.bestMetrics.flightSeconds.toFixed(1)+" s":"—";$("evolution-survival").textContent=p.bestMetrics?p.bestMetrics.survival.toFixed(2):"—";$("evolution-food-estimate").textContent=p.bestMetrics?p.bestMetrics.foodAccess.toFixed(2):"—";$("evolution-water-estimate").textContent=p.bestMetrics?p.bestMetrics.waterAccess.toFixed(2):"—";$("evolution-takeoff").textContent=p.bestMetrics?(p.bestMetrics.takeoff?"Sim":"Não"):"—";$("evolution-status").textContent=evolutionRunning?"Evoluindo":p.generation>=evolutionTotal?"Concluído":"Pausado";$("evolution-test-flight").textContent=evolutionTestFlight.toFixed(1)+" s";$("evolution-test-max-altitude").textContent=evolutionTestMaxAltitude.toFixed(2)+" m";$("evolution-test-food").textContent=String(evolutionTestFood);$("evolution-test-water").textContent=String(evolutionTestWater);$("evolution-test-rest").textContent=evolutionTestRest.toFixed(1)+" s";if(evolutionGenomeApplied&&!evolutionTestActive&&evolutionTestElapsed>=evolutionTestDuration)$("evolution-test-status").textContent="Concluído · parâmetros evolutivos removidos"}
-function applyAndTestEvolution(){if(!evolution)return;const genome=evolution.exportBest();fly.applyEvolutionGenome(genome);evolutionGenomeApplied=genome;evolutionTestActive=true;evolutionTestElapsed=0;liveTrajectory++;eventCooldowns=Object.create(null);evolutionTestFlight=0;evolutionTestFood=0;evolutionTestWater=0;evolutionTestRest=0;evolutionTestMaxAltitude=fly.rb.translation().y;speed=1;$("speed").value="1";aliveTime=0;if(environment.food.length<4)environment.addFood(4-environment.food.length);if(environment.water.length<3)environment.addWater(3-environment.water.length);fly.rb.setTranslation({x:0,y:1,z:0},true);fly.rb.setLinvel({x:0,y:0,z:0},true);fly.rb.setAngvel({x:0,y:0,z:0},true);fly.resetMetabolism();nerves.reset();neuralNetwork.reset();lastActions.fill(0);running=true;acc=0;last=performance.now();$("pause").textContent="Pausar";$("evolution-test-status").textContent="Teste Rapier: vida completa (120 s) · 1×";$("status").textContent="Melhor genoma aplicado automaticamente · iniciando teste físico Rapier";updateEvolutionUI()}
-function runEvolution(){if(!evolutionRunning||!evolution)return;const start=performance.now();while(evolution.generation<evolutionTotal&&performance.now()-start<8)evolution.run(Math.min(evolutionChunk,evolutionTotal-evolution.generation));updateEvolutionUI();if(evolution.generation>=evolutionTotal){evolutionRunning=false;$("evolution-start").textContent="Executar novamente";applyAndTestEvolution()}else setTimeout(runEvolution,0)}
-function startEvolution(){const requested=Math.max(1,Math.min(1000000,Number($("evolution-generations").value)||1000000));if(!evolution||evolution.generation>=evolutionTotal){evolution=new EvolucaoDrosophila({populationSize:24});evolutionTotal=requested}else evolutionTotal=requested;evolutionRunning=true;$("evolution-start").textContent="Pausar evolução";$("status").textContent="Evolução genética em execução";runEvolution()}
-function exportEvolvedGenome(){if(!evolution)return;const data=evolution.exportBest(),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="drosophila-genoma-evoluido.json";a.click();URL.revokeObjectURL(url)}
-function updateUI(){const p=fly.rb.translation();const neural=neuralNetwork.getStats();$("neuron-count").textContent=neural.neurons.toLocaleString("pt-BR");$("neuron-active").textContent=neural.activeNeurons.toLocaleString("pt-BR");$("neuron-spikes").textContent=neural.lastSpikes.toLocaleString("pt-BR");$("neuron-hz").textContent=neural.frequencyHz.toFixed(2)+" Hz";$("neuron-traces").textContent=neural.eligibilityTraces.toLocaleString("pt-BR");$("neuron-changes").textContent=neural.synapsesModified.toLocaleString("pt-BR");$("neuron-step-ms").textContent=neuralStepMs.toFixed(2)+" ms";const pct=v=>(v*100).toFixed(0)+"%";$("life").textContent=pct(fly.health);$("life-bar").style.width=pct(fly.health);$("generation").textContent=generation.toLocaleString("pt-BR");$("alive-time").textContent=aliveTime.toFixed(1)+" s";$("best-alive").textContent=bestAliveTime.toFixed(1)+" s";$("energy").textContent=pct(fly.energy);$("hydration").textContent=pct(fly.hydration);$("fatigue").textContent=pct(fly.fatigue);$("dopamine").textContent=brain.dopamine.toFixed(2);$("energy-bar").style.width=pct(fly.energy);$("hydration-bar").style.width=pct(fly.hydration);$("fatigue-bar").style.width=pct(fly.fatigue);$("dopamine-bar").style.width=pct((brain.dopamine+1)*.5);$("reward-total").textContent=telemetry.reward.toFixed(2);$("collisions").textContent=collisions;const eventStats=brain.getEventStats();$("event-count").textContent=eventStats.total.toLocaleString("pt-BR");$("last-event").textContent=eventStats.lastEvent;$("updates").textContent=brain.steps;$("altitude").textContent=p.y.toFixed(2)+" m";$("sim-clock").textContent=simTime.toFixed(1)+" s simulados";$("position").textContent="x "+p.x.toFixed(1)+" · y "+p.y.toFixed(1)+" · z "+p.z.toFixed(1);$("last-reward").textContent=telemetry.last.toFixed(3);$("brain-state").textContent=trainingActive?"Treino por épocas":brain.steps>4?"Adaptação":"Exploração";$("epoch-progress").textContent=trainingEpoch+" / "+trainingEpochs;$("epoch-time").textContent=Math.min(epochElapsed,epochDuration).toFixed(1)+" / "+epochDuration+" s";const progress=physicsTrainer?.getProgress();if(progress){const rateNow=performance.now();if(lastEpisodeRateAt)episodeRate=(progress.completedEpisodes-lastEpisodeCount)/((rateNow-lastEpisodeRateAt)/1000);lastEpisodeRateAt=rateNow;lastEpisodeCount=progress.completedEpisodes;$("physics-rate").textContent=episodeRate.toFixed(1)+" eps/s"}else $("physics-rate").textContent="0.0 eps/s";$("physics-teacher-error").textContent=progress?progress.teacherError.toFixed(3):"0.000";$("physics-lif-updates").textContent=progress?progress.teacherSynapseUpdates.toLocaleString("pt-BR"):"0";$("physics-progress").textContent=progress?progress.completedEpisodes.toLocaleString("pt-BR")+" / "+progress.targetEpisodes.toLocaleString("pt-BR"):"0 / 0";$("physics-reward").textContent=progress?progress.meanEpisodeReward.toFixed(3):"0.000";$("physics-updates").textContent=progress?progress.updates.toLocaleString("pt-BR"):"0";$("physics-samples").textContent=progress?progress.samples.toLocaleString("pt-BR"):"0";for(let i=0;i<10;i++)$("nerve-"+i).textContent=Math.round(Math.abs(nervousOutput[i])*100)+"%";$("brain-blend-value").textContent=Math.round(blendAlpha()*100)+"%";telemetry.draw($("learning-chart"))}
-function renderLoop(now){
- requestAnimationFrame(renderLoop);
- if(physicsTraining){
-  try{
-   const deadline=performance.now()+12;let progress;
-   do{physicsTrainer.stepChunk(32);progress=physicsTrainer.getProgress()}while(!progress.done&&performance.now()<deadline);
-   if(progress.done){
-    const transferred=physicsTrainer.mergeTeachersInto(neuralNetwork);physicsTraining=false;brain.sigma=Math.min(brain.sigma,.22);$("train").disabled=false;running=physicsWasRunning;$("pause").disabled=false;$("pause").textContent=running?"Pausar":"Continuar";$("physics-train").textContent="Iniciar treinamento físico";$("status").textContent="Treinamento físico concluído · PPO atualizado · "+transferred+" sinapses LIF incorporadas";
-   }
-  }catch(error){
-   physicsTraining=false;$("train").disabled=false;$("pause").disabled=false;$("physics-train").textContent="Retomar treinamento físico";$("status").textContent="Falha no treinamento físico: "+error.message;console.error(error);
+
+function setStatus(message, kind = "ready") {
+  ui.status.textContent = message;
+  ui.statusDot.className = kind;
+}
+
+function createFly() {
+  const group = new THREE.Group();
+  const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x8d6946, roughness: 0.62, metalness: 0.05 });
+  const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 16), bodyMaterial);
+  thorax.scale.set(0.92, 0.9, 1.2);
+  group.add(thorax);
+
+  const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 16), new THREE.MeshStandardMaterial({ color: 0x46372d, roughness: 0.7 }));
+  abdomen.scale.set(0.8, 0.78, 1.75);
+  abdomen.position.z = -0.23;
+  group.add(abdomen);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 18, 14), bodyMaterial);
+  head.position.z = 0.23;
+  group.add(head);
+
+  const eyeMaterial = new THREE.MeshStandardMaterial({ color: 0x8e2632, roughness: 0.3 });
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 12), eyeMaterial);
+    eye.position.set(side * 0.078, 0.025, 0.255);
+    group.add(eye);
   }
-  last=now;
-  if(now-fpsTime>1000){$("fps").textContent="Treino acelerado";fpsTime=now}
-  if(now-lastTrainingUI>=250){updateUI();lastTrainingUI=now}
-  return;
- }
- const elapsed=Math.min(.05,(now-last)/1000);last=now;frames++;if(now-fpsTime>1000){$("fps").textContent=frames+" FPS";frames=0;fpsTime=now}
- if(running){acc+=elapsed*speed;let steps=0;while(acc>=fixed&&steps<40){physicsStep(fixed);acc-=fixed;steps++}}
- renderer.render(scene,camera);updateUI();
+
+  const wingMaterial = new THREE.MeshStandardMaterial({ color: 0x9fb8bf, transparent: true, opacity: 0.54, side: THREE.DoubleSide, roughness: 0.35 });
+  leftWing = new THREE.Group();
+  rightWing = new THREE.Group();
+  for (const [wing, side] of [[leftWing, -1], [rightWing, 1]]) {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 12), wingMaterial);
+    mesh.scale.set(1.15, 0.06, 0.48);
+    mesh.position.set(side * 0.17, 0.09, 0.015);
+    wing.add(mesh);
+    wing.position.set(side * 0.08, 0.07, 0.02);
+    group.add(wing);
+  }
+
+  const legMaterial = new THREE.MeshStandardMaterial({ color: 0xb39a72, roughness: 0.8 });
+  legs = [];
+  for (let i = 0; i < 6; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const row = Math.floor(i / 2);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.22, 6), legMaterial);
+    leg.position.set(side * 0.12, -0.14, 0.12 - row * 0.18);
+    leg.rotation.z = side * 0.65;
+    leg.rotation.x = row === 0 ? -0.45 : row === 2 ? 0.45 : 0;
+    group.add(leg);
+    legs.push(leg);
+  }
+  return group;
 }
-function resetEpisode(){liveTrajectory++;eventCooldowns=Object.create(null);fly.rb.setTranslation({x:0,y:1,z:0},true);fly.rb.setLinvel({x:0,y:0,z:0},true);fly.rb.setAngvel({x:0,y:0,z:0},true);fly.resetMetabolism();nerves.reset();neuralNetwork.reset();neuralStepMs=0;lastDopamine=brain.dopamine;fly.sync();rewardWindow=0;lastRewardAt=simTime;epochElapsed=0;}
-function startNextGeneration(){speed=1;$("speed").value="1";liveTrajectory++;brain.dopamine=0;neuralNetwork.punishRecentEligibility(-1);generation++;aliveTime=0;fly.clearEvolutionGenome?.();evolutionGenomeApplied=null;eventCooldowns=Object.create(null);fly.rb.setTranslation({x:0,y:1,z:0},true);fly.rb.setLinvel({x:0,y:0,z:0},true);fly.rb.setAngvel({x:0,y:0,z:0},true);fly.resetMetabolism();fly.lastCollision=simTime;nerves.reset();neuralNetwork.reset();neuralNetwork.mutateSynapses(.015);lastActions.fill(0);lastDopamine=0;rewardWindow=0;lastRewardAt=simTime;fly.sync();$("status").textContent="Geração "+generation+" iniciada · herança sináptica com mutação";}
-function finishTrainingEpoch(){while(brain.buffer.length>=16)brain.train(true);trainingEpoch++;epochElapsed=0;$("status").textContent="Época "+trainingEpoch+" concluída";if(trainingEpoch>=trainingEpochs){trainingActive=false;$("train").textContent="Iniciar treinamento";$("status").textContent="Treinamento concluído"}else resetEpisode()}
-function startTraining(){trainingEpochs=Math.max(1,Math.min(1000,Number($("epoch-count").value)||10));epochDuration=Math.max(10,Math.min(3600,Number($("epoch-duration").value)||60));trainingEpoch=0;epochElapsed=0;trainingActive=true;running=true;$("pause").textContent="Pausar";$("train").textContent="Treinamento em andamento";$("status").textContent="Treinamento por épocas iniciado";}
-async function reset(){speed=1;$("speed").value="1";evolutionRunning=false;evolutionTestActive=false;evolutionGenomeApplied=null;fly.clearEvolutionGenome?.();physicsTraining=false;physicsTrainer?.dispose();physicsTrainer=null;$("physics-train").textContent="Iniciar treinamento físico";$("pause").disabled=false;$("train").disabled=false;trainingActive=false;trainingEpoch=0;$("train").textContent="Iniciar treinamento";brain.dispose();brain=new CerebroIA();await brain.init();fly.rb.setTranslation({x:0,y:1,z:0},true);fly.rb.setLinvel({x:0,y:0,z:0},true);fly.rb.setAngvel({x:0,y:0,z:0},true);fly.resetMetabolism();nerves.reset();neuralNetwork.reset();generation=1;aliveTime=0;bestAliveTime=0;lastDopamine=brain.dopamine;simTime=0;collisions=0;telemetry.reward=0;telemetry.samples=[];telemetry.last=0;rewardWindow=0;lastRewardAt=0;eventCooldowns=Object.create(null);liveTrajectory=0;acc=0;fly.sync()}
-function startPhysicalTraining(){
- const episodes=Math.max(1,Math.min(500,Number($("physics-episodes").value)||12));
- physicsTrainer?.dispose();trainingActive=false;$("train").textContent="Iniciar treinamento";$("train").disabled=true;brain.buffer.length=0;brain.last=null;physicsTrainer=new TreinadorFisico({RAPIER:window.RAPIER,THREE,brain,lifNetwork:neuralNetwork,parallel:4,episodeSteps:240,episodes,teacherInterval:3});
- physicsUpdates=0;lastEpisodeRateAt=performance.now();lastEpisodeCount=0;episodeRate=0;physicsWasRunning=running;brain.sigma=.6;running=false;physicsTraining=true;
- $("pause").disabled=true;$("pause").textContent="Treinando…";$("physics-train").textContent="Pausar treinamento físico";
- $("status").textContent="Treinamento físico PPO iniciado · 4 arenas Rapier";
+
+function initScene() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x101a24);
+  camera = new THREE.PerspectiveCamera(45, 1, 0.05, 100);
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  ui.viewport.prepend(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xb9d5e8, 0x29333b, 1.7));
+  const sun = new THREE.DirectionalLight(0xffe4bb, 2.1);
+  sun.position.set(4, 8, 5);
+  sun.castShadow = true;
+  scene.add(sun);
+
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0x293b42, roughness: 0.95 }));
+  floor.position.y = -0.06;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const grid = new THREE.GridHelper(10, 20, 0x526b72, 0x344950);
+  grid.position.y = 0.005;
+  scene.add(grid);
+
+  const bounds = new THREE.EdgesGeometry(new THREE.BoxGeometry(10, 3, 10));
+  const cage = new THREE.LineSegments(bounds, new THREE.LineBasicMaterial({ color: 0x557080, transparent: true, opacity: 0.4 }));
+  cage.position.y = 1.5;
+  scene.add(cage);
+
+  foodMesh = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshStandardMaterial({ color: 0x83d58b, emissive: 0x163c1d }));
+  waterMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: 0x61b9ed, emissive: 0x102b45 }));
+  scene.add(foodMesh, waterMesh);
+
+  fly = createFly();
+  fly.position.set(0, 1, 0);
+  fly.traverse(node => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
+  scene.add(fly);
+
+  resizeScene();
+  window.addEventListener("resize", resizeScene);
+  ui.viewport.addEventListener("contextmenu", event => event.preventDefault());
+  ui.viewport.addEventListener("pointerdown", event => {
+    if (event.button === 2 || (event.button === 0 && event.ctrlKey && event.shiftKey)) {
+      dragging = true;
+      dragPointer = event.pointerId;
+      lastPointer = { x: event.clientX, y: event.clientY };
+      ui.viewport.setPointerCapture(event.pointerId);
+    }
+  });
+  ui.viewport.addEventListener("pointermove", event => {
+    if (!dragging || event.pointerId !== dragPointer) return;
+    const dx = event.clientX - lastPointer.x;
+    const dy = event.clientY - lastPointer.y;
+    lastPointer = { x: event.clientX, y: event.clientY };
+    cameraTheta -= dx * 0.006;
+    cameraPhi = THREE.MathUtils.clamp(cameraPhi + dy * 0.006, 0.2, Math.PI - 0.2);
+    updateCamera();
+  });
+  const stopDrag = () => { dragging = false; dragPointer = null; };
+  ui.viewport.addEventListener("pointerup", stopDrag);
+  ui.viewport.addEventListener("pointercancel", stopDrag);
+  ui.viewport.addEventListener("wheel", event => {
+    cameraRadius = THREE.MathUtils.clamp(cameraRadius + event.deltaY * 0.008, 4, 22);
+    updateCamera();
+  }, { passive: true });
+  updateCamera();
 }
-function togglePhysicalTraining(){
- if(physicsTraining){physicsTraining=false;$("physics-train").textContent="Retomar treinamento físico";$("status").textContent="Treinamento físico pausado";return}
- if(physicsTrainer&&!physicsTrainer.getProgress().done){physicsTraining=true;$("physics-train").textContent="Pausar treinamento físico";$("status").textContent="Treinamento físico retomado";return}
- startPhysicalTraining();
+
+function resizeScene() {
+  if (!renderer || !camera) return;
+  const width = Math.max(1, ui.viewport.clientWidth);
+  const height = Math.max(1, ui.viewport.clientHeight);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height, false);
 }
-function saveBrain(){const data=brain.exportState();const blob=new Blob([JSON.stringify(data)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="cerebro_salvo.json";a.click();URL.revokeObjectURL(a.href)}
-async function loadBrain(file){const data=JSON.parse(await file.text());await brain.importState(data)}
-async function start(){await RAPIER.init();window.RAPIER=RAPIER;setupScene();setupPhysics();neuralNetwork=new RedeNeuronal();nerves=new SistemaNervoso();nerves.render($("nerves"));const backend=await brain.init();$("backend").textContent=backend.toUpperCase();$("loading").remove();$("status").textContent="Organismo ativo · aprendizado online";$("status-dot").parentElement.classList.add("ready");requestAnimationFrame(renderLoop)}
-$("evolution-start").addEventListener("click",()=>{if(evolutionRunning){evolutionRunning=false;$("evolution-start").textContent="Continuar evolução";updateEvolutionUI()}else startEvolution()});$("evolution-export").addEventListener("click",exportEvolvedGenome);$("brain-blend").addEventListener("input",()=>{$("brain-blend-value").textContent=$("brain-blend").value+"%"});$("ai-connection").addEventListener("click",()=>{aiConnected=!aiConnected;fly.setMotorConnection(aiConnected);if(!aiConnected){lastActions.fill(0);fly.sync()}$("ai-connection").textContent=aiConnected?"IA → corpo: ligada":"IA → corpo: desligada";$("status").textContent=aiConnected?"Conexão neural-motora restaurada":"IA desconectada do corpo · comandos motores zerados"});$("physics-train").addEventListener("click",togglePhysicalTraining);$("train").addEventListener("click",()=>{if(trainingActive){trainingActive=false;running=false;$("pause").textContent="Continuar";$("train").textContent="Retomar treinamento";$("status").textContent="Treinamento pausado"}else if(trainingEpoch>0&&trainingEpoch<trainingEpochs){trainingActive=true;running=true;$("pause").textContent="Pausar";$("train").textContent="Pausar treinamento";$("status").textContent="Treinamento retomado"}else startTraining()});$("pause").addEventListener("click",()=>{running=!running;$("pause").textContent=running?"Pausar":"Continuar"});$("speed").addEventListener("change",e=>speed=Number(e.target.value));$("reset").addEventListener("click",reset);$("add-food").addEventListener("click",()=>environment.addFood(1));$("add-water").addEventListener("click",()=>environment.addWater(1));$("wind").addEventListener("click",()=>{windOn=!windOn;environment.windOn=windOn;$("wind").textContent="Vento: "+(windOn?"ligado":"desligado")});$("wind-power").addEventListener("input",e=>environment.windPower=Number(e.target.value));$("predator").addEventListener("click",()=>{const p=fly.rb.translation();environment.addPredator(p.x+2,p.z+2)});$("save").addEventListener("click",saveBrain);$("load").addEventListener("click",()=>$("brain-file").click());$("brain-file").addEventListener("change",async e=>{try{await loadBrain(e.target.files[0]);$("status").textContent="Cérebro carregado"}catch(err){alert("Não foi possível carregar: "+err.message)}e.target.value=""});
-start().catch(err=>{$("loading").textContent="Falha ao iniciar: "+err.message;$("status").textContent="Erro de inicialização";console.error(err)});
+
+function updateCamera() {
+  if (!camera) return;
+  camera.position.set(
+    cameraRadius * Math.sin(cameraPhi) * Math.cos(cameraTheta),
+    cameraRadius * Math.cos(cameraPhi),
+    cameraRadius * Math.sin(cameraPhi) * Math.sin(cameraTheta),
+  );
+  camera.lookAt(0, 1, 0);
+}
+
+function setText(id, value) {
+  const element = $(id);
+  if (element) element.textContent = value;
+}
+
+function setBar(id, value, color) {
+  const element = $(id);
+  if (!element) return;
+  element.style.width = `${THREE.MathUtils.clamp(value, 0, 1) * 100}%`;
+  if (color) element.style.background = color;
+}
+
+function updateNerves(motors = []) {
+  const container = $("nerves");
+  if (!container) return;
+  if (!container.childElementCount) {
+    const names = ["Asa E", "Asa D", "Cabeça", "Probóscide", "Marcha F", "Marcha M", "Marcha T", "Giro", "Postura", "Reserva"];
+    names.forEach((name, index) => {
+      const row = document.createElement("div");
+      row.className = "nerve";
+      row.innerHTML = `<label>${name}</label><output id="motor-${index}">0.00</output>`;
+      container.append(row);
+    });
+  }
+  motors.forEach((value, index) => {
+    const output = $(`motor-${index}`);
+    if (output) output.textContent = Number(value).toFixed(2);
+  });
+}
+
+function drawRewardChart() {
+  const canvas = $("learning-chart");
+  if (!canvas) return;
+  const context = canvas.getContext("2d");
+  const width = canvas.width, height = canvas.height;
+  context.clearRect(0, 0, width, height);
+  context.strokeStyle = "#273a48";
+  context.lineWidth = 1;
+  for (let y = 1; y < 4; y++) {
+    context.beginPath(); context.moveTo(0, y * height / 4); context.lineTo(width, y * height / 4); context.stroke();
+  }
+  if (state.rewardHistory.length < 2) return;
+  const min = Math.min(-1, ...state.rewardHistory);
+  const max = Math.max(1, ...state.rewardHistory);
+  context.strokeStyle = "#65c8bd";
+  context.lineWidth = 2;
+  context.beginPath();
+  state.rewardHistory.forEach((value, index) => {
+    const x = index / (state.rewardHistory.length - 1) * width;
+    const y = height - (value - min) / (max - min || 1) * height;
+    if (index === 0) context.moveTo(x, y); else context.lineTo(x, y);
+  });
+  context.stroke();
+}
+
+function updateSnapshot(snapshot) {
+  state.snapshot = snapshot;
+  const age = snapshot.age;
+  const life = snapshot.alive ? Math.max(0, 1 - age / 120) : 0;
+  setText("sim-clock", `${age.toFixed(1)} s simulados`);
+  setText("position", `x ${snapshot.position.x.toFixed(2)} · y ${snapshot.position.y.toFixed(2)} · z ${snapshot.position.z.toFixed(2)}`);
+  setText("life", `${(life * 100).toFixed(1)}%`);
+  setBar("life-bar", life, "#df7777");
+  setText("energy", `${(snapshot.energy * 100).toFixed(1)}%`);
+  setBar("energy-bar", snapshot.energy);
+  setText("hydration", `${(snapshot.hydration * 100).toFixed(1)}%`);
+  setBar("hydration-bar", snapshot.hydration, "#62b8eb");
+  setText("fatigue", `${(snapshot.fatigue * 100).toFixed(1)}%`);
+  setBar("fatigue-bar", snapshot.fatigue, "#d5a35e");
+  setText("dopamine", snapshot.dopamine.toFixed(3));
+  setBar("dopamine-bar", (snapshot.dopamine + 1) / 2, "#c68be8");
+  setText("generation", snapshot.ppoUpdates.toLocaleString("pt-BR"));
+  setText("alive-time", `${age.toFixed(1)} s`);
+  state.bestAlive = Math.max(state.bestAlive, age);
+  setText("best-alive", `${state.bestAlive.toFixed(1)} s`);
+  setText("reward-total", snapshot.totalReward.toFixed(3));
+  setText("last-reward", snapshot.reward.toFixed(3));
+  setText("collisions", snapshot.collisions.toLocaleString("pt-BR"));
+  setText("event-count", snapshot.collisions.toLocaleString("pt-BR"));
+  setText("last-event", snapshot.reward > 0.5 ? "Recurso / recompensa" : "Transição física");
+  setText("updates", snapshot.ppoUpdates.toLocaleString("pt-BR"));
+  setText("altitude", `${snapshot.position.y.toFixed(2)} m`);
+  setText("neuron-count", "150.000");
+  setText("neuron-active", snapshot.activeNeurons.toLocaleString("pt-BR"));
+  setText("neuron-spikes", snapshot.lifSpikes.toLocaleString("pt-BR"));
+  const now = performance.now();
+  const delta = (now - state.lastSpikeAt) / 1000;
+  if (delta > 0) setText("neuron-hz", `${Math.max(0, (snapshot.lifSpikes - state.lastSpikeCount) / delta).toFixed(0)} Hz`);
+  state.lastSpikeCount = snapshot.lifSpikes;
+  state.lastSpikeAt = now;
+  setText("neuron-traces", "R-STDP");
+  setText("neuron-changes", snapshot.synapseChanges.toLocaleString("pt-BR"));
+  setText("neuron-step-ms", `${state.lastRequestMs.toFixed(1)} ms`);
+  setText("physics-progress", `${snapshot.ppoUpdates} atualizações`);
+  setText("physics-rate", "1 arena · online");
+  setText("physics-reward", snapshot.totalReward.toFixed(3));
+  setText("physics-updates", snapshot.ppoUpdates.toLocaleString("pt-BR"));
+  setText("physics-samples", snapshot.steps.toLocaleString("pt-BR"));
+  setText("physics-teacher-error", "N/A");
+  setText("physics-lif-updates", snapshot.synapseChanges.toLocaleString("pt-BR"));
+  setText("backend", "Nebula C11 · Render");
+  if (fly) {
+    fly.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
+    fly.rotation.set(snapshot.rotation.x, snapshot.rotation.y, snapshot.rotation.z);
+  }
+  if (foodMesh) foodMesh.position.set(snapshot.food.x, Math.max(0.1, snapshot.food.y), snapshot.food.z);
+  if (waterMesh) waterMesh.position.set(snapshot.water.x, Math.max(0.1, snapshot.water.y), snapshot.water.z);
+  updateNerves(snapshot.motors);
+  state.rewardHistory.push(snapshot.reward);
+  if (state.rewardHistory.length > 120) state.rewardHistory.shift();
+  drawRewardChart();
+  setStatus(snapshot.alive ? "Núcleo Nebula ativo" : "Organismo encerrou o ciclo de vida", snapshot.alive ? "ready" : "warning");
+  if (ui.loading) ui.loading.style.display = "none";
+}
+
+async function requestSnapshot() {
+  const start = performance.now();
+  const snapshot = await api("/api/simulation/snapshot");
+  state.lastRequestMs = performance.now() - start;
+  updateSnapshot(snapshot);
+}
+
+async function stepBatch(steps) {
+  const start = performance.now();
+  const snapshot = await api("/api/simulation/step", { method: "POST", body: JSON.stringify({ steps }) });
+  state.lastRequestMs = performance.now() - start;
+  updateSnapshot(snapshot);
+  return snapshot;
+}
+
+async function simulationLoop() {
+  if (!state.running || state.training || !state.connected) {
+    setTimeout(simulationLoop, 100);
+    return;
+  }
+  const now = performance.now();
+  const elapsed = Math.max(1 / 60, (now - state.lastStepAt) / 1000);
+  state.lastStepAt = now;
+  const steps = Math.max(1, Math.min(240, Math.round(elapsed * 60 * state.speed)));
+  try {
+    await stepBatch(steps);
+  } catch (error) {
+    setStatus(`Falha no passo Nebula: ${error.message}`, "warning");
+  }
+  setTimeout(simulationLoop, 25);
+}
+
+function renderLoop(now) {
+  if (renderer && scene && camera) {
+    const seconds = state.snapshot?.age ?? now / 1000;
+    const motor = state.snapshot?.motors ?? [];
+    const flap = Math.sin(seconds * Math.PI * 48) * 0.9;
+    if (leftWing) leftWing.rotation.z = -0.2 + flap * (0.8 + Math.abs(motor[0] || 0) * 0.15);
+    if (rightWing) rightWing.rotation.z = 0.2 - flap * (0.8 + Math.abs(motor[1] || 0) * 0.15);
+    legs.forEach((leg, index) => { leg.rotation.z += Math.sin(seconds * 8 + index) * 0.0008; });
+    renderer.render(scene, camera);
+  }
+  state.frames++;
+  if (now - state.fpsAt >= 1000) {
+    setText("fps", `${state.frames} FPS`);
+    state.frames = 0;
+    state.fpsAt = now;
+  }
+  requestAnimationFrame(renderLoop);
+}
+
+async function setBrainBlend(value) {
+  const blend = Math.max(0, Math.min(1, Number(value)));
+  const result = await api("/api/simulation/blend", { method: "POST", body: JSON.stringify({ brainBlend: blend }) });
+  state.brainBlend = result.brainBlend;
+  ui.blend.value = String(Math.round(blend * 100));
+  ui.blendValue.textContent = `${Math.round(blend * 100)}%`;
+  ui.ai.textContent = blend > 0 ? `PPO + LIF: ${Math.round(blend * 100)}%` : "PPO → corpo: 100%";
+}
+
+async function trainEpochs(kind = "epochs") {
+  if (state.training) {
+    state.trainingStop = true;
+    return;
+  }
+  const epochs = kind === "physics" ? Math.max(1, Math.min(100, Number($("physics-episodes").value) || 1)) : Math.max(1, Math.min(1000, Number($("epoch-count").value) || 1));
+  const duration = kind === "physics" ? 120 : Math.max(1, Math.min(3600, Number($("epoch-duration").value) || 60));
+  state.training = true;
+  state.trainingKind = kind;
+  state.trainingStop = false;
+  state.epochs = epochs;
+  state.epoch = 0;
+  if (kind === "physics") ui.physicsTrain.textContent = "Parar treinamento físico";
+  else ui.train.textContent = "Parar treinamento";
+  try {
+    for (let epoch = 0; epoch < epochs && !state.trainingStop; epoch++) {
+      let remaining = Math.round(duration * 60);
+      let completed = 0;
+      while (remaining > 0 && !state.trainingStop) {
+        while (!state.running && !state.trainingStop) await new Promise(resolve => setTimeout(resolve, 100));
+        const batch = Math.min(240, remaining);
+        const snapshot = await stepBatch(batch);
+        completed += batch;
+        remaining -= batch;
+        if (kind === "epochs") {
+          setText("epoch-progress", `${epoch} / ${epochs}`);
+          setText("epoch-time", `${(completed / 60).toFixed(1)} / ${duration} s`);
+        } else {
+          setText("physics-progress", `${epoch} / ${epochs}`);
+          setText("physics-reward", snapshot.totalReward.toFixed(3));
+        }
+      }
+      if (!state.trainingStop) {
+        await api("/api/simulation/episode", { method: "POST", body: "{}" }).then(updateSnapshot);
+        state.epoch = epoch + 1;
+      }
+    }
+    setText("epoch-progress", `${state.epoch} / ${epochs}`);
+    setStatus(state.trainingStop ? "Treinamento interrompido" : "Treinamento por episódios concluído", "ready");
+  } catch (error) {
+    setStatus(`Falha no treinamento: ${error.message}`, "warning");
+  } finally {
+    state.training = false;
+    state.trainingKind = "";
+    ui.train.textContent = "Iniciar treinamento";
+    ui.physicsTrain.textContent = "Iniciar treino físico por episódios";
+    state.lastStepAt = performance.now();
+  }
+}
+
+async function runEvolution() {
+  if (state.training) return;
+  const generations = Math.max(1, Math.min(1000000, Number($("evolution-generations").value) || 1));
+  ui.evolutionStart.disabled = true;
+  ui.evolutionStart.textContent = "Executando heurística…";
+  setStatus("Triagem genética heurística em execução", "ready");
+  try {
+    const result = await api("/api/evolution/run", { method: "POST", body: JSON.stringify({ generations }) });
+    state.evolution = result;
+    setText("evolution-progress", result.generation.toLocaleString("pt-BR"));
+    setText("evolution-fitness", result.fitness.toFixed(4));
+    setText("evolution-survival", result.genes[7].toFixed(3));
+    setText("evolution-food-estimate", result.genes[5].toFixed(3));
+    setText("evolution-water-estimate", result.genes[6].toFixed(3));
+    setText("evolution-flight", (result.genes[0] * 0.55 + result.genes[1] * 0.45).toFixed(3));
+    setText("evolution-status", "Heurística concluída · sem teste físico");
+    setText("evolution-test-status", "Não validado fisicamente");
+    setStatus("Triagem heurística concluída; comportamento não validado", "ready");
+  } catch (error) {
+    setStatus(`Falha na evolução: ${error.message}`, "warning");
+  } finally {
+    ui.evolutionStart.disabled = false;
+    ui.evolutionStart.textContent = "Executar triagem heurística";
+  }
+}
+
+async function exportBestGenome() {
+  try {
+    const best = await api("/api/evolution/best");
+    const blob = new Blob([JSON.stringify(best, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "drosophila-genoma-heuristico.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    setStatus(`Falha ao exportar genoma: ${error.message}`, "warning");
+  }
+}
+
+function wireControls() {
+  ui.pause.addEventListener("click", () => {
+    state.running = !state.running;
+    ui.pause.textContent = state.running ? "Pausar" : "Retomar";
+    state.lastStepAt = performance.now();
+  });
+  ui.speed.addEventListener("change", () => {
+    state.speed = Number(ui.speed.value) || 1;
+    state.lastStepAt = performance.now();
+  });
+  ui.reset.addEventListener("click", async () => {
+    try {
+      const snapshot = await api("/api/simulation/reset", { method: "POST", body: "{}" });
+      state.bestAlive = 0;
+      state.rewardHistory = [];
+      updateSnapshot(snapshot);
+    } catch (error) { setStatus(`Falha ao reiniciar: ${error.message}`, "warning"); }
+  });
+  ui.ai.addEventListener("click", async () => {
+    try { await setBrainBlend(state.brainBlend > 0 ? 0 : 1); }
+    catch (error) { setStatus(error.message, "warning"); }
+  });
+  ui.blend.addEventListener("input", () => {
+    const value = Number(ui.blend.value) / 100;
+    ui.blendValue.textContent = `${ui.blend.value}%`;
+    setBrainBlend(value).catch(error => setStatus(error.message, "warning"));
+  });
+  ui.learningRate.addEventListener("change", async () => {
+    try {
+      const value = Number(ui.learningRate.value);
+      const result = await api("/api/config/learning-rate", { method: "POST", body: JSON.stringify({ learningRate: value }) });
+      ui.learningRate.value = String(result.learningRate);
+      setStatus(`Taxa de aprendizado: ${result.learningRate}`, "ready");
+    } catch (error) { setStatus(error.message, "warning"); }
+  });
+  ui.train.addEventListener("click", () => trainEpochs("epochs"));
+  ui.physicsTrain.addEventListener("click", () => trainEpochs("physics"));
+  ui.evolutionStart.addEventListener("click", runEvolution);
+  ui.evolutionExport.addEventListener("click", exportBestGenome);
+  ui.save.addEventListener("click", async () => {
+    try { await api("/api/simulation/save", { method: "POST", body: "{}" }); setStatus("Pesos PPO salvos no armazenamento da instância", "ready"); }
+    catch (error) { setStatus(`Falha ao salvar: ${error.message}`, "warning"); }
+  });
+  ui.load.addEventListener("click", async () => {
+    try { await api("/api/simulation/load", { method: "POST", body: "{}" }); await requestSnapshot(); setStatus("Pesos PPO carregados", "ready"); }
+    catch (error) { setStatus(`Falha ao carregar: ${error.message}`, "warning"); }
+  });
+}
+
+async function boot() {
+  initScene();
+  wireControls();
+  updateNerves();
+  try {
+    const health = await api("/healthz");
+    if (health.simulationAuthority !== "nebula") throw new Error("O serviço ainda não está executando o núcleo Nebula.");
+    await requestSnapshot();
+    state.connected = true;
+    setStatus("Núcleo Nebula conectado", "ready");
+    ui.loading.style.display = "none";
+    simulationLoop();
+  } catch (error) {
+    setStatus(`Backend Nebula indisponível: ${error.message}`, "warning");
+    ui.loading.textContent = "Backend Nebula indisponível. A simulação local foi desativada para evitar dois estados divergentes.";
+    ui.loading.style.display = "grid";
+  }
+  requestAnimationFrame(renderLoop);
+}
+
+boot().catch(error => setStatus(`Falha ao iniciar interface: ${error.message}`, "warning"));
