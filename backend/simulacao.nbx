@@ -42,7 +42,7 @@ publico funcao novo_organismo()->Organismo:{
  retornar Organismo(
   fisica=Fisica(pos=Vetor3(x=0.0,y=1.0,z=0.0),vel=Vetor3(x=0.0,y=0.0,z=0.0),rotacao=Vetor3(x=0.0,y=0.0,z=0.0),angular=Vetor3(x=0.0,y=0.0,z=0.0),contato=falso,colisao=falso),
   fisiologia=Fisiologia(idade=0.0,energia=1.0,agua=1.0,fadiga=0.0,saude=1.0,descansando=falso,precisa_descansar=falso,vivo=verdadeiro),
-  comida=a.comida,agua=a.agua,passos=0,recompensa=0.0,colisoes=0
+  comida=a.comida,agua=a.agua,vento=Vetor3(x=0.0,y=0.0,z=0.0),vento_ativo=falso,potencia_vento=0.0,predador=Vetor3(x=0.0,y=0.0,z=0.0),predador_ativo=falso,passos=0,recompensa=0.0,colisoes=0
  );
 };
 
@@ -63,10 +63,11 @@ publico funcao definir_participacao_lif(s:Simulacao,valor:d64)->Simulacao:{var r
 publico funcao passo_manual(organismo:Organismo,dt:d64,asa:d64,pernas:d64)->Organismo:{
  var r:Organismo=organismo;
  se(nao organismo.fisiologia.vivo):{retornar organismo;};
- var a:Ambiente=ambiente_padrao();a.comida=organismo.comida;a.agua=organismo.agua;
+ var a:Ambiente=ambiente_padrao();a.comida=organismo.comida;a.agua=organismo.agua;a.vento=organismo.vento;a.vento_ativo=organismo.vento_ativo;a.predador=organismo.predador;a.predador_ativo=organismo.predador_ativo;
  var asa_real:d64=forca_asa(asa,organismo.fisiologia.fadiga);
  var pernas_real:Vetor3=impulso_pernas(pernas,pernas,pernas,organismo.fisiologia.fadiga);
- var aceleracao:Vetor3=Vetor3(x=pernas_real.x,y=asa_real*12.0,z=pernas_real.z);
+ var vento_x:d64=0.0;var vento_z:d64=0.0;se(organismo.vento_ativo):{vento_x=organismo.vento.x*0.12;vento_z=organismo.vento.z*0.12;};
+ var aceleracao:Vetor3=Vetor3(x=pernas_real.x+vento_x,y=asa_real*12.0,z=pernas_real.z+vento_z);
  var torque:Vetor3=Vetor3(x=pernas_real.z*0.8,y=pernas_real.x*0.4,z=pernas_real.z*0.5);
  r.fisica=integrar(organismo.fisica,aceleracao,torque,dt);
  r.fisica=aderencia_passiva(r.fisica,asa_real);
@@ -78,6 +79,13 @@ publico funcao passo_manual(organismo:Organismo,dt:d64,asa:d64,pernas:d64)->Orga
  r.fisiologia=passo_fisiologico(organismo.fisiologia,dt,asa_real*asa_real+pernas*pernas,come,bebe,r.fisica.contato);
  se(come):{r.comida=Vetor3(x= -organismo.comida.x,y=0.1,z= -organismo.comida.z);};
  se(bebe):{r.agua=Vetor3(x= -organismo.agua.x,y=0.1,z= -organismo.agua.z);};
+ se(organismo.predador_ativo):{
+  var dx_predador:d64=r.fisica.pos.x-organismo.predador.x;var dz_predador:d64=r.fisica.pos.z-organismo.predador.z;
+  se(dx_predador*dx_predador+dz_predador*dz_predador<0.36):{
+   r.fisiologia.saude=limitar(r.fisiologia.saude-0.25*dt,0.0,1.0);
+   se(r.fisiologia.saude<=0.0):{r.fisiologia.vivo=falso;};
+  };
+ };
  r.recompensa=organismo.recompensa+(atracao_recurso(r.fisica.pos,a.comida)+atracao_recurso(r.fisica.pos,a.agua))*dt*0.001;
  se(come):{r.recompensa=r.recompensa+2.5;};
  se(bebe):{r.recompensa=r.recompensa+2.2;};
@@ -132,4 +140,29 @@ publico funcao reiniciar_episodio(s:Simulacao)->Simulacao:{
 
 publico funcao resetar_simulacao(s:Simulacao)->Simulacao:{
  var r:Simulacao=s;r.organismo=novo_organismo();r.rede=resetar_pesos_rede(s.rede);r.cerebro=politica_nova(s.cerebro.taxa);r.motores=r.rede.saidas;r.passos=0;r.ultima_recompensa=0.0;retornar r;
+};
+
+publico funcao adicionar_comida(s:Simulacao)->Simulacao:{
+ var r:Simulacao=s;var o:Organismo=s.organismo;
+ o.comida=Vetor3(x=limitar(o.fisica.pos.x+1.4,-4.5,4.5),y=0.1,z=limitar(o.fisica.pos.z+1.0,-4.5,4.5));
+ r.organismo=o;retornar r;
+};
+
+publico funcao adicionar_agua(s:Simulacao)->Simulacao:{
+ var r:Simulacao=s;var o:Organismo=s.organismo;
+ o.agua=Vetor3(x=limitar(o.fisica.pos.x-1.4,-4.5,4.5),y=0.1,z=limitar(o.fisica.pos.z-1.0,-4.5,4.5));
+ r.organismo=o;retornar r;
+};
+
+publico funcao configurar_vento(s:Simulacao,ativo:booleano,potencia:d64)->Simulacao:{
+ var r:Simulacao=s;var o:Organismo=s.organismo;var intensidade: d64=limitar(potencia,0.0,8.0);
+ o.vento_ativo=ativo e intensidade>0.0;o.potencia_vento=intensidade;
+ o.vento=Vetor3(x=intensidade,y=0.0,z=intensidade*0.25);
+ r.organismo=o;retornar r;
+};
+
+publico funcao configurar_predador(s:Simulacao,ativo:booleano)->Simulacao:{
+ var r:Simulacao=s;var o:Organismo=s.organismo;o.predador_ativo=ativo;
+ o.predador=Vetor3(x=limitar(-o.fisica.pos.x,-4.5,4.5),y=0.4,z=limitar(-o.fisica.pos.z,-4.5,4.5));
+ r.organismo=o;retornar r;
 };
