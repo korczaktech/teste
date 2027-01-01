@@ -9,7 +9,8 @@ funcao anexar_lista_lista_d64(valores:lista_lista_d64,novos:lista_lista_d64)->li
 publico estrutura Evolucao:{populacao:lista_lista_d64,fitness:lista_d64,melhor:lista_d64,geracao:u64,seed:u64,melhor_fitness:d64;};
 
 funcao sorteio_unitario(seed:u64)->d64:{
- combinar (seed%11):{
+ var sorteio:u64=seed%11;
+ combinar sorteio:{
   caso 0:{retornar 0.0;};caso 1:{retornar 0.1;};caso 2:{retornar 0.2;};caso 3:{retornar 0.3;};caso 4:{retornar 0.4;};caso 5:{retornar 0.5;};caso 6:{retornar 0.6;};caso 7:{retornar 0.7;};caso 8:{retornar 0.8;};caso 9:{retornar 0.9;};caso 10:{retornar 1.0;};padrao:{retornar 0.5;};
  };
 };
