@@ -68,7 +68,8 @@ publico funcao gerar_ruido(p:PoliticaPPO)->ResultadoRuido:{
  var r:PoliticaPPO=p;var soma:d64=0.0;var indice:u64=0;
  enquanto(indice<12):{
   r.rng=(r.rng*1664525+1013904223)%4294967296;
-  combinar (r.rng%11):{
+  var sorteio:u64=r.rng%11;
+  combinar sorteio:{
    caso 0:{soma=soma+0.0;};caso 1:{soma=soma+0.1;};caso 2:{soma=soma+0.2;};caso 3:{soma=soma+0.3;};caso 4:{soma=soma+0.4;};caso 5:{soma=soma+0.5;};caso 6:{soma=soma+0.6;};caso 7:{soma=soma+0.7;};caso 8:{soma=soma+0.8;};caso 9:{soma=soma+0.9;};caso 10:{soma=soma+1.0;};padrao:{soma=soma+0.5;};
   };
   indice=indice+1;
