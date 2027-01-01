@@ -4,11 +4,29 @@ publico funcao somar_vetor(a: Vetor3, b: Vetor3) -> Vetor3: { retornar Vetor3(x=
 publico funcao escalar_vetor(a: Vetor3, f: d64) -> Vetor3: { retornar Vetor3(x=a.x*f,y=a.y*f,z=a.z*f); };
 publico estrutura ResultadoDecimal:{ok:booleano,valor:d64,finito:booleano;};
 publico funcao texto_de_d64(valor:d64)->texto:{retornar texto_de_d64(valor);};
-publico funcao texto_de_u64(valor:u64)->texto:{retornar texto_de_u64(valor);};
+publico funcao car_para_texto(valor:car)->texto:{retornar car_para_texto(valor);};
+funcao caractere_digito(valor:u64)->car:{
+ combinar valor:{
+  caso 0:{retornar '0';};
+  caso 1:{retornar '1';};
+  caso 2:{retornar '2';};
+  caso 3:{retornar '3';};
+  caso 4:{retornar '4';};
+  caso 5:{retornar '5';};
+  caso 6:{retornar '6';};
+  caso 7:{retornar '7';};
+  caso 8:{retornar '8';};
+  caso 9:{retornar '9';};
+  padrao:{retornar '0';};
+ };
+};
+publico funcao texto_de_u64(valor:u64)->texto:{
+ se(valor<10):{retornar car_para_texto(caractere_digito(valor));};
+ retornar texto_de_u64(valor/10)+car_para_texto(caractere_digito(valor%10));
+};
 publico funcao converter_d64(valor:texto)->ResultadoDecimal:{retornar converter_d64(valor);};
 publico funcao tamanho_bytes_texto(valor:texto)->u64:{retornar tamanho_bytes_texto(valor);};
 publico funcao caractere_em_byte(valor:texto,indice:u64)->car:{retornar caractere_em_byte(valor,indice);};
-publico funcao car_para_texto(valor:car)->texto:{retornar car_para_texto(valor);};
 publico funcao arquivo_existe(caminho:texto)->booleano:{retornar arquivo_existe(caminho);};
 
 publico funcao anexar_valor_lista_d64(valores:lista_d64,valor:d64)->lista_d64:{retornar anexar_valor_lista_d64(valores,valor);};
