@@ -522,7 +522,7 @@ function wireControls() {
     catch (error) { setStatus(`Falha ao configurar predador: ${error.message}`, "warning"); }
   });
   ui.save.addEventListener("click", async () => {
-    try { await api("/api/simulation/save", { method: "POST", body: "{}" }); setStatus("Pesos PPO e LIF salvos na instância atual; armazenamento temporário", "ready"); }
+    try { await api("/api/simulation/save", { method: "POST", body: "{}" }); setStatus("Pesos PPO e LIF salvos no diretório configurado", "ready"); }
     catch (error) { setStatus(`Falha ao salvar: ${error.message}`, "warning"); }
   });
   ui.load.addEventListener("click", async () => {
