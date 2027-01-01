@@ -27,6 +27,8 @@ jobs:
           node-version: 22
       - name: Testar adaptador HTTP Nebula
         run: node --test tests/backend.test.js tests/nebula-adapter.test.js
+      - name: Validar sintaxe JavaScript do adaptador e cliente
+        run: node --check server.js && node --check src/remote.js
       - name: Verify native compiler
         run: cc --version
       - name: Install Nebula compiler
