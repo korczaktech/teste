@@ -496,13 +496,33 @@ function wireControls() {
   });
 }
 
+async function waitForBackend() {
+  const deadline = Date.now() + 300000;
+  let lastError = null;
+  while (Date.now() < deadline) {
+    try {
+      const health = await api("/healthz");
+      if (health.simulationAuthority === "nebula") return health;
+      if (health.mode === "nebula-not-built" || health.mode === "nebula-failed") {
+        throw new Error("O processo Nebula não está disponível no serviço.");
+      }
+      setStatus("Aguardando inicialização do núcleo Nebula…", "ready");
+    } catch (error) {
+      lastError = error;
+      if (/não está disponível/.test(error.message)) throw error;
+      setStatus("Aguardando o backend Render iniciar…", "ready");
+    }
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+  throw new Error(lastError?.message || "Tempo limite aguardando o núcleo Nebula.");
+}
+
 async function boot() {
   initScene();
   wireControls();
   updateNerves();
   try {
-    const health = await api("/healthz");
-    if (health.simulationAuthority !== "nebula") throw new Error("O serviço ainda não está executando o núcleo Nebula.");
+    await waitForBackend();
     await requestSnapshot();
     state.connected = true;
     setStatus("Núcleo Nebula conectado", "ready");
