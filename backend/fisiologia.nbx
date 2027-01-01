@@ -1,10 +1,29 @@
 importar tipos(Fisiologia);
 importar matematica(limitar);
-publico constante VIDA_MAXIMA: d64=120.0;
+
+publico constante VIDA_MAXIMA:d64=120.0;
+publico constante LIMIAR_FADIGA:d64=0.80;
+publico constante LIMIAR_ENERGIA:d64=0.20;
+publico constante LIMIAR_AGUA:d64=0.18;
+
 publico funcao passo_fisiologico(estado:Fisiologia,dt:d64,atividade:d64,come:booleano,bebe:booleano)->Fisiologia:{
- var r:Fisiologia=estado;r.idade=estado.idade+dt;r.energia=limitar(estado.energia-(0.0015+atividade*0.004)*dt,0.0,1.0);r.agua=limitar(estado.agua-(0.0012+atividade*0.001)*dt,0.0,1.0);r.fadiga=limitar(estado.fadiga+atividade*0.006*dt,0.0,1.0);
- se (come): {r.energia=limitar(r.energia+0.12*dt,0.0,1.0);};se (bebe): {r.agua=limitar(r.agua+0.16*dt,0.0,1.0);};
- se (r.fadiga>=0.72 ou r.energia<=0.20 ou r.agua<=0.18): {r.descansando=verdadeiro;};
- se (r.descansando): {r.energia=limitar(r.energia+0.012*dt,0.0,1.0);r.fadiga=limitar(r.fadiga-0.018*dt,0.0,1.0);se (r.energia>=1.0 e r.fadiga<=0.0): {r.descansando=falso;};};
- se (r.idade>=VIDA_MAXIMA ou r.energia<=0.0 ou r.agua<=0.0): {r.vivo=falso;r.saude=0.0;};retornar r;
+ var r:Fisiologia=estado;
+ var esforco:d64=limitar(atividade,0.0,2.0);
+ var custo_energia:d64=(0.0025+esforco*0.006)*dt;
+ var custo_agua:d64=(1.0/90.0+esforco*0.002)*dt;
+ r.idade=estado.idade+dt;
+ r.energia=limitar(estado.energia-custo_energia,0.0,1.0);
+ r.agua=limitar(estado.agua-custo_agua,0.0,1.0);
+ se(come):{r.energia=limitar(r.energia+0.38,0.0,1.0);};
+ se(bebe):{r.agua=limitar(r.agua+0.45,0.0,1.0);};
+ se(esforco>0.08):{r.fadiga=limitar(estado.fadiga+esforco*0.018*dt,0.0,1.0);};
+ var precisa:booleano=r.fadiga>=LIMIAR_FADIGA ou r.energia<=LIMIAR_ENERGIA ou r.agua<=LIMIAR_AGUA;
+ r.descansando=precisa;
+ se(r.descansando):{
+  r.energia=limitar(r.energia+0.04*dt,0.0,1.0);
+  r.fadiga=limitar(r.fadiga-0.08*dt,0.0,1.0);
+  se(r.energia>=1.0 e r.fadiga<=0.0):{r.descansando=falso;};
+ };
+ se(r.idade>=VIDA_MAXIMA ou r.energia<=0.0 ou r.agua<=0.0):{r.vivo=falso;r.saude=0.0;};
+ retornar r;
 };
