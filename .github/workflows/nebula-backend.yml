@@ -48,6 +48,9 @@ jobs:
       - name: Install Node.js dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
 
+      - name: Audit dependencies for critical vulnerabilities
+        run: npm audit --audit-level=critical
+
       - name: Testar todos os módulos JavaScript de interface e adaptador
         run: node --test tests/*.test.js
 
