@@ -278,8 +278,8 @@ function updateSnapshot(snapshot) {
   setText("physics-reward", snapshot.totalReward.toFixed(3));
   setText("physics-updates", snapshot.ppoUpdates.toLocaleString("pt-BR"));
   setText("physics-samples", snapshot.steps.toLocaleString("pt-BR"));
-  setText("physics-teacher-error", "N/A");
-  setText("physics-lif-updates", snapshot.synapseChanges.toLocaleString("pt-BR"));
+  setText("physics-teacher-error", snapshot.imitationError.toFixed(3));
+  setText("physics-lif-updates", snapshot.imitationUpdates.toLocaleString("pt-BR"));
   setText("backend", "Nebula C11 · Render");
   if (fly) {
     fly.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
