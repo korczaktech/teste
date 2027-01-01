@@ -78,13 +78,13 @@ publico funcao sensores_do_organismo(o:Organismo)->lista_d64:{
  var sensores:lista_d64=[];var p:Vetor3=o.fisica.pos;var v:Vetor3=o.fisica.vel;
  var comida_esquerda:Vetor3=Vetor3(x=p.x-0.2,y=p.y,z=p.z);var comida_direita:Vetor3=Vetor3(x=p.x+0.2,y=p.y,z=p.z);
  var agua_esquerda:Vetor3=Vetor3(x=p.x-0.2,y=p.y,z=p.z);var agua_direita:Vetor3=Vetor3(x=p.x+0.2,y=p.y,z=p.z);
- sensores=sensores+[atracao_recurso(comida_esquerda,o.comida)];sensores=sensores+[atracao_recurso(comida_direita,o.comida)];
- sensores=sensores+[atracao_recurso(agua_esquerda,o.agua)];sensores=sensores+[atracao_recurso(agua_direita,o.agua)];
- sensores=sensores+[limitar((4.8-p.z)/4.8,0.0,1.0)];sensores=sensores+[limitar((4.8+p.x)/4.8,0.0,1.0)];sensores=sensores+[limitar((4.8-p.x)/4.8,0.0,1.0)];sensores=sensores+[limitar(p.y/3.0,0.0,1.0)];sensores=sensores+[limitar((3.0-p.y)/3.0,0.0,1.0)];sensores=sensores+[limitar((4.8+p.z)/4.8,0.0,1.0)];
- sensores=sensores+[0.0];sensores=sensores+[limitar(o.fisica.rotacao.x/1.5,-1.0,1.0)];sensores=sensores+[limitar(o.fisica.rotacao.z/1.5,-1.0,1.0)];sensores=sensores+[limitar(o.fisica.angular.y/4.0,-1.0,1.0)];
- var contato:d64=0.0;se(o.fisica.contato):{contato=1.0;};sensores=sensores+[contato];
- sensores=sensores+[o.fisiologia.energia];sensores=sensores+[o.fisiologia.agua];sensores=sensores+[o.fisiologia.fadiga];
- sensores=sensores+[limitar(v.z/4.0,-1.0,1.0)];sensores=sensores+[limitar(v.x/4.0,-1.0,1.0)];sensores=sensores+[limitar(v.y/4.0,-1.0,1.0)];
+ sensores=anexar_valor_lista_d64(sensores,atracao_recurso(comida_esquerda,o.comida));sensores=anexar_valor_lista_d64(sensores,atracao_recurso(comida_direita,o.comida));
+ sensores=anexar_valor_lista_d64(sensores,atracao_recurso(agua_esquerda,o.agua));sensores=anexar_valor_lista_d64(sensores,atracao_recurso(agua_direita,o.agua));
+ sensores=anexar_valor_lista_d64(sensores,limitar((4.8-p.z)/4.8,0.0,1.0));sensores=anexar_valor_lista_d64(sensores,limitar((4.8+p.x)/4.8,0.0,1.0));sensores=anexar_valor_lista_d64(sensores,limitar((4.8-p.x)/4.8,0.0,1.0));sensores=anexar_valor_lista_d64(sensores,limitar(p.y/3.0,0.0,1.0));sensores=anexar_valor_lista_d64(sensores,limitar((3.0-p.y)/3.0,0.0,1.0));sensores=anexar_valor_lista_d64(sensores,limitar((4.8+p.z)/4.8,0.0,1.0));
+ sensores=anexar_valor_lista_d64(sensores,0.0);sensores=anexar_valor_lista_d64(sensores,limitar(o.fisica.rotacao.x/1.5,-1.0,1.0));sensores=anexar_valor_lista_d64(sensores,limitar(o.fisica.rotacao.z/1.5,-1.0,1.0));sensores=anexar_valor_lista_d64(sensores,limitar(o.fisica.angular.y/4.0,-1.0,1.0));
+ var contato:d64=0.0;se(o.fisica.contato):{contato=1.0;};sensores=anexar_valor_lista_d64(sensores,contato);
+ sensores=anexar_valor_lista_d64(sensores,o.fisiologia.energia);sensores=anexar_valor_lista_d64(sensores,o.fisiologia.agua);sensores=anexar_valor_lista_d64(sensores,o.fisiologia.fadiga);
+ sensores=anexar_valor_lista_d64(sensores,limitar(v.z/4.0,-1.0,1.0));sensores=anexar_valor_lista_d64(sensores,limitar(v.x/4.0,-1.0,1.0));sensores=anexar_valor_lista_d64(sensores,limitar(v.y/4.0,-1.0,1.0));
  retornar sensores;
 };
 
@@ -95,7 +95,7 @@ publico funcao avancar_simulacao(s:Simulacao,dt:d64)->Simulacao:{
  var amostra:ResultadoAcao=amostrar_acao(s.cerebro,estado);
  var rede:RedeNeuronal=passo_rede(s.rede,estado,dt,amostra.politica.dopamina);
  var acoes:lista_d64=[];var motor:u64=0;
- enquanto(motor<10):{acoes=acoes+[limitar(amostra.acoes[motor]*(1.0-s.participacao_lif)+rede.saidas[motor]*s.participacao_lif,-1.0,1.0)];motor=motor+1;};
+ enquanto(motor<10):{acoes=anexar_valor_lista_d64(acoes,limitar(amostra.acoes[motor)*(1.0-s.participacao_lif)+rede.saidas[motor]*s.participacao_lif,-1.0,1.0)];motor=motor+1;};
  var asa:d64=(acoes[0]+acoes[1])*0.5;
  var pernas:d64=(acoes[5]+acoes[6]+acoes[7])/3.0;
  var organismo:Organismo=passo_manual(s.organismo,dt,asa,pernas);
