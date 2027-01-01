@@ -1,5 +1,4 @@
 importar matematica(limitar);
-importar matematica(anexar_valor_lista_d64);
 
 publico constante TAMANHO_POPULACAO:u64=24;
 publico constante QUANTIDADE_GENES:u64=10;
