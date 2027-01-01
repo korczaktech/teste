@@ -522,11 +522,11 @@ function wireControls() {
     catch (error) { setStatus(`Falha ao configurar predador: ${error.message}`, "warning"); }
   });
   ui.save.addEventListener("click", async () => {
-    try { await api("/api/simulation/save", { method: "POST", body: "{}" }); setStatus("Pesos PPO e LIF salvos no diretório configurado", "ready"); }
+    try { const result = await api("/api/simulation/save", { method: "POST", body: "{}" }); setStatus(result.durable ? "Pesos PPO e LIF salvos automaticamente no MongoDB Atlas" : "Pesos salvos apenas no armazenamento local", result.durable ? "ready" : "warning"); }
     catch (error) { setStatus(`Falha ao salvar: ${error.message}`, "warning"); }
   });
   ui.load.addEventListener("click", async () => {
-    try { await api("/api/simulation/load", { method: "POST", body: "{}" }); await requestSnapshot(); setStatus("Pesos PPO e LIF carregados", "ready"); }
+    try { const result = await api("/api/simulation/load", { method: "POST", body: "{}" }); await requestSnapshot(); setStatus(result.durable ? "Pesos PPO e LIF restaurados do MongoDB Atlas" : "Pesos PPO e LIF carregados do armazenamento local", "ready"); }
     catch (error) { setStatus(`Falha ao carregar: ${error.message}`, "warning"); }
   });
 }
