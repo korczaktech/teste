@@ -3,8 +3,8 @@ importar matematica(limitar);
 publico constante TAMANHO_POPULACAO:u64=24;
 publico constante QUANTIDADE_GENES:u64=10;
 
-funcao anexar_lista_d64(valores:lista_d64,novos:lista_d64)->lista_d64:{retornar valores+novos;};
-funcao anexar_lista_lista_d64(valores:lista_lista_d64,novos:lista_lista_d64)->lista_lista_d64:{retornar valores+novos;};
+
+
 
 publico estrutura Evolucao:{populacao:lista_lista_d64,fitness:lista_d64,melhor:lista_d64,geracao:u64,seed:u64,melhor_fitness:d64;};
 
