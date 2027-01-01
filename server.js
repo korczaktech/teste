@@ -5,6 +5,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import readline from "node:readline";
+import { createMongoPersistence } from "./mongo-persistence.js";
 
 const PORT = Number(process.env.PORT || 10000);
 const HOST = "0.0.0.0";
@@ -161,6 +162,10 @@ export function createAppServer(options = {}) {
   let brainBlend = 0;
   let runtime = options.worker;
   let runtimeState = "unavailable";
+  let persistence = options.persistence || null;
+  let dirty = false;
+  let lastSavedAt = null;
+  let saveTimer = null;
   if (runtime === undefined) {
     try {
       runtime = options.workerFactory ? options.workerFactory() : new NebulaWorker();
@@ -169,13 +174,58 @@ export function createAppServer(options = {}) {
     }
   }
   let runtimeReady = Promise.resolve(null);
+  const persistState = async () => {
+    if (!runtime) throw new Error("Processo Nebula indisponível.");
+    await runtimeReady;
+    const saved = await runtime.request(`SAVE|${stateDirectory}`);
+    if (saved !== "OK|SAVE") throw new Error(`Falha ao serializar estado Nebula: ${saved}`);
+    if (persistence) {
+      await persistence.save(stateDirectory, { learningRate, brainBlend });
+    }
+    dirty = false;
+    lastSavedAt = new Date().toISOString();
+    return { saved: true, durable: Boolean(persistence), savedAt: lastSavedAt };
+  };
+  const restoreState = async () => {
+    if (!persistence) return null;
+    const restored = await persistence.load(stateDirectory);
+    if (!restored) return null;
+    if (Number.isFinite(restored.learningRate)) learningRate = normalizeLearningRate(restored.learningRate);
+    if (Number.isFinite(restored.brainBlend)) brainBlend = normalizeBlend(restored.brainBlend);
+    const rateResult = await runtime.request(`RATE|${learningRate}`);
+    const blendResult = await runtime.request(`BLEND|${brainBlend}`);
+    if (rateResult !== "OK|RATE" || blendResult !== "OK|BLEND") {
+      throw new Error("Não foi possível restaurar a configuração de treinamento.");
+    }
+    const loaded = await runtime.request(`LOAD|${stateDirectory}`);
+    if (loaded !== "OK|LOAD") throw new Error(`Falha ao restaurar pesos persistidos: ${loaded}`);
+    return parseNebulaSnapshot(await runtime.request("SNAPSHOT"));
+  };
   if (runtime) {
     runtimeState = "starting";
-    runtimeReady = runtime.request(`INIT|${learningRate}|${brainBlend}`).then(line => {
-      const snapshot = parseNebulaSnapshot(line);
+    runtimeReady = (async () => {
+      let snapshot = parseNebulaSnapshot(await runtime.request(`INIT|${learningRate}|${brainBlend}`));
+      if (!persistence && options.persistenceFactory) persistence = await options.persistenceFactory();
+      if (!persistence && process.env.MONGODB_URI) {
+        persistence = createMongoPersistence({
+          uri: process.env.MONGODB_URI,
+          database: process.env.MONGODB_DB || "Drosophila",
+          collection: process.env.MONGODB_COLLECTION || "training_state",
+        });
+      }
+      if (persistence?.connect) await persistence.connect();
+      if (persistence) snapshot = (await restoreState()) || snapshot;
       runtimeState = "live";
+      if (persistence) {
+        saveTimer = setInterval(() => {
+          if (dirty && runtimeState === "live") {
+            persistState().catch(error => console.error("Falha no autosave do treinamento:", error.message));
+          }
+        }, 30000);
+        saveTimer.unref?.();
+      }
       return snapshot;
-    });
+    })();
     runtimeReady.catch(error => {
       runtimeState = "failed";
       console.error("Falha ao inicializar o núcleo Nebula:", error);
@@ -194,11 +244,12 @@ export function createAppServer(options = {}) {
 
     try {
       if (url.pathname === "/healthz" && req.method === "GET") {
-        sendJson(res, 200, {
-          ok: true,
+        sendJson(res, runtimeState === "live" ? 200 : 503, {
+          ok: runtimeState === "live",
           service: "drosophila-simulation-backend",
           mode: runtimeState === "live" ? "nebula-live" : runtimeState === "starting" ? "nebula-starting" : runtimeState === "failed" ? "nebula-failed" : "nebula-not-built",
           simulationAuthority: runtimeState === "live" ? "nebula" : "unavailable",
+          persistence: persistence ? "mongodb" : "local-only",
         });
         return;
       }
@@ -209,7 +260,13 @@ export function createAppServer(options = {}) {
           learningRateRange: [MIN_LEARNING_RATE, MAX_LEARNING_RATE],
           brainBlend,
           simulationAuthority: runtimeState === "live" ? "nebula" : "unavailable",
+          persistence: persistence ? "mongodb" : "local-only",
         });
+        return;
+      }
+
+      if (url.pathname === "/api/persistence/status" && req.method === "GET") {
+        sendJson(res, 200, { configured: Boolean(persistence), provider: persistence ? "mongodb" : "local-filesystem", durable: Boolean(persistence), dirty, lastSavedAt });
         return;
       }
 
@@ -221,6 +278,7 @@ export function createAppServer(options = {}) {
           if (result !== "OK|RATE") throw new Error(`Resposta inesperada ao configurar taxa: ${result}`);
         }
         learningRate = nextRate;
+        dirty = true;
         sendJson(res, 200, { learningRate, applied: runtimeState === "live" });
         return;
       }
@@ -232,6 +290,7 @@ export function createAppServer(options = {}) {
         const result = await runtime.request(`BLEND|${nextBlend}`);
         if (result !== "OK|BLEND") throw new Error(`Resposta inesperada ao configurar blend: ${result}`);
         brainBlend = nextBlend;
+        dirty = true;
         sendJson(res, 200, { brainBlend });
         return;
       }
@@ -245,6 +304,7 @@ export function createAppServer(options = {}) {
         }
         await runtimeReady;
         const line = await runtime.request(`STEP|${steps}|0.0166666667`);
+        dirty = true;
         sendJson(res, 200, parseNebulaSnapshot(line));
         return;
       }
@@ -259,6 +319,7 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/simulation/episode" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
+        dirty = true;
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request("EPISODE")));
         return;
       }
@@ -266,6 +327,7 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/simulation/reset" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
+        dirty = true;
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request("RESET")));
         return;
       }
@@ -277,6 +339,7 @@ export function createAppServer(options = {}) {
         if (!Number.isInteger(generations) || generations < 1 || generations > 1000000) {
           return sendJson(res, 400, { error: "generations deve ser inteiro entre 1 e 1000000." });
         }
+        dirty = true;
         sendJson(res, 200, parseEvolution(await runtime.request(`EVOLVE|${generations}`)));
         return;
       }
@@ -290,6 +353,7 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/environment/food" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
+        dirty = true;
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request("FOOD")));
         return;
       }
@@ -297,6 +361,7 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/environment/water" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
+        dirty = true;
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request("WATER")));
         return;
       }
@@ -309,6 +374,7 @@ export function createAppServer(options = {}) {
         const power = Number(payload.power);
         if (!Number.isFinite(power) || power < 0 || power > 8) return sendJson(res, 400, { error: "power deve estar entre 0 e 8." });
         await runtimeReady;
+        dirty = true;
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request(`WIND|${active ? 1 : 0}|${power}`)));
         return;
       }
@@ -318,21 +384,29 @@ export function createAppServer(options = {}) {
         const payload = await readJson(req);
         if (typeof payload.active !== "boolean") return sendJson(res, 400, { error: "active deve ser booleano." });
         await runtimeReady;
+        dirty = true;
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request(`PREDATOR|${payload.active ? 1 : 0}`)));
         return;
       }
 
       if (url.pathname === "/api/simulation/save" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
-        const result = await runtime.request(`SAVE|${stateDirectory}`);
-        sendJson(res, result === "OK|SAVE" ? 200 : 502, { saved: result === "OK|SAVE" });
+        const result = await persistState();
+        sendJson(res, 200, result);
         return;
       }
 
       if (url.pathname === "/api/simulation/load" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
-        const result = await runtime.request(`LOAD|${stateDirectory}`);
-        sendJson(res, result === "OK|LOAD" ? 200 : 502, { loaded: result === "OK|LOAD" });
+        if (persistence) {
+          const restored = await restoreState();
+          if (!restored) return sendJson(res, 404, { error: "no_persisted_training_state" });
+          dirty = false;
+          sendJson(res, 200, { loaded: true, durable: true, snapshot: restored });
+        } else {
+          const result = await runtime.request(`LOAD|${stateDirectory}`);
+          sendJson(res, result === "OK|LOAD" ? 200 : 502, { loaded: result === "OK|LOAD", durable: false });
+        }
         return;
       }
 
@@ -343,12 +417,28 @@ export function createAppServer(options = {}) {
     }
   });
 
-  server.on("close", () => runtime?.close?.());
+  server.on("close", () => {
+    if (saveTimer) clearInterval(saveTimer);
+    void (async () => {
+      try {
+        if (persistence && dirty && runtimeState === "live") await persistState();
+      } catch (error) {
+        console.error("Falha ao salvar treinamento durante encerramento:", error.message);
+      } finally {
+        runtime?.close?.();
+        await persistence?.close?.();
+      }
+    })();
+  });
   return server;
 }
 
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
-  createAppServer().listen(PORT, HOST, () => {
+  const server = createAppServer();
+  server.listen(PORT, HOST, () => {
     console.log(`Drosophila backend listening on ${HOST}:${PORT}`);
   });
+  const shutdown = () => server.close();
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
 }
