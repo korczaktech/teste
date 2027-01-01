@@ -23,7 +23,7 @@ importar evolucao(proxima_geracao);
 importar evolucao(avaliar_populacao);
 
 funcao ler_linha_entrada()->texto:{retornar ler_linha_entrada();};
-funcao escrever_linha_resposta(valor:texto)->vazio:{escrever_linha_resposta(valor);};
+funcao escrever_linha_saida(valor:texto)->vazio:{escrever_linha_saida(valor);};
 
 funcao campo(linha:texto,alvo:u64)->texto:{
  var posicao:u64=0;var indice:u64=0;var resultado:texto="";var tamanho:u64=tamanho_bytes_texto(linha);
@@ -55,7 +55,7 @@ funcao snapshot(s:Simulacao)->texto:{
 publico funcao principal()->i32:{
  var sim:Simulacao=simulacao_nova(0.0003);
  var evolucao:Evolucao=avaliar_populacao(evolucao_nova(12648430));
- escrever_linha_resposta("READY");
+ escrever_linha_saida("READY");
  var ativo:booleano=verdadeiro;
  enquanto(ativo):{
   var linha:texto=ler_linha_entrada();
@@ -65,24 +65,24 @@ publico funcao principal()->i32:{
    se(comando=="INIT"):{
     sim.cerebro=configurar_taxa(sim.cerebro,limitar(numero(campo(linha,1)),0.000001,0.01));
     sim=definir_participacao_lif(sim,numero(campo(linha,2)));
-    escrever_linha_resposta(snapshot(sim));
+    escrever_linha_saida(snapshot(sim));
    };
    se(comando=="STEP"):{
     var quantidade:d64=limitar(numero(campo(linha,1)),1.0,240.0);
     var dt:d64=limitar(numero(campo(linha,2)),0.001,0.05);
     enquanto(quantidade>0.0 e sim.organismo.fisiologia.vivo):{sim=avancar_simulacao(sim,dt);quantidade=quantidade-1.0;};
-    escrever_linha_resposta(snapshot(sim));
+    escrever_linha_saida(snapshot(sim));
    };
-   se(comando=="RATE"):{sim.cerebro=configurar_taxa(sim.cerebro,numero(campo(linha,1)));escrever_linha_resposta("OK|RATE");};
-   se(comando=="BLEND"):{sim=definir_participacao_lif(sim,numero(campo(linha,1)));escrever_linha_resposta("OK|BLEND");};
-   se(comando=="RESET"):{sim=resetar_simulacao(sim);escrever_linha_resposta(snapshot(sim));};
-   se(comando=="EPISODE"):{sim=reiniciar_episodio(sim);escrever_linha_resposta(snapshot(sim));};
-   se(comando=="SAVE"):{se(salvar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro)):{escrever_linha_resposta("OK|SAVE");};senao:{escrever_linha_resposta("ERR|SAVE");};};
-   se(comando=="LOAD"):{sim.cerebro=carregar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro);escrever_linha_resposta("OK|LOAD");};
-   se(comando=="EVOLVE"):{var quantidade:d64=limitar(numero(campo(linha,1)),1.0,1000000.0);enquanto(quantidade>0.0):{evolucao=proxima_geracao(evolucao);quantidade=quantidade-1.0;};escrever_linha_resposta(snapshot_evolucao(evolucao));};
-   se(comando=="EVOLUTION_BEST"):{escrever_linha_resposta(snapshot_evolucao(evolucao));};
-   se(comando=="SNAPSHOT"):{escrever_linha_resposta(snapshot(sim));};
-   se(comando=="STOP"):{escrever_linha_resposta("BYE");ativo=falso;};
+   se(comando=="RATE"):{sim.cerebro=configurar_taxa(sim.cerebro,numero(campo(linha,1)));escrever_linha_saida("OK|RATE");};
+   se(comando=="BLEND"):{sim=definir_participacao_lif(sim,numero(campo(linha,1)));escrever_linha_saida("OK|BLEND");};
+   se(comando=="RESET"):{sim=resetar_simulacao(sim);escrever_linha_saida(snapshot(sim));};
+   se(comando=="EPISODE"):{sim=reiniciar_episodio(sim);escrever_linha_saida(snapshot(sim));};
+   se(comando=="SAVE"):{se(salvar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro)):{escrever_linha_saida("OK|SAVE");};senao:{escrever_linha_saida("ERR|SAVE");};};
+   se(comando=="LOAD"):{sim.cerebro=carregar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro);escrever_linha_saida("OK|LOAD");};
+   se(comando=="EVOLVE"):{var quantidade:d64=limitar(numero(campo(linha,1)),1.0,1000000.0);enquanto(quantidade>0.0):{evolucao=proxima_geracao(evolucao);quantidade=quantidade-1.0;};escrever_linha_saida(snapshot_evolucao(evolucao));};
+   se(comando=="EVOLUTION_BEST"):{escrever_linha_saida(snapshot_evolucao(evolucao));};
+   se(comando=="SNAPSHOT"):{escrever_linha_saida(snapshot(sim));};
+   se(comando=="STOP"):{escrever_linha_saida("BYE");ativo=falso;};
   };
  };
  retornar 0;
