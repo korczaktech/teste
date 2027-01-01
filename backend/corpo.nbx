@@ -4,3 +4,8 @@ publico estrutura Motores:{asa_esquerda:d64,asa_direita:d64,perna_frontal_esquer
 publico funcao limitar_motor(v:d64)->d64:{retornar limitar(v,-1.0,1.0);};
 publico funcao forca_asa(comando:d64,fadiga:d64)->d64:{retornar limitar_motor(comando)*(1.0-limitar(fadiga,0.0,1.0));};
 publico funcao passo_pernas(m:Motores,fadiga:d64)->Vetor3:{var escala:d64=1.0-limitar(fadiga,0.0,1.0);var esquerda:d64=(m.perna_frontal_esquerda+m.perna_media_esquerda+m.perna_traseira_esquerda)/3.0;var direita:d64=(m.perna_frontal_direita+m.perna_media_direita+m.perna_traseira_direita)/3.0;retornar Vetor3(x=(esquerda+direita)*0.4*escala,y=0.0,z=(direita-esquerda)*0.2*escala);};
+publico funcao impulso_pernas(frente:d64,meio:d64,tras:d64,fadiga:d64)->Vetor3:{
+ var escala:d64=1.0-limitar(fadiga,0.0,1.0);
+ var drive:d64=(frente+meio+tras)/3.0;
+ retornar Vetor3(x=drive*0.8*escala,y=0.0,z=0.0);
+};
