@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createAppServer, parseNebulaSnapshot, parseEvolution } from "../server.js";
 
 function snapshotLine(step = 12) {
-  return ["SNAP", step, 2.5, 0.8, 0.7, 0.2, 1, 1.2, -0.5, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 2, 4, 90, 11, 0.0003, 0.2, 1, 10.5, 64, 2, 0.1, 2, -2, 0.1, -2, 1, 2, 0, 2, 2, 0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4, 0.5, -0.5].join("|");
+  return ["SNAP", step, 2.5, 0.8, 0.7, 0.2, 1, 1.2, -0.5, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 2, 4, 90, 11, 0.0003, 0.2, 1, 10.5, 64, 2, 0.1, 2, -2, 0.1, -2, 1, 2, 0, 2, 2, 0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4, 0.5, -0.5, 0.05, 123].join("|");
 }
 
 test("snapshot Nebula é validado e convertido para o contrato HTTP", () => {
@@ -13,6 +13,8 @@ test("snapshot Nebula é validado e convertido para o contrato HTTP", () => {
   assert.equal(snapshot.energy, 0.8);
   assert.equal(snapshot.alive, true);
   assert.equal(snapshot.motors.length, 10);
+  assert.equal(snapshot.imitationError, 0.05);
+  assert.equal(snapshot.imitationUpdates, 123);
   assert.equal(snapshot.wind.active, true);
   assert.equal(snapshot.wind.power, 2);
   assert.equal(snapshot.resting, false);
