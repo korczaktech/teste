@@ -6,7 +6,7 @@ publico funcao principal()->i32:{
  var simulacao:Simulacao=simulacao_nova(0.0003);
  var indice:u64=0;
  enquanto(indice<24):{simulacao=avancar_simulacao(simulacao,0.0166666667);indice=indice+1;};
- se(simulacao.passos!=24 ou simulacao.cerebro.passos==0 ou simulacao.rede.disparos_totais==0 ou simulacao.rede.atualizacoes_imitacao==0):{exibir("NEBULA_AUTONOMOUS_FAIL");retornar 1;};
+ se(simulacao.passos!=24 ou simulacao.cerebro.passos==0 ou simulacao.rede.disparos_totais==0 ou simulacao.rede.atualizacoes_imitacao==0 ou simulacao.fadiga_canais[0]<0.0 ou simulacao.fadiga_canais[0]>0.96 ou simulacao.idade_evento>32):{exibir("NEBULA_AUTONOMOUS_FAIL");retornar 1;};
  exibir("NEBULA_AUTONOMOUS_OK");
  exibir("steps=24");
  retornar 0;
