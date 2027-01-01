@@ -2,7 +2,7 @@ importar cerebro(PoliticaPPO);
 importar matematica(texto_de_d64);
 importar matematica(converter_d64);
 importar matematica(tamanho_bytes_texto);
-importar matematica(caractere_em_byte);
+importar matematica(simbolo_em_byte);
 importar matematica(car_para_texto);
 importar matematica(arquivo_existe);
 
@@ -11,9 +11,9 @@ publico estrutura ResultadoLeitura:{valor:d64,proximo:u64,ok:booleano;};
 funcao ler_numero(conteudo:texto,inicio:u64)->ResultadoLeitura:{
  var posicao:u64=inicio;var numero:texto="";var tamanho:u64=tamanho_bytes_texto(conteudo);var encontrou:booleano=falso;
  enquanto(posicao<tamanho e nao encontrou):{
-  var caractere:car=caractere_em_byte(conteudo,posicao);
-  se(caractere=='\n'):{encontrou=verdadeiro;};
-  senao:{numero=numero+car_para_texto(caractere);};
+  var simbolo:car=simbolo_em_byte(conteudo,posicao);
+  se(simbolo=='\n'):{encontrou=verdadeiro;};
+  senao:{numero=numero+car_para_texto(simbolo);};
   posicao=posicao+1;
  };
  var convertido=converter_d64(numero);
