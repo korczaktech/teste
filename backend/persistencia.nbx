@@ -25,16 +25,16 @@ funcao ler_numero(conteudo:texto,inicio:u64)->ResultadoLeitura:{
 };
 
 publico funcao serializar_configuracao(taxa:d64)->texto:{
- retornar "NEBULA-PPO-1\\n"+texto_de_d64(taxa)+"\\n";
+ retornar "NEBULA-PPO-1\n"+texto_de_d64(taxa)+"\n";
 };
 
 publico funcao serializar_cerebro(p:PoliticaPPO)->texto:{
- var conteudo:texto="NEBULA_PPO_1\\n";
- conteudo=conteudo+texto_de_d64(p.taxa)+"\\n"+texto_de_d64(p.sigma)+"\\n"+texto_de_d64(p.gamma)+"\\n"+texto_de_d64(p.clip)+"\\n"+texto_de_d64(p.recompensa_total)+"\\n"+texto_de_d64(p.dopamina)+"\\n"+texto_de_d64(p.bias_critico)+"\\n";
+ var conteudo:texto="NEBULA_PPO_1\n";
+ conteudo=conteudo+texto_de_d64(p.taxa)+"\n"+texto_de_d64(p.sigma)+"\n"+texto_de_d64(p.gamma)+"\n"+texto_de_d64(p.clip)+"\n"+texto_de_d64(p.recompensa_total)+"\n"+texto_de_d64(p.dopamina)+"\n"+texto_de_d64(p.bias_critico)+"\n";
  var indice:u64=0;
- enquanto(indice<210):{conteudo=conteudo+texto_de_d64(p.pesos_ator[indice])+"\\n";indice=indice+1;};
- indice=0;enquanto(indice<10):{conteudo=conteudo+texto_de_d64(p.bias_ator[indice])+"\\n";indice=indice+1;};
- indice=0;enquanto(indice<21):{conteudo=conteudo+texto_de_d64(p.pesos_critico[indice])+"\\n";indice=indice+1;};
+ enquanto(indice<210):{conteudo=conteudo+texto_de_d64(p.pesos_ator[indice])+"\n";indice=indice+1;};
+ indice=0;enquanto(indice<10):{conteudo=conteudo+texto_de_d64(p.bias_ator[indice])+"\n";indice=indice+1;};
+ indice=0;enquanto(indice<21):{conteudo=conteudo+texto_de_d64(p.pesos_critico[indice])+"\n";indice=indice+1;};
  retornar conteudo;
 };
 
