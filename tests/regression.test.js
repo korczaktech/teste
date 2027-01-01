@@ -478,6 +478,6 @@ test("interface usa o cliente remoto e não inicia física local",()=>{
   const remote=fs.readFileSync(path.join(root,"src/remote.js"),"utf8");
   assert.ok(html.includes('src="src/remote.js"'));
   assert.match(remote,/\/api\/simulation\/step/);
-  assert.match(remote,/simulationAuthority !== "nebula"/);
+  assert.match(remote,/health\.simulationAuthority === "nebula"/);
   assert.doesNotMatch(remote,/RAPIER|tf\.train|world\.step/);
 });
