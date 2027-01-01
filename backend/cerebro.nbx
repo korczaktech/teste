@@ -4,8 +4,8 @@ publico constante QUANTIDADE_SENSORES:u64=21;
 publico constante QUANTIDADE_MOTORES:u64=10;
 publico constante TAMANHO_LOTE:u64=16;
 
-funcao anexar_lista_d64(valores:lista_d64,novos:lista_d64)->lista_d64:{retornar valores+novos;};
-funcao anexar_valor_lista_u64(valores:lista_u64,valor:u64)->lista_u64:{retornar valores+[valor];};
+
+
 
 publico estrutura PoliticaPPO:{
  pesos_ator:lista_d64,
