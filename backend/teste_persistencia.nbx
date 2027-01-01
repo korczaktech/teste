@@ -1,7 +1,5 @@
 importar cerebro(PoliticaPPO);
 importar cerebro(politica_nova);
-importar matematica(salvar_lista_d64);
-importar matematica(carregar_lista_d64);
 importar persistencia(salvar_cerebro);
 importar persistencia(carregar_cerebro);
 
@@ -9,7 +7,7 @@ publico funcao principal()->i32:{
  var pesos:lista_d64=[201.5,-13.25,0.125];
  se(nao salvar_lista_d64("/tmp/nebula-lif-test.weights",pesos)):{exibir("NEBULA_PERSISTENCE_FAIL");retornar 1;};
  var pesos_carregados:lista_d64=carregar_lista_d64("/tmp/nebula-lif-test.weights");
- se(pesos_carregados[0]<201.49 ou pesos_carregados[0]>201.51 ou pesos_carregados[1]<-13.26 ou pesos_carregados[1]>-13.24 ou pesos_carregados[2]<0.124 ou pesos_carregados[2]>0.126):{exibir("NEBULA_PERSISTENCE_FAIL");retornar 1;};
+ se(pesos_carregados[0]<201.49 ou pesos_carregados[0]>201.51 ou pesos_carregados[1] < -13.26 ou pesos_carregados[1] > -13.24 ou pesos_carregados[2]<0.124 ou pesos_carregados[2]>0.126):{exibir("NEBULA_PERSISTENCE_FAIL");retornar 1;};
  var politica:PoliticaPPO=politica_nova(0.0003);
  politica.pesos_ator[0]=0.75;politica.bias_critico=1.5;
  se(nao salvar_cerebro("/tmp/nebula-ppo-test.bin",politica)):{exibir("NEBULA_PERSISTENCE_FAIL");retornar 1;};
