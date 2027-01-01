@@ -50,7 +50,10 @@ export function parseNebulaSnapshot(line) {
     totalReward: n(23), activeNeurons: n(24),
     food: { x: n(25), y: n(26), z: n(27) },
     water: { x: n(28), y: n(29), z: n(30) },
-    motors: fields.slice(31, 41).map((value, index) => {
+    wind: { active: n(31) === 1, power: n(32) },
+    predator: { active: n(33) === 1, x: n(34), z: n(35) },
+    resting: n(36) === 1,
+    motors: fields.slice(37, 47).map((value, index) => {
       const number = Number(value);
       if (!Number.isFinite(number)) throw new Error(`Canal motor inválido: ${index}.`);
       return number;
