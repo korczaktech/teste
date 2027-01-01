@@ -21,7 +21,6 @@ importar cerebro(ResultadoAcao);
 importar cerebro(politica_nova);
 importar cerebro(amostrar_acao);
 importar cerebro(registrar_transicao);
-importar cerebro(politica_nova);
 importar matematica(limitar);
 
 publico estrutura Simulacao:{
