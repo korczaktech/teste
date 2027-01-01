@@ -36,7 +36,8 @@ async function api(path, options = {}) {
 
 function setStatus(message, kind = "ready") {
   ui.status.textContent = message;
-  ui.statusDot.className = kind;
+  ui.status.parentElement.classList.remove("ready", "warning");
+  ui.status.parentElement.classList.add(kind);
 }
 
 function createFly() {
@@ -412,10 +413,10 @@ async function runEvolution() {
     state.evolution = result;
     setText("evolution-progress", result.generation.toLocaleString("pt-BR"));
     setText("evolution-fitness", result.fitness.toFixed(4));
-    setText("evolution-survival", result.genes[7].toFixed(3));
-    setText("evolution-food-estimate", result.genes[5].toFixed(3));
-    setText("evolution-water-estimate", result.genes[6].toFixed(3));
-    setText("evolution-flight", (result.genes[0] * 0.55 + result.genes[1] * 0.45).toFixed(3));
+    setText("evolution-survival", result.estimates.survival.toFixed(3));
+    setText("evolution-food-estimate", result.estimates.food.toFixed(3));
+    setText("evolution-water-estimate", result.estimates.water.toFixed(3));
+    setText("evolution-flight", result.estimates.flight.toFixed(3));
     setText("evolution-status", "Heurística concluída · sem teste físico");
     setText("evolution-test-status", "Não validado fisicamente");
     setStatus("Triagem heurística concluída; comportamento não validado", "ready");
@@ -482,7 +483,7 @@ function wireControls() {
   ui.evolutionStart.addEventListener("click", runEvolution);
   ui.evolutionExport.addEventListener("click", exportBestGenome);
   ui.save.addEventListener("click", async () => {
-    try { await api("/api/simulation/save", { method: "POST", body: "{}" }); setStatus("Pesos PPO salvos no armazenamento da instância", "ready"); }
+    try { await api("/api/simulation/save", { method: "POST", body: "{}" }); setStatus("Pesos PPO salvos na instância atual; armazenamento temporário", "ready"); }
     catch (error) { setStatus(`Falha ao salvar: ${error.message}`, "warning"); }
   });
   ui.load.addEventListener("click", async () => {
