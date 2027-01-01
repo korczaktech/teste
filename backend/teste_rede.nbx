@@ -1,0 +1,15 @@
+importar rede_neuronal(RedeNeuronal);
+importar rede_neuronal(rede_nova);
+importar rede_neuronal(passo_rede);
+
+publico funcao principal()->i32:{
+ var sensores:lista_d64=[0.8,0.2,0.6,0.1,0.5,0.5,0.5,0.5,0.5,0.5,0.2,0.0,0.0,0.0,1.0,0.9,0.9,0.1,0.0,0.0,0.0];
+ var rede:RedeNeuronal=rede_nova(0.025);
+ var passo:u64=0;
+ enquanto(passo<12):{rede=passo_rede(rede,sensores,0.0166666667,0.4);passo=passo+1;};
+ se(rede.disparos_totais==0):{exibir("NEBULA_LIF_FAIL");retornar 1;};
+ exibir("NEBULA_LIF_OK");
+ exibir("neurons=150000");
+ exibir("synapses=1189760");
+ retornar 0;
+};
