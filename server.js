@@ -207,7 +207,7 @@ export function createAppServer(options = {}) {
           learningRate,
           learningRateRange: [MIN_LEARNING_RATE, MAX_LEARNING_RATE],
           brainBlend,
-          simulationAuthority: runtime ? "nebula" : "unavailable",
+          simulationAuthority: runtimeState === "live" ? "nebula" : "unavailable",
         });
         return;
       }
@@ -220,7 +220,7 @@ export function createAppServer(options = {}) {
           if (result !== "OK|RATE") throw new Error(`Resposta inesperada ao configurar taxa: ${result}`);
         }
         learningRate = nextRate;
-        sendJson(res, 200, { learningRate, applied: Boolean(runtime) });
+        sendJson(res, 200, { learningRate, applied: runtimeState === "live" });
         return;
       }
 
