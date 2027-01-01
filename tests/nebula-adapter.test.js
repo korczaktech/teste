@@ -41,7 +41,7 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
     },
     close() {},
   };
-  const server = createAppServer({ worker });
+  const server = createAppServer({ worker, stateDirectory: "/tmp/drosophila-adapter-test" });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
