@@ -53,6 +53,7 @@ try {
   if (ready !== "READY") throw new Error(`Handshake inesperado: ${ready}`);
   console.log("Handshake READY confirmado.");
 
+  await send("PING", "PONG", 30_000);
   await send("SNAPSHOT", "SNAP|", 30_000);
   await send("RATE|0.001", "OK|RATE", 30_000);
   await send("INIT|0.0003|0.5", "SNAP|", 30_000);

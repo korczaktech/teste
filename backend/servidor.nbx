@@ -42,7 +42,7 @@ funcao campo(linha:texto,alvo:u64)->texto:{
  enquanto(posicao<tamanho):{
   var unidade:texto=car_para_texto(caractere_em_byte(linha,posicao));
   se(unidade=="|"):{se(indice==alvo):{retornar resultado;};indice=indice+1;resultado="";};
-  senao:{resultado=resultado+unidade;};
+  se(unidade!="|"):{resultado=resultado+unidade;};
   posicao=posicao+1;
  };
  retornar resultado;
@@ -77,10 +77,12 @@ publico funcao principal()->i32:{
  enquanto(ativo):{
   var linha:texto=ler_linha_entrada();
   se(linha==""):{ativo=falso;};
-  senao:{
+  se(linha!=""):{
    var comando:texto=campo(linha,0);sequencia_comando=sequencia_comando+1;
    var envelope:Envelope=Envelope(versao=VERSAO_PROTOCOLO,tipo=comando,sequencia=sequencia_comando,payload=linha);
+   se(nao envelope_valido(envelope)):{escrever_linha_saida("ERR|PROTOCOL");};
    se(envelope_valido(envelope)):{
+   se(comando=="PING"):{escrever_linha_saida("PONG");};
    se(comando=="INIT"):{
     sim=configurar_taxa_aprendizado(sim,limitar(numero(campo(linha,1)),0.000001,0.01));
     sim=definir_participacao_lif(sim,numero(campo(linha,2)));
@@ -100,14 +102,13 @@ publico funcao principal()->i32:{
    se(comando=="PREDATOR"):{var ativo_predador:booleano=campo(linha,1)=="1";sim=configurar_predador(sim,ativo_predador);escrever_linha_saida(snapshot(sim));};
    se(comando=="RESET"):{sim=resetar_simulacao(sim);escrever_linha_saida(snapshot(sim));};
    se(comando=="EPISODE"):{sim=reiniciar_episodio(sim);escrever_linha_saida(snapshot(sim));};
-   se(comando=="SAVE"):{var diretorio:texto=campo(linha,1);var caminho_ppo:texto=diretorio+"/drosophila-ppo.weights";var caminho_lif:texto=diretorio+"/drosophila-lif.weights";var salvo:booleano=salvar_cerebro(caminho_ppo,sim.cerebro);salvo=salvo e salvar_pesos_lif(caminho_lif,sim.rede);se(salvo):{escrever_linha_saida("OK|SAVE");};senao:{escrever_linha_saida("ERR|SAVE");};};
-   se(comando=="LOAD"):{var diretorio:texto=campo(linha,1);var caminho_ppo:texto=diretorio+"/drosophila-ppo.weights";var caminho_lif:texto=diretorio+"/drosophila-lif.weights";se(arquivo_existe(caminho_ppo) e arquivo_existe(caminho_lif)):{sim.cerebro=carregar_cerebro(caminho_ppo,sim.cerebro);sim.rede=carregar_pesos_lif(caminho_lif,sim.rede);escrever_linha_saida("OK|LOAD");};senao:{escrever_linha_saida("ERR|NO_SAVE");};};
+   se(comando=="SAVE"):{var diretorio:texto=campo(linha,1);var caminho_ppo:texto=diretorio+"/drosophila-ppo.weights";var caminho_lif:texto=diretorio+"/drosophila-lif.weights";var salvo:booleano=salvar_cerebro(caminho_ppo,sim.cerebro);salvo=salvo e salvar_pesos_lif(caminho_lif,sim.rede);se(salvo):{escrever_linha_saida("OK|SAVE");};se(nao salvo):{escrever_linha_saida("ERR|SAVE");};};
+   se(comando=="LOAD"):{var diretorio:texto=campo(linha,1);var caminho_ppo:texto=diretorio+"/drosophila-ppo.weights";var caminho_lif:texto=diretorio+"/drosophila-lif.weights";se(arquivo_existe(caminho_ppo) e arquivo_existe(caminho_lif)):{sim.cerebro=carregar_cerebro(caminho_ppo,sim.cerebro);sim.rede=carregar_pesos_lif(caminho_lif,sim.rede);escrever_linha_saida("OK|LOAD");};se(nao (arquivo_existe(caminho_ppo) e arquivo_existe(caminho_lif))):{escrever_linha_saida("ERR|NO_SAVE");};};
    se(comando=="EVOLVE"):{var quantidade:d64=limitar(numero(campo(linha,1)),1.0,1000000.0);enquanto(quantidade>0.0):{evolucao=proxima_geracao(evolucao);quantidade=quantidade-1.0;};escrever_linha_saida(snapshot_evolucao(evolucao));};
    se(comando=="EVOLUTION_BEST"):{escrever_linha_saida(snapshot_evolucao(evolucao));};
    se(comando=="SNAPSHOT"):{escrever_linha_saida(snapshot(sim));};
    se(comando=="STOP"):{escrever_linha_saida("BYE");ativo=falso;};
    };
-   senao:{escrever_linha_saida("ERR|PROTOCOL");};
   };
  };
  retornar 0;

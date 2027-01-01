@@ -218,6 +218,8 @@ export function createAppServer(options = {}) {
   if (runtime) {
     runtimeState = "starting";
     runtimeReady = (async () => {
+      const pong = await runtime.request("PING");
+      if (pong !== "PONG") throw new Error(`Handshake de protocolo Nebula inválido: ${pong}`);
       let snapshot = parseNebulaSnapshot(await runtime.request(`INIT|${learningRate}|${brainBlend}`));
       console.log("Núcleo Nebula inicializado; snapshot inicial recebido.");
       if (!persistence && options.persistenceFactory) persistence = await options.persistenceFactory();
