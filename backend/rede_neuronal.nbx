@@ -154,9 +154,9 @@ publico funcao passo_rede(r:RedeNeuronal,sensores:lista_d64,dt:d64,dopamina:d64)
   };
   cursor=cursor+1;
  };
- var temp_dados:ponteiro<d64>=r.sinaptica;r.sinaptica=r.proxima_sinaptica;r.proxima_sinaptica=temp_dados;
- var temp_ativos:ponteiro<u64>=r.ativos;r.ativos=r.proximos;r.proximos=temp_ativos;
- var temp_mascara:ponteiro<u8>=r.ativo;r.ativo=r.proximo_ativo;r.proximo_ativo=temp_mascara;
+ var temp_dados:ponteiro<d64> = r.sinaptica;r.sinaptica=r.proxima_sinaptica;r.proxima_sinaptica=temp_dados;
+ var temp_ativos:ponteiro<u64> = r.ativos;r.ativos=r.proximos;r.proximos=temp_ativos;
+ var temp_mascara:ponteiro<u8> = r.ativo;r.ativo=r.proximo_ativo;r.proximo_ativo=temp_mascara;
  r.quantidade_ativos=r.quantidade_proximos;r.quantidade_proximos=0;
  r.disparos_totais=r.disparos_totais+disparos_no_passo;
  var canal_motor:u64=0;
