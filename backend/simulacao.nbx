@@ -95,7 +95,7 @@ publico funcao avancar_simulacao(s:Simulacao,dt:d64)->Simulacao:{
  var amostra:ResultadoAcao=amostrar_acao(s.cerebro,estado);
  var rede:RedeNeuronal=passo_rede(s.rede,estado,dt,amostra.politica.dopamina);
  var acoes:lista_d64=[];var motor:u64=0;
- enquanto(motor<10):{acoes=anexar_valor_lista_d64(acoes,limitar(amostra.acoes[motor)*(1.0-s.participacao_lif)+rede.saidas[motor]*s.participacao_lif,-1.0,1.0)];motor=motor+1;};
+ enquanto(motor<10):{acoes=anexar_valor_lista_d64(acoes,limitar(amostra.acoes[motor)*(1.0-s.participacao_lif)+rede.saidas[motor]*s.participacao_lif,-1.0,1.0));motor=motor+1;};
  var asa:d64=(acoes[0]+acoes[1])*0.5;
  var pernas:d64=(acoes[5]+acoes[6]+acoes[7])/3.0;
  var organismo:Organismo=passo_manual(s.organismo,dt,asa,pernas);
