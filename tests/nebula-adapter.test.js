@@ -30,6 +30,7 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
       if (command.startsWith("STEP|")) return snapshotLine(24);
       if (command === "SNAPSHOT" || command === "RESET" || command === "EPISODE") return snapshotLine(24);
       if (command.startsWith("EVOLVE|") || command === "EVOLUTION_BEST") return ["EVOLUTION", 12, 0.91, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].join("|");
+      if (command === "FOOD" || command === "WATER" || command.startsWith("WIND|") || command.startsWith("PREDATOR|")) return snapshotLine(24);
       if (command === "SAVE") return "OK|SAVE";
       if (command === "LOAD") return "OK|LOAD";
       throw new Error("comando desconhecido");
@@ -68,6 +69,27 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
       method: "POST", headers: { "content-type": "application/json" }, body: "{}",
     });
     assert.equal(episode.status, 200);
+
+    for (const endpoint of ["food", "water"]) {
+      const response = await fetch(`${base}/api/environment/${endpoint}`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+      });
+      assert.equal(response.status, 200);
+    }
+    const wind = await fetch(`${base}/api/environment/wind`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ active: true, power: 3.5 }),
+    });
+    assert.equal(wind.status, 200);
+    const predator = await fetch(`${base}/api/environment/predator`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ active: true }),
+    });
+    assert.equal(predator.status, 200);
+    assert.ok(commands.includes("FOOD"));
+    assert.ok(commands.includes("WATER"));
+    assert.ok(commands.includes("WIND|1|3.5"));
+    assert.ok(commands.includes("PREDATOR|1"));
 
     const evolution = await fetch(`${base}/api/evolution/run`, {
       method: "POST", headers: { "content-type": "application/json" },
