@@ -322,7 +322,7 @@ async function simulationLoop() {
   const now = performance.now();
   const elapsed = Math.max(1 / 60, (now - state.lastStepAt) / 1000);
   state.lastStepAt = now;
-  const maxBatch = Math.max(4, Math.min(60, Math.round(state.speed * 4)));
+  const maxBatch = 2;
   const steps = Math.max(1, Math.min(maxBatch, Math.round(elapsed * 60 * state.speed)));
   try {
     const snapshot = await stepBatch(steps);\n    if (!snapshot.alive && state.running && !state.training) {\n      setStatus("Ciclo de vida encerrado; iniciando nova geração com os pesos aprendidos.", "ready");\n      const nextGeneration = await api("/api/simulation/episode", { method: "POST", body: "{}" });\n      updateSnapshot(nextGeneration);\n      state.lastStepAt = performance.now();\n    }
