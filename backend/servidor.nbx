@@ -15,7 +15,6 @@ importar simulacao(reiniciar_episodio);
 importar simulacao(resetar_simulacao);
 importar simulacao(configurar_taxa_aprendizado);
 importar simulacao(definir_participacao_lif);
-importar simulacao(configurar_taxa_aprendizado);
 importar persistencia(salvar_cerebro);
 importar persistencia(carregar_cerebro);
 importar evolucao(Evolucao);
