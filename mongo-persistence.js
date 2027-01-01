@@ -10,14 +10,15 @@ const FILES = {
 };
 
 export class MongoTrainingPersistence {
-  constructor({ uri, database = "Drosophila", collection = "training_state" }) {
+  constructor({ uri, database = "Drosophila", collection = "training_state", clientFactory }) {
     if (!uri) throw new Error("MONGODB_URI não configurada.");
-    this.client = new MongoClient(uri, {
+    const clientOptions = {
       maxPoolSize: 2,
       serverSelectionTimeoutMS: 8000,
       retryWrites: true,
       promoteBuffers: true,
-    });
+    };
+    this.client = clientFactory ? clientFactory(uri, clientOptions) : new MongoClient(uri, clientOptions);
     this.databaseName = database;
     this.collectionName = collection;
     this.connected = false;
