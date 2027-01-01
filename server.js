@@ -164,7 +164,10 @@ export function createAppServer(options = {}) {
   let runtimeState = "unavailable";
   let persistence = options.persistence || null;
   let dirty = false;
+  let mutationVersion = 0;
+  let saveInFlight = null;
   let lastSavedAt = null;
+  const markDirty = () => { markDirty(); mutationVersion += 1; };
   let saveTimer = null;
   if (runtime === undefined) {
     try {
@@ -175,16 +178,25 @@ export function createAppServer(options = {}) {
   }
   let runtimeReady = Promise.resolve(null);
   const persistState = async () => {
-    if (!runtime) throw new Error("Processo Nebula indisponível.");
-    await runtimeReady;
-    const saved = await runtime.request(`SAVE|${stateDirectory}`);
-    if (saved !== "OK|SAVE") throw new Error(`Falha ao serializar estado Nebula: ${saved}`);
-    if (persistence) {
-      await persistence.save(stateDirectory, { learningRate, brainBlend });
+    if (saveInFlight) return saveInFlight;
+    saveInFlight = (async () => {
+      if (!runtime) throw new Error("Processo Nebula indisponível.");
+      await runtimeReady;
+      const versionAtStart = mutationVersion;
+      const saved = await runtime.request(`SAVE|${stateDirectory}`);
+      if (saved !== "OK|SAVE") throw new Error(`Falha ao serializar estado Nebula: ${saved}`);
+      if (persistence) {
+        await persistence.save(stateDirectory, { learningRate, brainBlend });
+      }
+      if (mutationVersion === versionAtStart) dirty = false;
+      lastSavedAt = new Date().toISOString();
+      return { saved: true, durable: Boolean(persistence), savedAt: lastSavedAt };
+    })();
+    try {
+      return await saveInFlight;
+    } finally {
+      saveInFlight = null;
     }
-    dirty = false;
-    lastSavedAt = new Date().toISOString();
-    return { saved: true, durable: Boolean(persistence), savedAt: lastSavedAt };
   };
   const restoreState = async () => {
     if (!persistence) return null;
@@ -229,7 +241,7 @@ export function createAppServer(options = {}) {
           if (dirty && runtimeState === "live") {
             persistState().catch(error => console.error("Falha no autosave do treinamento:", error.message));
           }
-        }, 30000);
+        }, 60000);
         saveTimer.unref?.();
       }
       return snapshot;
@@ -283,7 +295,7 @@ export function createAppServer(options = {}) {
       }
 
       if (url.pathname === "/api/persistence/status" && req.method === "GET") {
-        sendJson(res, 200, { configured: Boolean(persistence), provider: persistence ? "mongodb" : "local-filesystem", durable: Boolean(persistence), dirty, lastSavedAt });
+        sendJson(res, 200, { configured: Boolean(persistence), provider: persistence ? "mongodb" : "local-filesystem", durable: Boolean(persistence), dirty, saving: Boolean(saveInFlight), lastSavedAt });
         return;
       }
 
@@ -295,7 +307,7 @@ export function createAppServer(options = {}) {
           if (result !== "OK|RATE") throw new Error(`Resposta inesperada ao configurar taxa: ${result}`);
         }
         learningRate = nextRate;
-        dirty = true;
+        markDirty();
         sendJson(res, 200, { learningRate, applied: runtimeState === "live" });
         return;
       }
@@ -307,7 +319,7 @@ export function createAppServer(options = {}) {
         const result = await runtime.request(`BLEND|${nextBlend}`);
         if (result !== "OK|BLEND") throw new Error(`Resposta inesperada ao configurar blend: ${result}`);
         brainBlend = nextBlend;
-        dirty = true;
+        markDirty();
         sendJson(res, 200, { brainBlend });
         return;
       }
@@ -321,7 +333,7 @@ export function createAppServer(options = {}) {
         }
         await runtimeReady;
         const line = await runtime.request(`STEP|${steps}|0.0166666667`);
-        dirty = true;
+        markDirty();
         sendJson(res, 200, parseNebulaSnapshot(line));
         return;
       }
@@ -336,7 +348,7 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/simulation/episode" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
-        dirty = true;
+        markDirty();
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request("EPISODE")));
         return;
       }
@@ -344,7 +356,7 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/simulation/reset" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
-        dirty = true;
+        markDirty();
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request("RESET")));
         return;
       }
@@ -356,7 +368,7 @@ export function createAppServer(options = {}) {
         if (!Number.isInteger(generations) || generations < 1 || generations > 1000000) {
           return sendJson(res, 400, { error: "generations deve ser inteiro entre 1 e 1000000." });
         }
-        dirty = true;
+        markDirty();
         sendJson(res, 200, parseEvolution(await runtime.request(`EVOLVE|${generations}`)));
         return;
       }
@@ -370,7 +382,7 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/environment/food" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
-        dirty = true;
+        markDirty();
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request("FOOD")));
         return;
       }
@@ -378,7 +390,7 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/environment/water" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
-        dirty = true;
+        markDirty();
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request("WATER")));
         return;
       }
@@ -391,7 +403,7 @@ export function createAppServer(options = {}) {
         const power = Number(payload.power);
         if (!Number.isFinite(power) || power < 0 || power > 8) return sendJson(res, 400, { error: "power deve estar entre 0 e 8." });
         await runtimeReady;
-        dirty = true;
+        markDirty();
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request(`WIND|${active ? 1 : 0}|${power}`)));
         return;
       }
@@ -401,7 +413,7 @@ export function createAppServer(options = {}) {
         const payload = await readJson(req);
         if (typeof payload.active !== "boolean") return sendJson(res, 400, { error: "active deve ser booleano." });
         await runtimeReady;
-        dirty = true;
+        markDirty();
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request(`PREDATOR|${payload.active ? 1 : 0}`)));
         return;
       }
