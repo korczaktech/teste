@@ -532,7 +532,7 @@ function wireControls() {
 }
 
 async function waitForBackend() {
-  const deadline = Date.now() + 300000;
+  const deadline = Date.now() + 900000;
   let lastError = null;
   while (Date.now() < deadline) {
     try {
@@ -541,7 +541,7 @@ async function waitForBackend() {
       if (health.mode === "nebula-not-built" || health.mode === "nebula-failed") {
         throw new Error("O processo Nebula não está disponível no serviço.");
       }
-      setStatus("Aguardando inicialização do núcleo Nebula…", "ready");
+      setStatus("Inicializando a rede neural de 150 mil neurônios no backend…", "ready");
     } catch (error) {
       lastError = error;
       if (/não está disponível/.test(error.message)) throw error;
