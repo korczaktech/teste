@@ -5,6 +5,7 @@ importar matematica(ResultadoDecimal);
 importar matematica(converter_d64);
 importar matematica(texto_de_d64);
 importar matematica(texto_de_u64);
+importar matematica(arquivo_existe);
 importar matematica(tamanho_bytes_texto);
 importar matematica(caractere_em_byte);
 importar matematica(car_para_texto);
@@ -100,7 +101,7 @@ publico funcao principal()->i32:{
    se(comando=="RESET"):{sim=resetar_simulacao(sim);escrever_linha_saida(snapshot(sim));};
    se(comando=="EPISODE"):{sim=reiniciar_episodio(sim);escrever_linha_saida(snapshot(sim));};
    se(comando=="SAVE"):{var salvo:booleano=salvar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro);salvo=salvo e salvar_pesos_lif("/tmp/drosophila-lif.weights",sim.rede);se(salvo):{escrever_linha_saida("OK|SAVE");};senao:{escrever_linha_saida("ERR|SAVE");};};
-   se(comando=="LOAD"):{var diretorio:texto=campo(linha,1);var caminho_ppo:texto=diretorio+"/drosophila-ppo.weights";var caminho_lif:texto=diretorio+"/drosophila-lif.weights";sim.cerebro=carregar_cerebro(caminho_ppo,sim.cerebro);sim.rede=carregar_pesos_lif(caminho_lif,sim.rede);escrever_linha_saida("OK|LOAD");};
+   se(comando=="LOAD"):{var diretorio:texto=campo(linha,1);var caminho_ppo:texto=diretorio+"/drosophila-ppo.weights";var caminho_lif:texto=diretorio+"/drosophila-lif.weights";se(arquivo_existe(caminho_ppo) e arquivo_existe(caminho_lif)):{sim.cerebro=carregar_cerebro(caminho_ppo,sim.cerebro);sim.rede=carregar_pesos_lif(caminho_lif,sim.rede);escrever_linha_saida("OK|LOAD");};senao:{escrever_linha_saida("ERR|NO_SAVE");};};
    se(comando=="EVOLVE"):{var quantidade:d64=limitar(numero(campo(linha,1)),1.0,1000000.0);enquanto(quantidade>0.0):{evolucao=proxima_geracao(evolucao);quantidade=quantidade-1.0;};escrever_linha_saida(snapshot_evolucao(evolucao));};
    se(comando=="EVOLUTION_BEST"):{escrever_linha_saida(snapshot_evolucao(evolucao));};
    se(comando=="SNAPSHOT"):{escrever_linha_saida(snapshot(sim));};
