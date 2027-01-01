@@ -15,10 +15,13 @@ test("backend exposes health and configurable learning rate", async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
     const health = await fetch(`${base}/healthz`);
-    assert.equal(health.status, 503);
+    assert.equal(health.status, 200);
     const healthState = await health.json();
     assert.equal(healthState.ok, false);
     assert.equal(healthState.simulationAuthority, "unavailable");
+
+    const readiness = await fetch(`${base}/readyz`);
+    assert.equal(readiness.status, 503);
 
     const updated = await fetch(`${base}/api/config/learning-rate`, {
       method: "POST",

@@ -8,6 +8,8 @@ on:
       - "server.js"
       - "mongo-persistence.js"
       - "package.json"
+      - "mongo-persistence.js"
+      - "package.json"
       - "src/remote.js"
       - "tests/**"
       - "scripts/build-nebula.sh"
@@ -17,6 +19,8 @@ on:
     paths:
       - "backend/**"
       - "server.js"
+      - "mongo-persistence.js"
+      - "package.json"
       - "src/remote.js"
       - "tests/**"
       - "scripts/build-nebula.sh"

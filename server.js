@@ -244,10 +244,19 @@ export function createAppServer(options = {}) {
 
     try {
       if (url.pathname === "/healthz" && req.method === "GET") {
-        sendJson(res, runtimeState === "live" ? 200 : 503, {
+        sendJson(res, 200, {
           ok: runtimeState === "live",
           service: "drosophila-simulation-backend",
           mode: runtimeState === "live" ? "nebula-live" : runtimeState === "starting" ? "nebula-starting" : runtimeState === "failed" ? "nebula-failed" : "nebula-not-built",
+          simulationAuthority: runtimeState === "live" ? "nebula" : "unavailable",
+          persistence: persistence ? "mongodb" : "local-only",
+        });
+        return;
+      }
+
+      if (url.pathname === "/readyz" && req.method === "GET") {
+        sendJson(res, runtimeState === "live" ? 200 : 503, {
+          ok: runtimeState === "live",
           simulationAuthority: runtimeState === "live" ? "nebula" : "unavailable",
           persistence: persistence ? "mongodb" : "local-only",
         });
