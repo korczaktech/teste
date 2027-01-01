@@ -133,3 +133,16 @@ publico funcao passo_rede(r:RedeNeuronal,sensores:lista_d64,dt:d64,dopamina:d64)
 
 publico funcao estatistica_sinapses(r:RedeNeuronal)->u64:{retornar r.sinapses_modificadas;};
 publico funcao quantidade_disparos(r:RedeNeuronal)->u64:{retornar r.disparos_totais;};
+
+publico funcao reiniciar_estado_rede(rede:RedeNeuronal)->RedeNeuronal:{
+ var r:RedeNeuronal=rede;var indice:u64=0;
+ enquanto(indice<QUANTIDADE_NEURONIOS):{
+  r.potencial[indice]=REPOUSO;r.refratario[indice]=0.0;r.corrente[indice]=0.0;r.sinaptica[indice]=0.0;r.proxima_sinaptica[indice]=0.0;r.traco[indice]=0.0;r.traco_passo[indice]=0;r.ativo[indice]=0;r.proximo_ativo[indice]=0;
+  indice=indice+1;
+ };
+ indice=0;enquanto(indice<QUANTIDADE_SINAPSES):{r.elegibilidade[indice]=0.0;r.elegibilidade_passo[indice]=0;indice=indice+1;};
+ indice=0;enquanto(indice<20):{r.disparos[indice]=0;r.traco_motor[indice]=0.0;indice=indice+1;};
+ indice=0;enquanto(indice<10):{r.saidas[indice]=0.0;indice=indice+1;};
+ r.ativos=[];r.proximos=[];r.quantidade_ativos=0;r.quantidade_proximos=0;r.passos=0;
+ retornar r;
+};
