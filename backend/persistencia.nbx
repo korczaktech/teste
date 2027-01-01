@@ -1,4 +1,7 @@
 importar cerebro(PoliticaPPO);
+importar rede_neuronal(RedeNeuronal);
+importar matematica(salvar_lista_d64);
+importar matematica(carregar_lista_d64);
 importar matematica(texto_de_d64);
 importar matematica(converter_d64);
 importar matematica(ResultadoDecimal);
@@ -61,4 +64,17 @@ publico funcao carregar_cerebro(caminho:texto,p:PoliticaPPO)->PoliticaPPO:{
  se(nao arquivo_existe(caminho)):{retornar p;};
  var conteudo:texto=[leitura](caminho);
  retornar desserializar_cerebro(p,conteudo);
+};
+
+publico funcao salvar_pesos_lif(caminho:texto,rede:RedeNeuronal)->booleano:{
+ retornar salvar_lista_d64(caminho,rede.peso);
+};
+
+publico funcao carregar_pesos_lif(caminho:texto,rede:RedeNeuronal)->RedeNeuronal:{
+ var r:RedeNeuronal=rede;
+ se(nao arquivo_existe(caminho)):{retornar r;};
+ var pesos:lista_d64=carregar_lista_d64(caminho);
+ var indice:u64=0;
+ enquanto(indice<1189760):{r.peso[indice]=pesos[indice];indice=indice+1;};
+ retornar r;
 };
