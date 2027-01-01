@@ -11,16 +11,17 @@ const ui = {
   blend: $("brain-blend"), blendValue: $("brain-blend-value"), learningRate: $("learning-rate"),
   train: $("train"), physicsTrain: $("physics-train"), evolutionStart: $("evolution-start"),
   evolutionExport: $("evolution-export"), save: $("save"), load: $("load"),
+  addFood: $("add-food"), addWater: $("add-water"), wind: $("wind"), predator: $("predator"), windPower: $("wind-power"),
 };
 const state = {
   connected: false, running: true, speed: 1, brainBlend: 0, training: false,
   trainingKind: "", trainingStop: false, snapshot: null, bestAlive: 0,
   lastSpikeCount: 0, lastSpikeAt: performance.now(), rewardHistory: [],
   lastStepAt: performance.now(), lastRenderAt: performance.now(), frames: 0, fpsAt: performance.now(),
-  lastRequestMs: 0, evolution: null, epoch: 0, epochs: 0, epochDuration: 60,
+  lastRequestMs: 0, evolution: null, epoch: 0, epochs: 0, epochDuration: 120,
 };
 
-let scene, camera, renderer, fly, leftWing, rightWing, foodMesh, waterMesh, legs = [];
+let scene, camera, renderer, fly, leftWing, rightWing, foodMesh, waterMesh, predatorMesh, legs = [];
 let cameraRadius = 10, cameraTheta = Math.PI / 4, cameraPhi = 1.05;
 let dragging = false, dragPointer = null, lastPointer = { x: 0, y: 0 };
 
@@ -122,6 +123,9 @@ function initScene() {
   foodMesh = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshStandardMaterial({ color: 0x83d58b, emissive: 0x163c1d }));
   waterMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: 0x61b9ed, emissive: 0x102b45 }));
   scene.add(foodMesh, waterMesh);
+  predatorMesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 14), new THREE.MeshStandardMaterial({ color: 0xd45d58, emissive: 0x3b1010, roughness: 0.6 }));
+  predatorMesh.visible = false;
+  scene.add(predatorMesh);
 
   fly = createFly();
   fly.position.set(0, 1, 0);
@@ -284,6 +288,9 @@ function updateSnapshot(snapshot) {
   }
   if (foodMesh) foodMesh.position.set(snapshot.food.x, Math.max(0.1, snapshot.food.y), snapshot.food.z);
   if (waterMesh) waterMesh.position.set(snapshot.water.x, Math.max(0.1, snapshot.water.y), snapshot.water.z);
+  if (predatorMesh) { predatorMesh.visible = snapshot.predatorActive; predatorMesh.position.set(snapshot.predatorPosition.x, 0.4, snapshot.predatorPosition.z); }
+  if (ui.wind) ui.wind.textContent = snapshot.windActive ? `Vento: ligado (${snapshot.windPower.toFixed(1)})` : "Vento: desligado";
+  if (ui.predator) ui.predator.textContent = snapshot.predatorActive ? "Predador: ativo" : "Predador: inativo";
   updateNerves(snapshot.motors);
   state.rewardHistory.push(snapshot.reward);
   if (state.rewardHistory.length > 120) state.rewardHistory.shift();
@@ -358,7 +365,7 @@ async function trainEpochs(kind = "epochs") {
     return;
   }
   const epochs = kind === "physics" ? Math.max(1, Math.min(100, Number($("physics-episodes").value) || 1)) : Math.max(1, Math.min(1000, Number($("epoch-count").value) || 1));
-  const duration = kind === "physics" ? 120 : Math.max(1, Math.min(3600, Number($("epoch-duration").value) || 60));
+  const duration = kind === "physics" ? 120 : Math.max(1, Math.min(120, Number($("epoch-duration").value) || 120));
   state.training = true;
   state.trainingKind = kind;
   state.trainingStop = false;
@@ -447,6 +454,12 @@ async function exportBestGenome() {
   }
 }
 
+async function sendEnvironmentCommand(path, payload = {}) {
+  const snapshot = await api(path, { method: "POST", body: JSON.stringify(payload) });
+  updateSnapshot(snapshot);
+  return snapshot;
+}
+
 function wireControls() {
   ui.pause.addEventListener("click", () => {
     state.running = !state.running;
@@ -486,12 +499,33 @@ function wireControls() {
   ui.physicsTrain.addEventListener("click", () => trainEpochs("physics"));
   ui.evolutionStart.addEventListener("click", runEvolution);
   ui.evolutionExport.addEventListener("click", exportBestGenome);
+  ui.addFood.addEventListener("click", async () => {
+    try { await sendEnvironmentCommand("/api/environment/food"); setStatus("Fonte de glicose reposicionada", "ready"); }
+    catch (error) { setStatus(`Falha ao adicionar glicose: ${error.message}`, "warning"); }
+  });
+  ui.addWater.addEventListener("click", async () => {
+    try { await sendEnvironmentCommand("/api/environment/water"); setStatus("Fonte de água reposicionada", "ready"); }
+    catch (error) { setStatus(`Falha ao adicionar água: ${error.message}`, "warning"); }
+  });
+  ui.wind.addEventListener("click", async () => {
+    try { await sendEnvironmentCommand("/api/environment/wind", { active: !state.snapshot?.windActive, power: Number(ui.windPower.value) }); }
+    catch (error) { setStatus(`Falha ao configurar vento: ${error.message}`, "warning"); }
+  });
+  ui.windPower.addEventListener("change", async () => {
+    if (!state.snapshot?.windActive) return;
+    try { await sendEnvironmentCommand("/api/environment/wind", { active: true, power: Number(ui.windPower.value) }); }
+    catch (error) { setStatus(`Falha ao ajustar vento: ${error.message}`, "warning"); }
+  });
+  ui.predator.addEventListener("click", async () => {
+    try { await sendEnvironmentCommand("/api/environment/predator", { active: !state.snapshot?.predatorActive }); }
+    catch (error) { setStatus(`Falha ao configurar predador: ${error.message}`, "warning"); }
+  });
   ui.save.addEventListener("click", async () => {
     try { await api("/api/simulation/save", { method: "POST", body: "{}" }); setStatus("Pesos PPO e LIF salvos na instância atual; armazenamento temporário", "ready"); }
     catch (error) { setStatus(`Falha ao salvar: ${error.message}`, "warning"); }
   });
   ui.load.addEventListener("click", async () => {
-    try { await api("/api/simulation/load", { method: "POST", body: "{}" }); await requestSnapshot(); setStatus("Pesos PPO carregados", "ready"); }
+    try { await api("/api/simulation/load", { method: "POST", body: "{}" }); await requestSnapshot(); setStatus("Pesos PPO e LIF carregados", "ready"); }
     catch (error) { setStatus(`Falha ao carregar: ${error.message}`, "warning"); }
   });
 }
