@@ -12,6 +12,7 @@ importar simulacao(Simulacao);
 importar simulacao(simulacao_nova);
 importar simulacao(avancar_simulacao);
 importar simulacao(reiniciar_episodio);
+importar simulacao(resetar_simulacao);
 importar simulacao(definir_participacao_lif);
 importar cerebro(configurar_taxa);
 importar persistencia(salvar_cerebro);
@@ -62,7 +63,7 @@ publico funcao principal()->i32:{
   senao:{
    var comando:texto=campo(linha,0);
    se(comando=="INIT"):{
-    sim=simulacao_nova(limitar(numero(campo(linha,1)),0.000001,0.01));
+    sim.cerebro=configurar_taxa(sim.cerebro,limitar(numero(campo(linha,1)),0.000001,0.01));
     sim=definir_participacao_lif(sim,numero(campo(linha,2)));
     escrever_linha_resposta(snapshot(sim));
    };
