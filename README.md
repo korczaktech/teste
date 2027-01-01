@@ -46,7 +46,7 @@ A evolução genética atual usa uma função heurística. O fitness não é uma
 
 ## Persistência e limites operacionais
 
-Os controles de salvar/carregar gravam e restauram pesos PPO e LIF em arquivos da instância Render. O armazenamento disponível no serviço atual é efêmero: reinicializações ou novos deploys podem apagar esses arquivos. Persistência durável entre deploys ainda exige um armazenamento externo configurado.
+Os controles de salvar/carregar gravam e restauram pesos PPO e LIF em arquivos da instância Render. O diretório é configurável pela variável de ambiente DROSOPHILA_DATA_DIR; sem configuração, o padrão é /tmp e os arquivos são efêmeros. Para persistência durável entre deploys, configure essa variável para o caminho de um disco persistente montado no Render ou para um armazenamento externo.
 
 O desempenho depende dos recursos do serviço Render. Não há garantia de uma quantidade fixa de episódios por segundo; o treinamento físico não deve ser apresentado como milhares de episódios reais por segundo.
 
