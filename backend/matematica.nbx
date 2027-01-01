@@ -10,3 +10,6 @@ publico funcao tamanho_bytes_texto(valor:texto)->u64:{retornar tamanho_bytes_tex
 publico funcao caractere_em_byte(valor:texto,indice:u64)->car:{retornar caractere_em_byte(valor,indice);};
 publico funcao car_para_texto(valor:car)->texto:{retornar car_para_texto(valor);};
 publico funcao arquivo_existe(caminho:texto)->booleano:{retornar arquivo_existe(caminho);};
+
+publico funcao anexar_valor_lista_d64(valores:lista_d64,valor:d64)->lista_d64:{retornar anexar_valor_lista_d64(valores,valor);};
+publico funcao anexar_valor_lista_u64(valores:lista_u64,valor:u64)->lista_u64:{retornar anexar_valor_lista_u64(valores,valor);};
