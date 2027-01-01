@@ -1,3 +1,63 @@
-publico funcao serializar_configuracao(taxa:texto)->texto:{
- retornar "NEBULA-BRAIN-1\nlearning_rate="+taxa+"\n";
+importar cerebro(PoliticaPPO);
+importar matematica(texto_de_d64);
+importar matematica(converter_d64);
+importar matematica(tamanho_bytes_texto);
+importar matematica(caractere_em_byte);
+importar matematica(car_para_texto);
+importar matematica(arquivo_existe);
+
+publico estrutura ResultadoLeitura:{valor:d64,proximo:u64,ok:booleano;};
+
+funcao ler_numero(conteudo:texto,inicio:u64)->ResultadoLeitura:{
+ var posicao:u64=inicio;var numero:texto="";var tamanho:u64=tamanho_bytes_texto(conteudo);var encontrou:booleano=falso;
+ enquanto(posicao<tamanho e nao encontrou):{
+  var caractere:car=caractere_em_byte(conteudo,posicao);
+  se(caractere=='\\n'):{encontrou=verdadeiro;};
+  senao:{numero=numero+car_para_texto(caractere);};
+  posicao=posicao+1;
+ };
+ var convertido=converter_d64(numero);
+ retornar ResultadoLeitura(valor=convertido.valor,proximo=posicao,ok=convertido.ok);
+};
+
+publico funcao serializar_configuracao(taxa:d64)->texto:{
+ retornar "NEBULA-PPO-1\\n"+texto_de_d64(taxa)+"\\n";
+};
+
+publico funcao serializar_cerebro(p:PoliticaPPO)->texto:{
+ var conteudo:texto="NEBULA_PPO_1\\n";
+ conteudo=conteudo+texto_de_d64(p.taxa)+"\\n"+texto_de_d64(p.sigma)+"\\n"+texto_de_d64(p.gamma)+"\\n"+texto_de_d64(p.clip)+"\\n"+texto_de_d64(p.recompensa_total)+"\\n"+texto_de_d64(p.dopamina)+"\\n"+texto_de_d64(p.bias_critico)+"\\n";
+ var indice:u64=0;
+ enquanto(indice<210):{conteudo=conteudo+texto_de_d64(p.pesos_ator[indice])+"\\n";indice=indice+1;};
+ indice=0;enquanto(indice<10):{conteudo=conteudo+texto_de_d64(p.bias_ator[indice])+"\\n";indice=indice+1;};
+ indice=0;enquanto(indice<21):{conteudo=conteudo+texto_de_d64(p.pesos_critico[indice])+"\\n";indice=indice+1;};
+ retornar conteudo;
+};
+
+publico funcao desserializar_cerebro(p:PoliticaPPO,conteudo:texto)->PoliticaPPO:{
+ var r:PoliticaPPO=p;var posicao:u64=13;var item:ResultadoLeitura=ler_numero(conteudo,posicao);
+ se(nao item.ok):{retornar p;};r.taxa=item.valor;posicao=item.proximo;
+ item=ler_numero(conteudo,posicao);se(nao item.ok):{retornar p;};r.sigma=item.valor;posicao=item.proximo;
+ item=ler_numero(conteudo,posicao);se(nao item.ok):{retornar p;};r.gamma=item.valor;posicao=item.proximo;
+ item=ler_numero(conteudo,posicao);se(nao item.ok):{retornar p;};r.clip=item.valor;posicao=item.proximo;
+ item=ler_numero(conteudo,posicao);se(nao item.ok):{retornar p;};r.recompensa_total=item.valor;posicao=item.proximo;
+ item=ler_numero(conteudo,posicao);se(nao item.ok):{retornar p;};r.dopamina=item.valor;posicao=item.proximo;
+ item=ler_numero(conteudo,posicao);se(nao item.ok):{retornar p;};r.bias_critico=item.valor;posicao=item.proximo;
+ var indice:u64=0;
+ enquanto(indice<210):{item=ler_numero(conteudo,posicao);se(nao item.ok):{retornar p;};r.pesos_ator[indice]=item.valor;posicao=item.proximo;indice=indice+1;};
+ indice=0;enquanto(indice<10):{item=ler_numero(conteudo,posicao);se(nao item.ok):{retornar p;};r.bias_ator[indice]=item.valor;posicao=item.proximo;indice=indice+1;};
+ indice=0;enquanto(indice<21):{item=ler_numero(conteudo,posicao);se(nao item.ok):{retornar p;};r.pesos_critico[indice]=item.valor;posicao=item.proximo;indice=indice+1;};
+ r.buffer_estados=[];r.buffer_acoes=[];r.buffer_logp=[];r.buffer_recompensas=[];r.buffer_proximos=[];r.buffer_terminais=[];r.quantidade_buffer=0;r.tem_ultima=falso;
+ retornar r;
+};
+
+publico funcao salvar_cerebro(caminho:texto,p:PoliticaPPO)->booleano:{
+ [escrita](caminho,serializar_cerebro(p));
+ retornar arquivo_existe(caminho);
+};
+
+publico funcao carregar_cerebro(caminho:texto,p:PoliticaPPO)->PoliticaPPO:{
+ se(nao arquivo_existe(caminho)):{retornar p;};
+ var conteudo:texto=[leitura](caminho);
+ retornar desserializar_cerebro(p,conteudo);
 };
