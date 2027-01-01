@@ -35,8 +35,8 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
       if (command === "SNAPSHOT" || command === "RESET" || command === "EPISODE" || command === "FOOD" || command === "WATER" || command.startsWith("WIND|") || command.startsWith("PREDATOR|")) return snapshotLine(24);
       if (command.startsWith("EVOLVE|") || command === "EVOLUTION_BEST") return ["EVOLUTION", 12, 0.91, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].join("|");
       if (command === "FOOD" || command === "WATER" || command.startsWith("WIND|") || command.startsWith("PREDATOR|")) return snapshotLine(24);
-      if (command === "SAVE") return "OK|SAVE";
-      if (command === "LOAD") return "OK|LOAD";
+      if (command.startsWith("SAVE|")) return "OK|SAVE";
+      if (command.startsWith("LOAD|")) return "OK|LOAD";
       throw new Error("comando desconhecido");
     },
     close() {},
