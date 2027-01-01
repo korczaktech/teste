@@ -9,5 +9,40 @@ importar ambiente(Ambiente);
 importar ambiente(ambiente_padrao);
 importar ambiente(conter);
 importar ambiente(atracao_recurso);
-publico funcao novo_organismo()->Organismo:{retornar Organismo(fisica=Fisica(pos=Vetor3(x=0.0,y=1.0,z=0.0),vel=Vetor3(x=0.0,y=0.0,z=0.0),contato=falso),fisiologia=Fisiologia(idade=0.0,energia=1.0,agua=1.0,fadiga=0.0,saude=1.0,descansando=falso,vivo=verdadeiro),passos=0,recompensa=0.0,colisoes=0);};
-publico funcao passo(organismo:Organismo,dt:d64,asa:d64,pernas:d64)->Organismo:{var r:Organismo=organismo;se (nao organismo.fisiologia.vivo): {retornar organismo;};var a:Ambiente=ambiente_padrao();var atividade:d64=asa*asa+pernas*pernas;r.fisica=integrar(organismo.fisica,Vetor3(x=pernas*0.8,y=asa*12.0,z=0.0),dt);r.fisica.pos=conter(r.fisica.pos,a);r.fisica=aderencia_passiva(r.fisica,asa);r.fisiologia=passo_fisiologico(organismo.fisiologia,dt,atividade,falso,falso);r.recompensa=organismo.recompensa+(atracao_recurso(r.fisica.pos,a.comida)+atracao_recurso(r.fisica.pos,a.agua))*dt*0.001;r.passos=organismo.passos+1;retornar r;};
+importar corpo(forca_asa);
+importar corpo(passo_pernas);
+
+publico funcao novo_organismo()->Organismo:{
+ var a:Ambiente=ambiente_padrao();
+ retornar Organismo(
+  fisica=Fisica(pos=Vetor3(x=0.0,y=1.0,z=0.0),vel=Vetor3(x=0.0,y=0.0,z=0.0),rotacao=Vetor3(x=0.0,y=0.0,z=0.0),angular=Vetor3(x=0.0,y=0.0,z=0.0),contato=falso,colisao=falso),
+  fisiologia=Fisiologia(idade=0.0,energia=1.0,agua=1.0,fadiga=0.0,saude=1.0,descansando=falso,precisa_descansar=falso,vivo=verdadeiro),
+  comida=a.comida,agua=a.agua,passos=0,recompensa=0.0,colisoes=0
+ );
+};
+
+publico funcao passo(organismo:Organismo,dt:d64,asa:d64,pernas:d64)->Organismo:{
+ var r:Organismo=organismo;
+ se(nao organismo.fisiologia.vivo):{retornar organismo;};
+ var a:Ambiente=ambiente_padrao();a.comida=organismo.comida;a.agua=organismo.agua;
+ var asa_real:d64=forca_asa(asa,organismo.fisiologia.fadiga);
+ var pernas_real:Vetor3=passo_pernas(Motores(asa_esquerda=asa,asa_direita=asa,perna_frontal_esquerda=pernas,perna_frontal_direita=pernas,perna_media_esquerda=pernas,perna_media_direita=pernas,perna_traseira_esquerda=pernas,perna_traseira_direita=pernas,proboscide=0.0,cabeca=0.0),organismo.fisiologia.fadiga);
+ var aceleracao:Vetor3=Vetor3(x=pernas_real.x,y=asa_real*12.0,z=pernas_real.z);
+ var torque:Vetor3=Vetor3(x=pernas_real.z*0.8,y=pernas_real.x*0.4,z=pernas_real.z*0.5);
+ r.fisica=integrar(organismo.fisica,aceleracao,torque,dt);
+ r.fisica=aderencia_passiva(r.fisica,asa_real);
+ r.fisica.pos=conter(r.fisica.pos,a);
+ var dx_comida:d64=r.fisica.pos.x-organismo.comida.x;var dz_comida:d64=r.fisica.pos.z-organismo.comida.z;
+ var dx_agua:d64=r.fisica.pos.x-organismo.agua.x;var dz_agua:d64=r.fisica.pos.z-organismo.agua.z;
+ var come:booleano=dx_comida*dx_comida+dz_comida*dz_comida<0.09 e r.fisica.contato;
+ var bebe:booleano=dx_agua*dx_agua+dz_agua*dz_agua<0.09 e r.fisica.contato;
+ r.fisiologia=passo_fisiologico(organismo.fisiologia,dt,asa_real*asa_real+pernas*pernas,come,bebe,r.fisica.contato);
+ se(come):{r.comida=Vetor3(x= -organismo.comida.x,y=0.1,z= -organismo.comida.z);};
+ se(bebe):{r.agua=Vetor3(x= -organismo.agua.x,y=0.1,z= -organismo.agua.z);};
+ r.recompensa=organismo.recompensa+(atracao_recurso(r.fisica.pos,a.comida)+atracao_recurso(r.fisica.pos,a.agua))*dt*0.001;
+ se(come):{r.recompensa=r.recompensa+2.5;};
+ se(bebe):{r.recompensa=r.recompensa+2.2;};
+ se(r.fisica.colisao):{r.colisoes=organismo.colisoes+1;};
+ r.passos=organismo.passos+1;
+ retornar r;
+};
