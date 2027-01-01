@@ -205,6 +205,7 @@ export function createAppServer(options = {}) {
     runtimeState = "starting";
     runtimeReady = (async () => {
       let snapshot = parseNebulaSnapshot(await runtime.request(`INIT|${learningRate}|${brainBlend}`));
+      console.log("Núcleo Nebula inicializado; snapshot inicial recebido.");
       if (!persistence && options.persistenceFactory) persistence = await options.persistenceFactory();
       if (!persistence && process.env.MONGODB_URI) {
         persistence = createMongoPersistence({
@@ -213,8 +214,15 @@ export function createAppServer(options = {}) {
           collection: process.env.MONGODB_COLLECTION || "training_state",
         });
       }
-      if (persistence?.connect) await persistence.connect();
-      if (persistence) snapshot = (await restoreState()) || snapshot;
+      if (persistence?.connect) {
+        await persistence.connect();
+        console.log("Persistência MongoDB Atlas conectada.");
+      }
+      if (persistence) {
+        const restored = await restoreState();
+        snapshot = restored || snapshot;
+        console.log(restored ? "Treinamento anterior restaurado do MongoDB Atlas." : "Nenhum treinamento anterior encontrado; iniciando novo estado.");
+      }
       runtimeState = "live";
       if (persistence) {
         saveTimer = setInterval(() => {
