@@ -288,8 +288,8 @@ function updateSnapshot(snapshot) {
   }
   if (foodMesh) foodMesh.position.set(snapshot.food.x, Math.max(0.1, snapshot.food.y), snapshot.food.z);
   if (waterMesh) waterMesh.position.set(snapshot.water.x, Math.max(0.1, snapshot.water.y), snapshot.water.z);\n  if (predatorMesh) { predatorMesh.visible = snapshot.predator.active; predatorMesh.position.set(snapshot.predator.x, 1, snapshot.predator.z); }\n  state.windActive = snapshot.wind.active; state.windPower = snapshot.wind.power; state.predatorActive = snapshot.predator.active;\n  ui.wind.textContent = state.windActive ? `Vento: ligado (${state.windPower.toFixed(1)})` : "Vento: desligado";\n  ui.predator.textContent = state.predatorActive ? "Predador: ativo" : "Predador: lançar";\n  ui.windPower.value = String(state.windPower);\n  setText("rest-state", snapshot.resting ? "Descansando" : "Ativo");
-  if (predatorMesh) { predatorMesh.visible = snapshot.predatorActive; predatorMesh.position.set(snapshot.predatorPosition.x, 0.4, snapshot.predatorPosition.z); }
-  if (ui.wind) ui.wind.textContent = snapshot.windActive ? `Vento: ligado (${snapshot.windPower.toFixed(1)})` : "Vento: desligado";
+  if (predatorMesh) { predatorMesh.visible = snapshot.predator.active; predatorMesh.position.set(snapshot.predator.x, 0.4, snapshot.predator.z); }
+  if (ui.wind) ui.wind.textContent = snapshot.wind.active ? `Vento: ligado (${snapshot.wind.power.toFixed(1)})` : "Vento: desligado";
   if (ui.predator) ui.predator.textContent = snapshot.predatorActive ? "Predador: ativo" : "Predador: inativo";
   updateNerves(snapshot.motors);
   state.rewardHistory.push(snapshot.reward);
