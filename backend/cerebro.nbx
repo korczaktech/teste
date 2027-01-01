@@ -123,7 +123,7 @@ funcao atualizar_ppo(p:PoliticaPPO)->PoliticaPPO:{
 };
 
 publico funcao registrar_transicao(p:PoliticaPPO,recompensa:d64,proximo:lista_d64,terminal:booleano)->PoliticaPPO:{
- var r:PoliticaPPO=p;if(nao r.tem_ultima):{retornar r;};
+ var r:PoliticaPPO=p;se(nao r.tem_ultima):{retornar r;};
  var sensor:u64=0;enquanto(sensor<QUANTIDADE_SENSORES):{r.buffer_estados=anexar_lista_d64(r.buffer_estados,[r.ultimo_estado[sensor]]);r.buffer_proximos=anexar_lista_d64(r.buffer_proximos,[proximo[sensor]]);sensor=sensor+1;};
  var motor:u64=0;enquanto(motor<QUANTIDADE_MOTORES):{r.buffer_acoes=anexar_lista_d64(r.buffer_acoes,[r.ultima_acao[motor]]);motor=motor+1;};
  r.buffer_logp=anexar_lista_d64(r.buffer_logp,[r.ultimo_logp]);r.buffer_recompensas=anexar_lista_d64(r.buffer_recompensas,[limitar(recompensa,-3.0,3.0)]);
