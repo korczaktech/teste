@@ -1,3 +1,14 @@
-importar cerebro(PoliticaLinear);
+importar cerebro(PoliticaPPO);
 importar matematica(limitar);
-publico funcao ajustar_demonstracao(p:PoliticaLinear,estado:lista_d64,acao_alvo:lista_d64,taxa:d64)->PoliticaLinear:{var r:PoliticaLinear=p;var motor:u64=0;enquanto (motor<10): {var erro:d64=limitar(acao_alvo[motor],-1.0,1.0);var sensor:u64=0;enquanto (sensor<21): {var i:u64=motor*21+sensor;r.pesos[i]=limitar(p.pesos[i]+taxa*erro*estado[sensor],-1.0,1.0);sensor=sensor+1;};motor=motor+1;};r.passos=p.passos+1;retornar r;};
+
+publico funcao ajustar_demonstracao(p:PoliticaPPO,estado:lista_d64,acao_alvo:lista_d64,taxa:d64)->PoliticaPPO:{
+ var r:PoliticaPPO=p;var motor:u64=0;
+ enquanto(motor<10):{
+  var media:d64=r.bias_ator[motor];var sensor:u64=0;
+  enquanto(sensor<21):{media=media+r.pesos_ator[motor*21+sensor]*estado[sensor];sensor=sensor+1;};
+  var erro:d64=limitar(acao_alvo[motor],-1.0,1.0)-limitar(media,-1.0,1.0);
+  sensor=0;enquanto(sensor<21):{var posicao:u64=motor*21+sensor;r.pesos_ator[posicao]=limitar(r.pesos_ator[posicao]+taxa*erro*estado[sensor],-1.0,1.0);sensor=sensor+1;};
+  r.bias_ator[motor]=limitar(r.bias_ator[motor]+taxa*erro,-1.0,1.0);motor=motor+1;
+ };
+ r.passos=r.passos+1;retornar r;
+};
