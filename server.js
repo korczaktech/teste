@@ -58,6 +58,18 @@ export function parseNebulaSnapshot(line) {
   };
 }
 
+export function parseEvolution(line) {
+  const fields = String(line).split("|");
+  if (fields[0] !== "EVOLUTION" || fields.length !== 13) throw new Error("Resultado evolutivo Nebula inválido.");
+  const generation = Number(fields[1]);
+  const fitness = Number(fields[2]);
+  const genes = fields.slice(3).map(Number);
+  if (!Number.isSafeInteger(generation) || !Number.isFinite(fitness) || genes.some(value => !Number.isFinite(value))) {
+    throw new Error("Valores inválidos no resultado evolutivo.");
+  }
+  return { generation, fitness, genes };
+}
+
 export class NebulaWorker {
   constructor(binaryPath = DEFAULT_BINARY) {
     if (!existsSync(binaryPath)) throw new Error(`Binário Nebula não encontrado: ${binaryPath}`);
@@ -219,10 +231,34 @@ export function createAppServer(options = {}) {
         return;
       }
 
+      if (url.pathname === "/api/simulation/episode" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        await runtimeReady;
+        sendJson(res, 200, parseNebulaSnapshot(await runtime.request("EPISODE")));
+        return;
+      }
+
       if (url.pathname === "/api/simulation/reset" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         await runtimeReady;
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request("RESET")));
+        return;
+      }
+
+      if (url.pathname === "/api/evolution/run" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        const payload = await readJson(req);
+        const generations = Number(payload.generations);
+        if (!Number.isInteger(generations) || generations < 1 || generations > 1000000) {
+          return sendJson(res, 400, { error: "generations deve ser inteiro entre 1 e 1000000." });
+        }
+        sendJson(res, 200, parseEvolution(await runtime.request(`EVOLVE|${generations}`)));
+        return;
+      }
+
+      if (url.pathname === "/api/evolution/best" && req.method === "GET") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        sendJson(res, 200, parseEvolution(await runtime.request("EVOLUTION_BEST")));
         return;
       }
 
