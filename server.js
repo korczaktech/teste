@@ -93,7 +93,9 @@ export class NebulaWorker {
     this.responses = [];
     this.waiters = [];
     this.closed = false;
-    this.pending = [];\n    this.requestOrder = 0;\n    this.busy = false;
+    this.pending = [];
+    this.requestOrder = 0;
+    this.busy = false;
     this.lines = readline.createInterface({ input: this.child.stdout });
     this.lines.on("line", line => {
       const waiter = this.waiters.shift();
@@ -155,7 +157,7 @@ export class NebulaWorker {
         const task = this.pending.shift();
         try {
           const response = this.readLine(task.timeoutMs);
-          this.child.stdin.write(`${task.command}\\n`);
+          this.child.stdin.write(`${task.command}\n`);
           task.resolve(await response);
         } catch (error) {
           task.reject(error);
