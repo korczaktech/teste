@@ -3,10 +3,7 @@ importar matematica(limitar);
 publico constante TAMANHO_POPULACAO:u64=24;
 publico constante QUANTIDADE_GENES:u64=10;
 
-
-
-
-publico estrutura Evolucao:{populacao:lista_lista_d64,fitness:lista_d64,melhor:lista_d64,geracao:u64,seed:u64,melhor_fitness:d64;};
+publico estrutura Evolucao:{populacao:lista_d64,fitness:lista_d64,melhor:lista_d64,geracao:u64,seed:u64,melhor_fitness:d64;};
 
 funcao sorteio_unitario(seed:u64)->d64:{
  var sorteio:u64=seed%11;
@@ -16,32 +13,26 @@ funcao sorteio_unitario(seed:u64)->d64:{
 };
 
 funcao valor_absoluto(valor:d64)->d64:{se(valor<0.0):{retornar -valor;};retornar valor;};
-
 publico funcao mutar_gene(valor:d64,delta:d64)->d64:{retornar limitar(valor+delta,0.0,1.0);};
-
 publico funcao fitness(sobrevivencia:d64,comida:d64,agua:d64,descanso:d64,colisoes:d64)->d64:{retornar sobrevivencia*0.4+comida*0.18+agua*0.16+descanso*0.12-colisoes*0.14;};
 
-publico funcao fitness_heuristico(genoma:lista_d64)->d64:{
- var voo:d64=limitar(genoma[0]*0.55+genoma[1]*0.45,0.0,1.0);
- var sobrevivencia:d64=limitar(voo*0.45+genoma[7]*0.30+(1.0-genoma[8])*0.25,0.0,1.0);
- var comida:d64=1.0-valor_absoluto(genoma[5]-0.5);
- var agua:d64=1.0-valor_absoluto(genoma[6]-0.5);
- var descanso:d64=1.0-valor_absoluto(genoma[7]-0.45);
- var colisoes: d64=valor_absoluto(genoma[3]-0.5);
+funcao fitness_heuristico(populacao:lista_d64,inicio:u64)->d64:{
+ var voo:d64=limitar(populacao[inicio]*0.55+populacao[inicio+1]*0.45,0.0,1.0);
+ var sobrevivencia:d64=limitar(voo*0.45+populacao[inicio+7]*0.30+(1.0-populacao[inicio+8])*0.25,0.0,1.0);
+ var comida:d64=1.0-valor_absoluto(populacao[inicio+5]-0.5);
+ var agua:d64=1.0-valor_absoluto(populacao[inicio+6]-0.5);
+ var descanso:d64=1.0-valor_absoluto(populacao[inicio+7]-0.45);
+ var colisoes:d64=valor_absoluto(populacao[inicio+3]-0.5);
  retornar fitness(sobrevivencia,comida,agua,descanso,colisoes);
 };
 
 publico funcao evolucao_nova(seed:u64)->Evolucao:{
  var r:Evolucao=Evolucao(populacao=[],fitness=[],melhor=[],geracao=0,seed=seed,melhor_fitness= -1000000.0);
- var individuo:u64=0;
- enquanto(individuo<TAMANHO_POPULACAO):{
-  var genes:lista_d64=[];var gene:u64=0;
-  enquanto(gene<QUANTIDADE_GENES):{
-   r.seed=(r.seed*1664525+1013904223)%4294967296;
-   genes=anexar_lista_d64(genes,[sorteio_unitario(r.seed)]);
-   gene=gene+1;
-  };
-  r.populacao=anexar_lista_lista_d64(r.populacao,[genes]);individuo=individuo+1;
+ var total:u64=0;
+ enquanto(total<TAMANHO_POPULACAO*QUANTIDADE_GENES):{
+  r.seed=(r.seed*1664525+1013904223)%4294967296;
+  r.populacao=anexar_valor_lista_d64(r.populacao,sorteio_unitario(r.seed));
+  total=total+1;
  };
  retornar r;
 };
@@ -49,11 +40,15 @@ publico funcao evolucao_nova(seed:u64)->Evolucao:{
 publico funcao avaliar_populacao(estado:Evolucao)->Evolucao:{
  var r:Evolucao=estado;r.fitness=[];var indice:u64=0;var melhor_indice:u64=0;var melhor_atual:d64= -1000000.0;
  enquanto(indice<TAMANHO_POPULACAO):{
-  var valor:d64=fitness_heuristico(r.populacao[indice]);r.fitness=anexar_lista_d64(r.fitness,[valor]);
+  var valor:d64=fitness_heuristico(r.populacao,indice*QUANTIDADE_GENES);
+  r.fitness=anexar_valor_lista_d64(r.fitness,valor);
   se(valor>melhor_atual):{melhor_atual=valor;melhor_indice=indice;};
   indice=indice+1;
  };
- se(melhor_atual>r.melhor_fitness):{r.melhor_fitness=melhor_atual;r.melhor=r.populacao[melhor_indice];};
+ se(melhor_atual>r.melhor_fitness):{
+  r.melhor_fitness=melhor_atual;r.melhor=[];
+  var gene:u64=0;enquanto(gene<QUANTIDADE_GENES):{r.melhor=anexar_valor_lista_d64(r.melhor,r.populacao[melhor_indice*QUANTIDADE_GENES+gene]);gene=gene+1;};
+ };
  retornar r;
 };
 
@@ -62,22 +57,22 @@ publico funcao proxima_geracao(estado:Evolucao)->Evolucao:{
  enquanto(indice<TAMANHO_POPULACAO):{
   var valor:d64=r.fitness[indice];
   se(valor>melhor_valor):{segundo_valor=melhor_valor;segundo_indice=melhor_indice;melhor_valor=valor;melhor_indice=indice;};
-  senao: {se(valor>segundo_valor):{segundo_valor=valor;segundo_indice=indice;};};
+  senao:{se(valor>segundo_valor):{segundo_valor=valor;segundo_indice=indice;};};
   indice=indice+1;
  };
- var nova_populacao:lista_lista_d64=[];var individuo:u64=0;
+ var nova_populacao:lista_d64=[];var individuo:u64=0;
  enquanto(individuo<TAMANHO_POPULACAO):{
-  var genes:lista_d64=[];var gene:u64=0;
+  var gene:u64=0;
   enquanto(gene<QUANTIDADE_GENES):{
-   var valor_gene:d64=r.populacao[melhor_indice][gene];
-   se(individuo%3==0):{valor_gene=(valor_gene+r.populacao[segundo_indice][gene])*0.5;};
+   var valor_gene:d64=r.populacao[melhor_indice*QUANTIDADE_GENES+gene];
+   se(individuo%3==0):{valor_gene=(valor_gene+r.populacao[segundo_indice*QUANTIDADE_GENES+gene])*0.5;};
    r.seed=(r.seed*1664525+1013904223)%4294967296;
    var mutacao:d64=(sorteio_unitario(r.seed)-0.5)*0.16;
    se(individuo==0):{mutacao=0.0;};
-   genes=anexar_lista_d64(genes,[mutar_gene(valor_gene,mutacao)]);
+   nova_populacao=anexar_valor_lista_d64(nova_populacao,mutar_gene(valor_gene,mutacao));
    gene=gene+1;
   };
-  nova_populacao=anexar_lista_lista_d64(nova_populacao,[genes]);individuo=individuo+1;
+  individuo=individuo+1;
  };
  r.populacao=nova_populacao;r.geracao=r.geracao+1;r.fitness=[];
  retornar r;
