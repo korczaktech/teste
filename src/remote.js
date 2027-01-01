@@ -289,9 +289,9 @@ function updateSnapshot(snapshot) {
   if (waterMesh) waterMesh.position.set(snapshot.water.x, Math.max(0.1, snapshot.water.y), snapshot.water.z);
   if (predatorMesh) { predatorMesh.visible = snapshot.predator.active; predatorMesh.position.set(snapshot.predator.x, 0.4, snapshot.predator.z); }
   if (ui.wind) ui.wind.textContent = snapshot.wind.active ? `Vento: ligado (${snapshot.wind.power.toFixed(1)})` : "Vento: desligado";
-  if (ui.windPower) ui.windPower.value = String(snapshot.windPower);
+  if (ui.windPower) ui.windPower.value = String(snapshot.wind.power);
   setText("rest-state", snapshot.resting ? "Descansando" : "Ativo");
-  if (ui.predator) ui.predator.textContent = snapshot.predatorActive ? "Predador: ativo" : "Predador: inativo";
+  if (ui.predator) ui.predator.textContent = snapshot.predator.active ? "Predador: ativo" : "Predador: inativo";
   updateNerves(snapshot.motors);
   state.rewardHistory.push(snapshot.reward);
   if (state.rewardHistory.length > 120) state.rewardHistory.shift();
@@ -509,7 +509,7 @@ function wireControls() {
     catch (error) { setStatus(`Falha ao adicionar água: ${error.message}`, "warning"); }
   });
   ui.wind.addEventListener("click", async () => {
-    try { await sendEnvironmentCommand("/api/environment/wind", { active: !state.snapshot?.windActive, power: Number(ui.windPower.value) }); }
+    try { await sendEnvironmentCommand("/api/environment/wind", { active: !state.snapshot?.wind.active, power: Number(ui.windPower.value) }); }
     catch (error) { setStatus(`Falha ao configurar vento: ${error.message}`, "warning"); }
   });
   ui.windPower.addEventListener("change", async () => {
@@ -518,7 +518,7 @@ function wireControls() {
     catch (error) { setStatus(`Falha ao ajustar vento: ${error.message}`, "warning"); }
   });
   ui.predator.addEventListener("click", async () => {
-    try { await sendEnvironmentCommand("/api/environment/predator", { active: !state.snapshot?.predatorActive }); }
+    try { await sendEnvironmentCommand("/api/environment/predator", { active: !state.snapshot?.predator.active }); }
     catch (error) { setStatus(`Falha ao configurar predador: ${error.message}`, "warning"); }
   });
   ui.save.addEventListener("click", async () => {
