@@ -9,6 +9,7 @@ importar ambiente(Ambiente);
 importar ambiente(ambiente_padrao);
 importar ambiente(conter);
 importar ambiente(atracao_recurso);
+importar corpo(Motores);
 importar corpo(forca_asa);
 importar corpo(passo_pernas);
 
