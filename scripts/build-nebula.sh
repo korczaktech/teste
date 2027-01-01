@@ -45,7 +45,7 @@ cc -std=c11 -O2 -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bm
   "$GENERATED" -o "$ROOT/bin/nebula-backend" -lm
 chmod 0755 "$ROOT/bin/nebula-backend"
 
-"$ROOT/bin/nebula-backend" </dev/null >/tmp/drosophila-nebula-startup.out 2>/tmp/drosophila-nebula-startup.err || status=$?
+timeout 120s "$ROOT/bin/nebula-backend" </dev/null >/tmp/drosophila-nebula-startup.out 2>/tmp/drosophila-nebula-startup.err || status=$?
 if [[ "${status:-0}" -ne 0 ]]; then
   cat /tmp/drosophila-nebula-startup.err >&2
   exit "${status}"
