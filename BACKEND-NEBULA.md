@@ -24,13 +24,13 @@ O navegador não executa o cérebro, a fisiologia nem a simulação física. O f
 | `corpo.nbx` | Saídas motoras, asas e impulso das pernas |
 | `rede_neuronal.nbx` | Rede LIF esparsa, disparos, R-STDP e imitação |
 | `cerebro.nbx` | Política ator-crítico com atualização PPO simplificada |
-| `treinador.nbx` | Registro e atualização de transições |
-| `imitacao.nbx` | Auxiliares de imitação |
-| `memoria.nbx` | Crédito temporal de eventos |
+| `treinador.nbx` | Registro e atualização de transições PPO integrado |
+| `imitacao.nbx` | Imitação do professor PPO para a rede LIF |
+| `memoria.nbx` | Crédito temporal de eventos integrado à recompensa |
 | `evolucao.nbx` | Mutação e avaliação heurística de genomas |
-| `telemetria.nbx` | Estruturas e métricas |
+| `telemetria.nbx` | Resumo usado na serialização de snapshots |
 | `persistencia.nbx` | Persistência de pesos PPO e LIF |
-| `protocolo.nbx` | Envelope e validação do protocolo |
+| `protocolo.nbx` | Envelope versionado validado no processo do servidor |
 | `simulacao.nbx` | Ciclo integrado do organismo |
 | `servidor.nbx` | Processo persistente e comandos do adaptador |
 
@@ -41,12 +41,13 @@ O navegador não executa o cérebro, a fisiologia nem a simulação física. O f
 - R-STDP modifica pesos com elegibilidade e dopamina.
 - A política PPO fornece ações professoras; a rede LIF recebe atualização de imitação nas conexões que chegam aos neurônios motores.
 - A taxa escolhida na interface é aplicada à política PPO e à aprendizagem LIF.
+- O módulo de sistema nervoso aplica fadiga aos canais motores; a memória temporal propaga crédito de eventos.
 - A política é um ator-crítico com clipping simplificado. Não deve ser descrita como implementação acadêmica completa de PPO/GAE.
 
 ## Simulação e ambiente
 
 - Vida máxima: 120 segundos simulados.
-- Fisiologia: energia, água, fadiga, necessidade de descanso e recuperação no solo.
+- Fisiologia: energia, água, fadiga, necessidade de descanso e recuperação no solo. Água baixa gera necessidade de hidratação, não descanso; energia baixa ou fadiga alta provocam pouso e descanso até a recuperação.
 - Recursos: reposicionamento de comida e água pelo adaptador.
 - Ambiente: vento configurável e predador ativável.
 - Física: integrador 3D próprio com gravidade, colisões com limites, contato com o solo, amortecimento linear `0.45` e angular `4.5`.
