@@ -5,6 +5,9 @@ publico funcao principal()->i32:{
  var cansada:Fisiologia=Fisiologia(idade=10.0,energia=0.1,agua=1.0,fadiga=0.9,saude=1.0,descansando=falso,precisa_descansar=falso,precisa_beber=falso,vivo=verdadeiro);
  var descansada:Fisiologia=passo_fisiologico(cansada,1.0,0.0,falso,falso,verdadeiro);
  se(nao descansada.descansando ou descansada.energia<=cansada.energia ou descansada.fadiga>=cansada.fadiga):{exibir("NEBULA_REST_FAIL");retornar 1;};
+ var passos_descanso:u64=0;
+ enquanto(descansada.precisa_descansar e passos_descanso<40):{descansada=passo_fisiologico(descansada,1.0,0.0,falso,falso,verdadeiro);passos_descanso=passos_descanso+1;};
+ se(descansada.energia<0.999 ou descansada.fadiga>0.001 ou descansada.descansando):{exibir("NEBULA_REST_RECOVERY_FAIL");retornar 1;};
  var desidratada:Fisiologia=Fisiologia(idade=10.0,energia=0.8,agua=0.1,fadiga=0.1,saude=1.0,descansando=falso,precisa_descansar=falso,precisa_beber=falso,vivo=verdadeiro);
  var precisa_agua:Fisiologia=passo_fisiologico(desidratada,0.1,0.0,falso,falso,verdadeiro);
  se(nao precisa_agua.precisa_beber ou precisa_agua.precisa_descansar ou precisa_agua.descansando):{exibir("NEBULA_HYDRATION_FAIL");retornar 1;};
