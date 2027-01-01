@@ -373,9 +373,12 @@ async function trainEpochs(kind = "epochs") {
       while (remaining > 0 && !state.trainingStop) {
         while (!state.running && !state.trainingStop) await new Promise(resolve => setTimeout(resolve, 100));
         const batch = Math.min(240, remaining);
+        const previousAge = state.snapshot?.age ?? 0;
         const snapshot = await stepBatch(batch);
-        completed += batch;
-        remaining -= batch;
+        const advanced = Math.max(0, Math.min(batch, Math.round((snapshot.age - previousAge) * 60)));
+        completed += advanced;
+        remaining -= Math.max(advanced, snapshot.alive ? batch : 0);
+        if (!snapshot.alive || advanced === 0) break;
         if (kind === "epochs") {
           setText("epoch-progress", `${epoch} / ${epochs}`);
           setText("epoch-time", `${(completed / 60).toFixed(1)} / ${duration} s`);
