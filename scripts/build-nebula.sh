@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NEBULA_COMPILER_COMMIT="${NEBULA_COMPILER_COMMIT:-bd63d2cacc8d2196724353c1c300b3e26267d9d4}"
-NEBULA_VERSION="${NEBULA_VERSION:-0.2.23}"
+NEBULA_VERSION="${NEBULA_VERSION:-0.1.0}"
 COMPILER="/tmp/nebula-stage2-${NEBULA_COMPILER_COMMIT}"
 COMPILER_URL="https://raw.githubusercontent.com/korczaktech/Nebula/${NEBULA_COMPILER_COMMIT}/build/nebula-stage2"
 GENERATED="/tmp/drosophila-nebula-backend.c"

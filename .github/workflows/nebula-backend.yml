@@ -62,7 +62,7 @@ jobs:
           mkdir -p /tmp/nebula-bin
           curl --fail --location --retry 3 https://raw.githubusercontent.com/korczaktech/Nebula/bd63d2cacc8d2196724353c1c300b3e26267d9d4/build/nebula-stage2 --output /tmp/nebula-bin/nebula
           chmod 0755 /tmp/nebula-bin/nebula
-          test "$(/tmp/nebula-bin/nebula --version)" = "Nebula Compiler 0.2.23"
+          test "$(/tmp/nebula-bin/nebula --version)" = "Nebula Compiler 0.1.0"
           echo "/tmp/nebula-bin" >> "$GITHUB_PATH"
 
       - name: Validate all Nebula modules
