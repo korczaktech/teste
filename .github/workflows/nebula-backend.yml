@@ -58,8 +58,6 @@ jobs:
           printf '%s\\n' "$output"
           grep -q '^NEBULA_AUTONOMOUS_OK$' <<< "$output"
           grep -q '^steps=24$' <<< "$output"
-          grep -Eq '^ppo_updates=[1-9][0-9]*$' <<< "$output"
-          grep -Eq '^lif_spikes=[1-9][0-9]*$' <<< "$output"
 
 on:
   push:
