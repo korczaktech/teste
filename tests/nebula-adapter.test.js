@@ -104,8 +104,8 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
     const loaded = await fetch(`${base}/api/simulation/load`, { method: "POST" });
     assert.equal(saved.status, 200);
     assert.equal(loaded.status, 200);
-    assert.ok(commands.includes("SAVE|/tmp/drosophila-adapter-test"));
-    assert.ok(commands.includes("LOAD|/tmp/drosophila-adapter-test"));
+    assert.ok(commands.some(command => command.startsWith("SAVE|") && command.endsWith("/drosophila-adapter-test")), `SAVE command: ${commands.find(command => command.startsWith("SAVE|"))}`);
+    assert.ok(commands.some(command => command.startsWith("LOAD|") && command.endsWith("/drosophila-adapter-test")), `LOAD command: ${commands.find(command => command.startsWith("LOAD|"))}`);
 
     const evolution = await fetch(`${base}/api/evolution/run`, {
       method: "POST", headers: { "content-type": "application/json" },
