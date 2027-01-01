@@ -87,6 +87,7 @@ publico funcao passo_manual(organismo:Organismo,dt:d64,asa:d64,pernas:d64)->Orga
  se(bebe):{r.agua=Vetor3(x= -organismo.agua.x,y=0.1,z= -organismo.agua.z);};
  se(organismo.predador_ativo):{
   var dx_predador:d64=r.fisica.pos.x-organismo.predador.x;var dz_predador:d64=r.fisica.pos.z-organismo.predador.z;
+  r.predador=Vetor3(x=limitar(organismo.predador.x+dx_predador*0.65*dt,-4.7,4.7),y=0.4,z=limitar(organismo.predador.z+dz_predador*0.65*dt,-4.7,4.7));
   se(dx_predador*dx_predador+dz_predador*dz_predador<0.36):{
    r.fisiologia.saude=limitar(r.fisiologia.saude-0.25*dt,0.0,1.0);
    se(r.fisiologia.saude<=0.0):{r.fisiologia.vivo=falso;};
@@ -186,6 +187,8 @@ publico funcao configurar_vento(s:Simulacao,ativo:booleano,potencia:d64)->Simula
 
 publico funcao configurar_predador(s:Simulacao,ativo:booleano)->Simulacao:{
  var r:Simulacao=s;var o:Organismo=s.organismo;o.predador_ativo=ativo;
- o.predador=Vetor3(x=limitar(-o.fisica.pos.x,-4.5,4.5),y=0.4,z=limitar(-o.fisica.pos.z,-4.5,4.5));
+ var x_predador:d64= -4.0;var z_predador:d64= -4.0;
+ se(o.fisica.pos.x<0.0):{x_predador=4.0;};se(o.fisica.pos.z<0.0):{z_predador=4.0;};
+ o.predador=Vetor3(x=x_predador,y=0.4,z=z_predador);
  r.organismo=o;retornar r;
 };
