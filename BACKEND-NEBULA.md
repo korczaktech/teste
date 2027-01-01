@@ -80,4 +80,6 @@ A migração só pode ser considerada validada quando esse workflow estiver verd
 
 ## Deploy
 
+O serviço Node deve iniciar com `npm start`; o script `postinstall` compila o processo Nebula. Configure o health check em `/healthz`. Para estado durável, anexar um disco ao serviço web pago em `/var/data` e definir `NEBULA_STATE_DIR=/var/data`. O disco é single-instance e elimina deploy sem downtime; planejar a breve interrupção.
+
 O deploy do serviço Render ainda precisa ser verificado no workspace correto. Não considerar o backend em produção até confirmar o serviço, concluir um deploy saudável e verificar `/healthz`, `/api/config` e o fluxo real de snapshots.
