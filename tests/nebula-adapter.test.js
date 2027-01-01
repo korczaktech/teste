@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAppServer, parseNebulaSnapshot } from "../server.js";
+
+function snapshotLine(step = 12) {
+  return ["SNAP", step, 2.5, 0.8, 0.7, 0.2, 1, 1.2, -0.5, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 2, 4, 90, 11, 0.0003, 0.2, 1, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4, 0.5, -0.5].join("|");
+}
+
+test("snapshot Nebula é validado e convertido para o contrato HTTP", () => {
+  const snapshot = parseNebulaSnapshot(snapshotLine());
+  assert.equal(snapshot.steps, 12);
+  assert.equal(snapshot.position.x, 1);
+  assert.equal(snapshot.energy, 0.8);
+  assert.equal(snapshot.alive, true);
+  assert.equal(snapshot.motors.length, 10);
+  assert.throws(() => parseNebulaSnapshot("SNAP|incompleto"));
+});
+
+test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => {
+  const commands = [];
+  const worker = {
+    async request(command) {
+      commands.push(command);
+      if (command.startsWith("INIT|")) return snapshotLine(0);
+      if (command.startsWith("RATE|")) return "OK|RATE";
+      if (command.startsWith("BLEND|")) return "OK|BLEND";
+      if (command.startsWith("STEP|")) return snapshotLine(24);
+      if (command === "SNAPSHOT" || command === "RESET") return snapshotLine(24);
+      if (command === "SAVE") return "OK|SAVE";
+      if (command === "LOAD") return "OK|LOAD";
+      throw new Error("comando desconhecido");
+    },
+    close() {},
+  };
+  const server = createAppServer({ worker });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const rate = await fetch(`${base}/api/config/learning-rate`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ learningRate: 0.001 }),
+    });
+    assert.equal(rate.status, 200);
+    assert.equal((await rate.json()).learningRate, 0.001);
+
+    const blend = await fetch(`${base}/api/simulation/blend`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ brainBlend: 0.4 }),
+    });
+    assert.equal(blend.status, 200);
+
+    const step = await fetch(`${base}/api/simulation/step`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ steps: 2 }),
+    });
+    assert.equal(step.status, 200);
+    assert.equal((await step.json()).steps, 24);
+    assert.ok(commands.some(command => command.startsWith("INIT|")));
+    assert.ok(commands.includes("RATE|0.001"));
+    assert.ok(commands.includes("BLEND|0.4"));
+    assert.ok(commands.includes("STEP|2|0.0166666667"));
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
+
+test("sem binário Nebula, API declara indisponibilidade e não simula sucesso", async () => {
+  const server = createAppServer({ worker: null });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const health = await fetch(`${base}/healthz`);
+    const status = await health.json();
+    assert.equal(status.mode, "nebula-not-built");
+    assert.equal(status.simulationAuthority, "unavailable");
+    const step = await fetch(`${base}/api/simulation/step`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ steps: 1 }),
+    });
+    assert.equal(step.status, 503);
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
