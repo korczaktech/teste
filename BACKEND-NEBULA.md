@@ -54,7 +54,7 @@ O navegador não executa o cérebro, a fisiologia nem a simulação física. O f
 
 ## Persistência
 
-Os pesos da política PPO e da rede LIF são serializados pelo backend Nebula. No momento, os arquivos são gravados em `/tmp`, portanto **não são duráveis entre reinicializações ou substituições da instância Render**. Antes de declarar persistência de produção, é necessário montar um Render Persistent Disk ou usar armazenamento externo e validar o caminho de recuperação.
+Os pesos da política PPO e da rede LIF são serializados pelo backend Nebula no diretório definido por `NEBULA_STATE_DIR` (padrão: `/tmp/drosophila-state`). O padrão é efêmero. Para persistência de produção, anexar um Render Persistent Disk em `/var/data`, definir `NEBULA_STATE_DIR=/var/data` e validar salvamento, reinicialização e recuperação.
 
 ## Validação automatizada
 
