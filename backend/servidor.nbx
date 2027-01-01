@@ -57,6 +57,7 @@ funcao snapshot(s:Simulacao)->texto:{
  var vento_ativo:texto="0";se(o.vento_ativo):{vento_ativo="1";};var predador_ativo:texto="0";se(o.predador_ativo):{predador_ativo="1";};var descansando:texto="0";se(o.fisiologia.descansando):{descansando="1";};
  resposta=resposta+"|"+vento_ativo+"|"+texto_de_d64(o.potencia_vento)+"|"+predador_ativo+"|"+texto_de_d64(o.predador.x)+"|"+texto_de_d64(o.predador.z)+"|"+descansando;
  var motores:lista_d64=s.motores;var motor:u64=0;enquanto(motor<10):{resposta=resposta+"|"+texto_de_d64(motores[motor]);motor=motor+1;};
+ resposta=resposta+"|"+texto_de_d64(s.rede.erro_imitacao)+"|"+texto_de_u64(s.rede.atualizacoes_imitacao);
  retornar resposta;
 };
 
