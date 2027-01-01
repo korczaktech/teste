@@ -50,11 +50,13 @@ jobs:
           cc -std=c11 -O2 -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 /tmp/drosophila-server.c -o /tmp/drosophila-server -lm
       - name: Test persistent stdin stdout protocol
         run: |
-          printf 'SNAPSHOT\nSTOP\n' | timeout 120s /tmp/drosophila-server > /tmp/drosophila-server.out
+          printf 'INIT|0.0003|0.5\nRATE|0.001\nBLEND|0.4\nFOOD\nWATER\nWIND|1|3\nPREDATOR|1\nSTEP|2|0.0166666667\nEPISODE\nEVOLVE|1\nSAVE\nLOAD\nSNAPSHOT\nSTOP\n' | timeout 120s /tmp/drosophila-server > /tmp/drosophila-server.out
           grep -q '^READY$' /tmp/drosophila-server.out
           grep -q '^SNAP|' /tmp/drosophila-server.out
           grep -q '^EVOLUTION|' /tmp/drosophila-server.out
-          grep -q '^OK|SAVE
+          grep -Fqx 'OK|SAVE' /tmp/drosophila-server.out
+          grep -Fqx 'OK|LOAD' /tmp/drosophila-server.out
+          grep -q '^BYE$' /tmp/drosophila-server.out
       - name: Compile core smoke test
         run: |
           timeout 300s nebula emit-c backend/main.nbx -o /tmp/drosophila-backend.c
