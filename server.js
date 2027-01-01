@@ -134,6 +134,7 @@ export class NebulaWorker {
   fail(error) {
     this.closed = true;
     while (this.waiters.length) this.waiters.shift().reject(error);
+    while (this.pending.length) this.pending.shift().reject(error);
   }
 
   request(command, timeoutMs = 180_000, priority = 10) {
