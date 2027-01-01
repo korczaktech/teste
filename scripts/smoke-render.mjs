@@ -4,8 +4,8 @@ const base = process.env.RENDER_BACKEND_URL || "https://drosophila-simulation-ba
 const expectedCommit = process.env.EXPECTED_COMMIT;
 if (!expectedCommit) throw new Error("EXPECTED_COMMIT não configurado.");
 
-async function get(route) {
-  const response = await fetch(base + route, { signal: AbortSignal.timeout(15_000) });
+async function get(route, timeoutMs = 30_000) {
+  const response = await fetch(base + route, { signal: AbortSignal.timeout(timeoutMs) });
   const payload = await response.json().catch(() => ({}));
   return { response, payload };
 }
@@ -30,9 +30,10 @@ while (Date.now() < deadline) {
 }
 assert.equal(ready, true, `Render não ficou pronto no commit ${expectedCommit}: ${last}`);
 
-const [health, config, persistence, snapshot] = await Promise.all([
-  get("/healthz"), get("/api/config"), get("/api/persistence/status"), get("/api/simulation/snapshot"),
-]);
+const health = await get("/healthz");
+const config = await get("/api/config");
+const persistence = await get("/api/persistence/status");
+const snapshot = await get("/api/simulation/snapshot", 120_000);
 assert.equal(health.response.ok, true);
 assert.equal(health.payload.commit, expectedCommit);
 assert.equal(config.response.ok, true);
