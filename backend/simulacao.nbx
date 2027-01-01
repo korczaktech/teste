@@ -15,6 +15,7 @@ importar rede_neuronal(RedeNeuronal);
 importar rede_neuronal(rede_nova);
 importar rede_neuronal(passo_rede);
 importar rede_neuronal(reiniciar_estado_rede);
+importar rede_neuronal(configurar_taxa_rede);
 importar rede_neuronal(resetar_pesos_rede);
 importar cerebro(PoliticaPPO);
 importar cerebro(ResultadoAcao);
@@ -46,7 +47,15 @@ publico funcao novo_organismo()->Organismo:{
 };
 
 publico funcao simulacao_nova(taxa:d64)->Simulacao:{
- retornar Simulacao(organismo=novo_organismo(),rede=rede_nova(0.025),cerebro=politica_nova(taxa),passos=0,participacao_lif=0.0,ultima_recompensa=0.0,motores=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]);
+ retornar Simulacao(organismo=novo_organismo(),rede=rede_nova(limitar(taxa*83.333333,0.000001,0.1)),cerebro=politica_nova(taxa),passos=0,participacao_lif=0.0,ultima_recompensa=0.0,motores=[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]);
+};
+
+publico funcao configurar_taxa_aprendizado(s:Simulacao,taxa:d64)->Simulacao:{
+ var r:Simulacao=s;
+ var taxa_validada:d64=limitar(taxa,0.000001,0.01);
+ r.cerebro=configurar_taxa(r.cerebro,taxa_validada);
+ r.rede=configurar_taxa_rede(r.rede,limitar(taxa_validada*83.333333,0.000001,0.1));
+ retornar r;
 };
 
 publico funcao definir_participacao_lif(s:Simulacao,valor:d64)->Simulacao:{var r:Simulacao=s;r.participacao_lif=limitar(valor,0.0,1.0);retornar r;};
