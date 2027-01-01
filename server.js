@@ -384,8 +384,8 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/simulation/step" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         const payload = await readJson(req);
-        const steps = Number(payload.steps ?? 2);
-        if (!Number.isInteger(steps) || steps < 1 || steps > 240) {
+        const steps = Number(payload.steps ?? 1);
+        if (!Number.isInteger(steps) || steps < 1 || steps > 2) {
           return sendJson(res, 400, { error: "steps deve ser inteiro entre 1 e 2 para manter os controles responsivos." });
         }
         await runtimeReady;
