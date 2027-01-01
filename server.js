@@ -32,7 +32,7 @@ function normalizeBlend(value) {
 
 export function parseNebulaSnapshot(line) {
   const fields = String(line).split("|");
-  if (fields[0] !== "SNAP" || fields.length < 41) {
+  if (fields[0] !== "SNAP" || fields.length < 47) {
     throw new Error("Snapshot Nebula inválido.");
   }
   const n = index => {
@@ -55,6 +55,11 @@ export function parseNebulaSnapshot(line) {
       if (!Number.isFinite(number)) throw new Error(`Canal motor inválido: ${index}.`);
       return number;
     }),
+    windActive: n(41) === 1,
+    windPower: n(42),
+    predatorActive: n(43) === 1,
+    predatorPosition: { x: n(44), z: n(45) },
+    resting: n(46) === 1,
   };
 }
 
@@ -275,6 +280,39 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/evolution/best" && req.method === "GET") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         sendJson(res, 200, parseEvolution(await runtime.request("EVOLUTION_BEST")));
+        return;
+      }
+
+      if (url.pathname === "/api/environment/food" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        await runtimeReady;
+        sendJson(res, 200, parseNebulaSnapshot(await runtime.request("FOOD")));
+        return;
+      }
+
+      if (url.pathname === "/api/environment/water" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        await runtimeReady;
+        sendJson(res, 200, parseNebulaSnapshot(await runtime.request("WATER")));
+        return;
+      }
+
+      if (url.pathname === "/api/environment/wind" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        const payload = await readJson(req);
+        const active = Boolean(payload.active);
+        const power = Number(payload.power);
+        if (!Number.isFinite(power) || power < 0 || power > 8) return sendJson(res, 400, { error: "power deve estar entre 0 e 8." });
+        await runtimeReady;
+        sendJson(res, 200, parseNebulaSnapshot(await runtime.request(`WIND|${active ? 1 : 0}|${power}`)));
+        return;
+      }
+
+      if (url.pathname === "/api/environment/predator" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        const payload = await readJson(req);
+        await runtimeReady;
+        sendJson(res, 200, parseNebulaSnapshot(await runtime.request(`PREDATOR|${payload.active ? 1 : 0}`)));
         return;
       }
 
