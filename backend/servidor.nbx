@@ -15,6 +15,10 @@ importar simulacao(reiniciar_episodio);
 importar simulacao(resetar_simulacao);
 importar simulacao(configurar_taxa_aprendizado);
 importar simulacao(definir_participacao_lif);
+importar simulacao(adicionar_comida);
+importar simulacao(adicionar_agua);
+importar simulacao(configurar_vento);
+importar simulacao(configurar_predador);
 importar persistencia(salvar_cerebro);
 importar persistencia(carregar_cerebro);
 importar persistencia(salvar_pesos_lif);
@@ -51,6 +55,8 @@ funcao snapshot(s:Simulacao)->texto:{
  var o:Organismo=s.organismo;var p:Vetor3=o.fisica.pos;var rot:Vetor3=o.fisica.rotacao;
  var resposta:texto="SNAP|"+texto_de_u64(s.passos)+"|"+texto_de_d64(o.fisiologia.idade)+"|"+texto_de_d64(o.fisiologia.energia)+"|"+texto_de_d64(o.fisiologia.agua)+"|"+texto_de_d64(o.fisiologia.fadiga)+"|"+texto_de_d64(p.x)+"|"+texto_de_d64(p.y)+"|"+texto_de_d64(p.z)+"|"+texto_de_d64(rot.x)+"|"+texto_de_d64(rot.y)+"|"+texto_de_d64(rot.z)+"|"+texto_de_d64(o.fisica.vel.x)+"|"+texto_de_d64(o.fisica.vel.y)+"|"+texto_de_d64(o.fisica.vel.z)+"|"+texto_de_d64(s.ultima_recompensa)+"|"+texto_de_u64(o.colisoes)+"|"+texto_de_u64(s.cerebro.passos)+"|"+texto_de_u64(s.rede.disparos_totais)+"|"+texto_de_u64(s.rede.sinapses_modificadas)+"|"+texto_de_d64(s.cerebro.taxa)+"|"+texto_de_d64(s.cerebro.dopamina)+"|"+vivo+"|"+texto_de_d64(o.recompensa)+"|"+texto_de_u64(s.rede.quantidade_ativos)+"|"+texto_de_d64(o.comida.x)+"|"+texto_de_d64(o.comida.y)+"|"+texto_de_d64(o.comida.z)+"|"+texto_de_d64(o.agua.x)+"|"+texto_de_d64(o.agua.y)+"|"+texto_de_d64(o.agua.z);
  var motores:lista_d64=s.motores;var motor:u64=0;enquanto(motor<10):{resposta=resposta+"|"+texto_de_d64(motores[motor]);motor=motor+1;};
+ var vento_ativo:texto="0";se(o.vento_ativo):{vento_ativo="1";};var predador_ativo:texto="0";se(o.predador_ativo):{predador_ativo="1";};var descansando:texto="0";se(o.fisiologia.descansando):{descansando="1";};
+ resposta=resposta+"|"+vento_ativo+"|"+texto_de_d64(o.potencia_vento)+"|"+predador_ativo+"|"+texto_de_d64(o.predador.x)+"|"+texto_de_d64(o.predador.z)+"|"+descansando;
  retornar resposta;
 };
 
@@ -77,6 +83,10 @@ publico funcao principal()->i32:{
    };
    se(comando=="RATE"):{sim=configurar_taxa_aprendizado(sim,numero(campo(linha,1)));escrever_linha_saida("OK|RATE");};
    se(comando=="BLEND"):{sim=definir_participacao_lif(sim,numero(campo(linha,1)));escrever_linha_saida("OK|BLEND");};
+   se(comando=="FOOD"):{sim=adicionar_comida(sim);escrever_linha_saida(snapshot(sim));};
+   se(comando=="WATER"):{sim=adicionar_agua(sim);escrever_linha_saida(snapshot(sim));};
+   se(comando=="WIND"):{var ativo_vento:booleano=campo(linha,1)=="1";sim=configurar_vento(sim,ativo_vento,numero(campo(linha,2)));escrever_linha_saida(snapshot(sim));};
+   se(comando=="PREDATOR"):{var ativo_predador:booleano=campo(linha,1)=="1";sim=configurar_predador(sim,ativo_predador);escrever_linha_saida(snapshot(sim));};
    se(comando=="RESET"):{sim=resetar_simulacao(sim);escrever_linha_saida(snapshot(sim));};
    se(comando=="EPISODE"):{sim=reiniciar_episodio(sim);escrever_linha_saida(snapshot(sim));};
    se(comando=="SAVE"):{var salvo:booleano=salvar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro);salvo=salvo e salvar_pesos_lif("/tmp/drosophila-lif.weights",sim.rede);se(salvo):{escrever_linha_saida("OK|SAVE");};senao:{escrever_linha_saida("ERR|SAVE");};};
