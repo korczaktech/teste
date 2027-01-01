@@ -6,8 +6,8 @@ publico constante QUANTIDADE_SENSORES:u64=21;
 publico constante QUANTIDADE_MOTORES:u64=10;
 publico constante TAMANHO_LOTE:u64=16;
 
-publico funcao anexar_valor_lista_d64(valores:lista_d64,item:d64)->lista_d64:{retornar valores+[item];};
-publico funcao anexar_valor_lista_u64(valores:lista_u64,item:u64)->lista_u64:{retornar valores+[item];};
+publico funcao anexar_valor_lista_d64(valores:lista_d64,valor_adicionado:d64)->lista_d64:{retornar valores+[valor_adicionado];};
+publico funcao anexar_valor_lista_u64(valores:lista_u64,valor_adicionado:u64)->lista_u64:{retornar valores+[valor_adicionado];};
 
 
 
