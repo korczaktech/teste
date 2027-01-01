@@ -75,7 +75,7 @@ publico funcao principal()->i32:{
    };
    se(comando=="RATE"):{sim.cerebro=configurar_taxa(sim.cerebro,numero(campo(linha,1)));escrever_linha_resposta("OK|RATE");};
    se(comando=="BLEND"):{sim=definir_participacao_lif(sim,numero(campo(linha,1)));escrever_linha_resposta("OK|BLEND");};
-   se(comando=="RESET"):{sim=simulacao_nova(sim.cerebro.taxa);escrever_linha_resposta(snapshot(sim));};
+   se(comando=="RESET"):{sim=resetar_simulacao(sim);escrever_linha_resposta(snapshot(sim));};
    se(comando=="EPISODE"):{sim=reiniciar_episodio(sim);escrever_linha_resposta(snapshot(sim));};
    se(comando=="SAVE"):{se(salvar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro)):{escrever_linha_resposta("OK|SAVE");};senao:{escrever_linha_resposta("ERR|SAVE");};};
    se(comando=="LOAD"):{sim.cerebro=carregar_cerebro("/tmp/drosophila-ppo.weights",sim.cerebro);escrever_linha_resposta("OK|LOAD");};
