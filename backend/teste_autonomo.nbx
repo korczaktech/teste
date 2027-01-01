@@ -9,7 +9,5 @@ publico funcao principal()->i32:{
  se(simulacao.passos!=24 ou simulacao.cerebro.passos==0 ou simulacao.rede.disparos_totais==0):{exibir("NEBULA_AUTONOMOUS_FAIL");retornar 1;};
  exibir("NEBULA_AUTONOMOUS_OK");
  exibir("steps=24");
- exibir("ppo_updates="+simulacao.cerebro.passos);
- exibir("lif_spikes="+simulacao.rede.disparos_totais);
  retornar 0;
 };
