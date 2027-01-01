@@ -1,6 +1,6 @@
 importar tipos(Organismo);
 importar simulacao(novo_organismo);
-importar simulacao(passo);
+importar simulacao(passo_manual);
 importar telemetria(Resumo);
 importar telemetria(resumir);
 funcao texto_de_u64(valor:u64)->texto:{
@@ -25,7 +25,7 @@ publico funcao principal()->i32:{
  var organismo:Organismo=novo_organismo();
  var indice:u64=0;
  enquanto (indice<1200 e organismo.fisiologia.vivo): {
-  organismo=passo(organismo,0.0166666667,0.0,0.0);
+  organismo=passo_manual(organismo,0.0166666667,0.0,0.0);
   indice=indice+1;
  };
  var resumo:Resumo=resumir(organismo);
