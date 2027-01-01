@@ -1,4 +1,6 @@
 importar matematica(limitar);
+importar matematica(anexar_valor_lista_d64);
+importar matematica(anexar_valor_lista_u64);
 
 publico constante QUANTIDADE_SENSORES:u64=21;
 publico constante QUANTIDADE_MOTORES:u64=10;
