@@ -1,4 +1,6 @@
 importar matematica(limitar);
+importar matematica(anexar_valor_lista_d64);
+importar matematica(anexar_valor_lista_u64);
 
 publico constante QUANTIDADE_NEURONIOS:u64=150000;
 publico constante FANOUT:u64=8;
