@@ -1,5 +1,5 @@
 importar tipos(Fisiologia);
-importar fisiologia(passo_fisiologico);
+importar fisiologia(passo_fisiologico,LIMIAR_AGUA);
 
 publico funcao principal()->i32:{
  var cansada:Fisiologia=Fisiologia(idade=10.0,energia=0.1,agua=1.0,fadiga=0.9,saude=1.0,descansando=falso,precisa_descansar=falso,precisa_beber=falso,vivo=verdadeiro);
