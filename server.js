@@ -302,7 +302,8 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/environment/wind" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         const payload = await readJson(req);
-        const active = Boolean(payload.active);
+        if (typeof payload.active !== "boolean") return sendJson(res, 400, { error: "active deve ser booleano." });
+        const active = payload.active;
         const power = Number(payload.power);
         if (!Number.isFinite(power) || power < 0 || power > 8) return sendJson(res, 400, { error: "power deve estar entre 0 e 8." });
         await runtimeReady;
@@ -313,6 +314,7 @@ export function createAppServer(options = {}) {
       if (url.pathname === "/api/environment/predator" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
         const payload = await readJson(req);
+        if (typeof payload.active !== "boolean") return sendJson(res, 400, { error: "active deve ser booleano." });
         await runtimeReady;
         sendJson(res, 200, parseNebulaSnapshot(await runtime.request(`PREDATOR|${payload.active ? 1 : 0}`)));
         return;
