@@ -36,3 +36,14 @@ test("treinamento remoto informa limite conservador de episodios e nao promete q
  assert.match(html,/Não são quatro arenas independentes/);
  assert.doesNotMatch(html,/lote padrão executa mil episódios em quatro arenas/i);
 });
+
+test("intervencoes ambientais sao encaminhadas ao backend Nebula",()=>{
+ assert.match(remote,/\/api\/environment\/food/);
+ assert.match(remote,/\/api\/environment\/water/);
+ assert.match(remote,/\/api\/environment\/wind/);
+ assert.match(remote,/\/api\/environment\/predator/);
+ assert.doesNotMatch(html,/id="add-food"[^>]*disabled/);
+ assert.doesNotMatch(html,/id="add-water"[^>]*disabled/);
+ assert.doesNotMatch(html,/id="wind"[^>]*disabled/);
+ assert.doesNotMatch(html,/id="predator"[^>]*disabled/);
+});
