@@ -60,6 +60,22 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
     assert.ok(commands.includes("RATE|0.001"));
     assert.ok(commands.includes("BLEND|0.4"));
     assert.ok(commands.includes("STEP|2|0.0166666667"));
+
+    const episode = await fetch(`${base}/api/simulation/episode`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: "{}",
+    });
+    assert.equal(episode.status, 200);
+
+    const evolution = await fetch(`${base}/api/evolution/run`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ generations: 5 }),
+    });
+    assert.equal(evolution.status, 200);
+    const evolved = await evolution.json();
+    assert.equal(evolved.generation, 12);
+    assert.equal(evolved.estimates.flight, 0.145);
+    assert.ok(commands.includes("EPISODE"));
+    assert.ok(commands.includes("EVOLVE|5"));
   } finally {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
