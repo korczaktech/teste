@@ -167,7 +167,7 @@ export function createAppServer(options = {}) {
   let mutationVersion = 0;
   let saveInFlight = null;
   let lastSavedAt = null;
-  const markDirty = () => { markDirty(); mutationVersion += 1; };
+  const markDirty = () => { dirty = true; mutationVersion += 1; };
   let saveTimer = null;
   if (runtime === undefined) {
     try {
