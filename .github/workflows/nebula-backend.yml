@@ -8,12 +8,11 @@ on:
       - "server.js"
       - "mongo-persistence.js"
       - "package.json"
-      - "mongo-persistence.js"
-      - "package.json"
       - "src/remote.js"
       - "tests/**"
       - "scripts/build-nebula.sh"
       - "scripts/optimize-nebula-c.sh"
+      - "scripts/test-nebula-protocol.mjs"
       - ".github/workflows/nebula-backend.yml"
   pull_request:
     branches: ["main"]
@@ -25,8 +24,9 @@ on:
       - "src/remote.js"
       - "tests/**"
       - "scripts/build-nebula.sh"
+      - "scripts/optimize-nebula-c.sh"
+      - "scripts/test-nebula-protocol.mjs"
       - ".github/workflows/nebula-backend.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
