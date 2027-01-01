@@ -73,7 +73,7 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
     assert.equal(evolution.status, 200);
     const evolved = await evolution.json();
     assert.equal(evolved.generation, 12);
-    assert.equal(evolved.estimates.flight, 0.145);
+    assert.ok(Math.abs(evolved.estimates.flight - 0.145) < 1e-9);
     assert.ok(commands.includes("EPISODE"));
     assert.ok(commands.includes("EVOLVE|5"));
   } finally {
