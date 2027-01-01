@@ -3,33 +3,34 @@ importar matematica(limitar);
 publico constante QUANTIDADE_NEURONIOS:u64=150000;
 publico constante FANOUT:u64=8;
 publico constante ENTRADAS:u64=2688;
-publico constante SAIDAS:u64=1280;
 publico constante INICIO_SAIDAS:u64=148720;
 publico constante QUANTIDADE_SINAPSES:u64=1189760;
 publico constante REPOUSO:d64= -70.0;
 publico constante LIMIAR:d64= -55.0;
 publico constante PICO:d64=30.0;
 
+funcao anexar_lista_d64(valores:lista_d64,novos:lista_d64)->lista_d64:{retornar valores+novos;};
+funcao anexar_valor_lista_u64(valores:lista_u64,valor:u64)->lista_u64:{retornar valores+[valor];};
+
 publico estrutura RedeNeuronal:{
- potencial:ponteiro<d64>,
- refratario:ponteiro<d64>,
- corrente:ponteiro<d64>,
- sinaptica:ponteiro<d64>,
- proxima_sinaptica:ponteiro<d64>,
- traco:ponteiro<d64>,
- traco_passo:ponteiro<u64>,
- sinal:ponteiro<d64>,
- alvo:ponteiro<u64>,
- peso:ponteiro<d64>,
- elegibilidade:ponteiro<d64>,
- elegibilidade_passo:ponteiro<u64>,
- ativo:ponteiro<u8>,
- proximo_ativo:ponteiro<u8>,
- ativos:ponteiro<u64>,
- proximos:ponteiro<u64>,
- disparos:ponteiro<u64>,
- traco_motor:ponteiro<d64>,
- saidas:ponteiro<d64>,
+ potencial:lista_d64,
+ refratario:lista_d64,
+ corrente:lista_d64,
+ sinaptica:lista_d64,
+ proxima_sinaptica:lista_d64,
+ traco:lista_d64,
+ traco_passo:lista_u64,
+ alvo:lista_u64,
+ peso:lista_d64,
+ elegibilidade:lista_d64,
+ elegibilidade_passo:lista_u64,
+ ativo:lista_u64,
+ proximo_ativo:lista_u64,
+ ativos:lista_u64,
+ proximos:lista_u64,
+ disparos:lista_u64,
+ traco_motor:lista_d64,
+ saidas:lista_d64,
  quantidade_ativos:u64,
  quantidade_proximos:u64,
  passos:u64,
@@ -39,67 +40,43 @@ publico estrutura RedeNeuronal:{
 };
 
 publico funcao rede_nova(taxa:d64)->RedeNeuronal:{
- var r:RedeNeuronal=RedeNeuronal(potencial=nulo,refratario=nulo,corrente=nulo,sinaptica=nulo,proxima_sinaptica=nulo,traco=nulo,traco_passo=nulo,sinal=nulo,alvo=nulo,peso=nulo,elegibilidade=nulo,elegibilidade_passo=nulo,ativo=nulo,proximo_ativo=nulo,ativos=nulo,proximos=nulo,disparos=nulo,traco_motor=nulo,saidas=nulo,quantidade_ativos=0,quantidade_proximos=0,passos=0,disparos_totais=0,sinapses_modificadas=0,taxa_aprendizado=0.0);
- r.potencial=alocar(QUANTIDADE_NEURONIOS);
- r.refratario=alocar(QUANTIDADE_NEURONIOS);
- r.corrente=alocar(QUANTIDADE_NEURONIOS);
- r.sinaptica=alocar(QUANTIDADE_NEURONIOS);
- r.proxima_sinaptica=alocar(QUANTIDADE_NEURONIOS);
- r.traco=alocar(QUANTIDADE_NEURONIOS);
- r.traco_passo=alocar(QUANTIDADE_NEURONIOS);
- r.sinal=alocar(QUANTIDADE_NEURONIOS);
- r.alvo=alocar(QUANTIDADE_SINAPSES);
- r.peso=alocar(QUANTIDADE_SINAPSES);
- r.elegibilidade=alocar(QUANTIDADE_SINAPSES);
- r.elegibilidade_passo=alocar(QUANTIDADE_SINAPSES);
- r.ativo=alocar(QUANTIDADE_NEURONIOS);
- r.proximo_ativo=alocar(QUANTIDADE_NEURONIOS);
- r.ativos=alocar(QUANTIDADE_NEURONIOS);
- r.proximos=alocar(QUANTIDADE_NEURONIOS);
- r.disparos=alocar(20);
- r.traco_motor=alocar(20);
- r.saidas=alocar(10);
- r.quantidade_ativos=0;r.quantidade_proximos=0;r.passos=0;r.disparos_totais=0;r.sinapses_modificadas=0;
- r.taxa_aprendizado=limitar(taxa,0.000001,0.1);
+ var potencial:lista_d64=[];var refratario:lista_d64=[];var corrente:lista_d64=[];var sinaptica:lista_d64=[];var proxima_sinaptica:lista_d64=[];var traco:lista_d64=[];var traco_passo:lista_u64=[];var alvo:lista_u64=[];var peso:lista_d64=[];var elegibilidade:lista_d64=[];var elegibilidade_passo:lista_u64=[];var ativo:lista_u64=[];var proximo_ativo:lista_u64=[];var ativos:lista_u64=[];var proximos:lista_u64=[];var disparos:lista_u64=[];var traco_motor:lista_d64=[];var saidas:lista_d64=[];
  var n:u64=0;
- enquanto (n<QUANTIDADE_NEURONIOS):{
-  r.potencial[n]=REPOUSO;r.refratario[n]=0.0;r.corrente[n]=0.0;r.sinaptica[n]=0.0;r.proxima_sinaptica[n]=0.0;r.traco[n]=0.0;r.traco_passo[n]=0;r.ativo[n]=0;r.proximo_ativo[n]=0;
-  se (n%5==0):{r.sinal[n]= -1.0;};senao:{r.sinal[n]=1.0;};
+ enquanto(n<QUANTIDADE_NEURONIOS):{
+  potencial=anexar_lista_d64(potencial,[REPOUSO]);refratario=anexar_lista_d64(refratario,[0.0]);corrente=anexar_lista_d64(corrente,[0.0]);sinaptica=anexar_lista_d64(sinaptica,[0.0]);proxima_sinaptica=anexar_lista_d64(proxima_sinaptica,[0.0]);traco=anexar_lista_d64(traco,[0.0]);traco_passo=anexar_valor_lista_u64(traco_passo,0);ativo=anexar_valor_lista_u64(ativo,0);proximo_ativo=anexar_valor_lista_u64(proximo_ativo,0);
   n=n+1;
  };
  var origem:u64=0;
- enquanto (origem<INICIO_SAIDAS):{
+ enquanto(origem<INICIO_SAIDAS):{
   var k:u64=0;
-  enquanto (k<FANOUT):{
-   var aresta:u64=origem*FANOUT+k;
-   r.alvo[aresta]=ENTRADAS+((origem*13+k*7919+17)%(QUANTIDADE_NEURONIOS-ENTRADAS));
-   r.peso[aresta]=180.0/255.0;r.elegibilidade[aresta]=0.0;r.elegibilidade_passo[aresta]=0;
+  enquanto(k<FANOUT):{
+   alvo=anexar_valor_lista_u64(alvo,ENTRADAS+((origem*13+k*7919+17)%(QUANTIDADE_NEURONIOS-ENTRADAS)));
+   peso=anexar_lista_d64(peso,[180.0/255.0]);elegibilidade=anexar_lista_d64(elegibilidade,[0.0]);elegibilidade_passo=anexar_valor_lista_u64(elegibilidade_passo,0);
    k=k+1;
   };
   origem=origem+1;
  };
- var i:u64=0;enquanto(i<20):{r.disparos[i]=0;r.traco_motor[i]=0.0;i=i+1;};
- i=0;enquanto(i<10):{r.saidas[i]=0.0;i=i+1;};
- retornar r;
+ var i:u64=0;enquanto(i<20):{disparos=anexar_valor_lista_u64(disparos,0);traco_motor=anexar_lista_d64(traco_motor,[0.0]);i=i+1;};
+ i=0;enquanto(i<10):{saidas=anexar_lista_d64(saidas,[0.0]);i=i+1;};
+ retornar RedeNeuronal(potencial=potencial,refratario=refratario,corrente=corrente,sinaptica=sinaptica,proxima_sinaptica=proxima_sinaptica,traco=traco,traco_passo=traco_passo,alvo=alvo,peso=peso,elegibilidade=elegibilidade,elegibilidade_passo=elegibilidade_passo,ativo=ativo,proximo_ativo=proximo_ativo,ativos=ativos,proximos=proximos,disparos=disparos,traco_motor=traco_motor,saidas=saidas,quantidade_ativos=0,quantidade_proximos=0,passos=0,disparos_totais=0,sinapses_modificadas=0,taxa_aprendizado=limitar(taxa,0.000001,0.1));
 };
 
 funcao ativar(r:RedeNeuronal,indice:u64,amplitude:d64)->RedeNeuronal:{
- se (indice<QUANTIDADE_NEURONIOS):{
+ se(indice<QUANTIDADE_NEURONIOS):{
   r.corrente[indice]=r.corrente[indice]+amplitude;
-  se (r.ativo[indice]==0):{r.ativo[indice]=1;r.ativos[r.quantidade_ativos]=indice;r.quantidade_ativos=r.quantidade_ativos+1;};
+  se(r.ativo[indice]==0):{r.ativo[indice]=1;r.ativos=anexar_valor_lista_u64(r.ativos,indice);r.quantidade_ativos=r.quantidade_ativos+1;};
  };
  retornar r;
 };
 
 funcao enfileirar_proximo(r:RedeNeuronal,indice:u64)->RedeNeuronal:{
- se (indice<QUANTIDADE_NEURONIOS e r.proximo_ativo[indice]==0):{
-  r.proximo_ativo[indice]=1;r.proximos[r.quantidade_proximos]=indice;r.quantidade_proximos=r.quantidade_proximos+1;
+ se(indice<QUANTIDADE_NEURONIOS e r.proximo_ativo[indice]==0):{
+  r.proximo_ativo[indice]=1;r.proximos=anexar_valor_lista_u64(r.proximos,indice);r.quantidade_proximos=r.quantidade_proximos+1;
  };
  retornar r;
 };
 
 publico funcao estimular_sensores(r:RedeNeuronal,sensores:lista_d64)->RedeNeuronal:{
- se (sensores.tamanho!=21):{retornar r;};
  var canal:u64=0;
  enquanto(canal<21):{
   var valor:d64=sensores[canal];var faixa:u64=canal*2;
@@ -113,51 +90,35 @@ publico funcao estimular_sensores(r:RedeNeuronal,sensores:lista_d64)->RedeNeuron
 
 publico funcao passo_rede(r:RedeNeuronal,sensores:lista_d64,dt:d64,dopamina:d64)->RedeNeuronal:{
  se(dt<=0.0 ou dt>0.05):{retornar r;};
- r=estimular_sensores(r,sensores);
- r.passos=r.passos+1;
- var dt_ms:d64=dt*1000.0;
- var fuga:d64=limitar(dt_ms/20.0,0.0,1.0);
- var decaimento:d64=limitar(1.0-dt_ms/6.0,0.0,1.0);
- var disparos_no_passo:u64=0;
- var cursor:u64=0;
+ r=estimular_sensores(r,sensores);r.passos=r.passos+1;
+ var dt_ms:d64=dt*1000.0;var fuga:d64=limitar(dt_ms/20.0,0.0,1.0);var decaimento:d64=limitar(1.0-dt_ms/6.0,0.0,1.0);var disparos_no_passo:u64=0;var cursor:u64=0;
  enquanto(cursor<r.quantidade_ativos):{
-  var indice:u64=r.ativos[cursor];r.ativo[indice]=0;
-  r.traco[indice]=r.traco[indice]*decaimento;
-  se(r.refratario[indice]>0.0):{
-   r.refratario[indice]=limitar(r.refratario[indice]-dt_ms,0.0,2.0);r.potencial[indice]=REPOUSO;r.corrente[indice]=0.0;r.sinaptica[indice]=0.0;
-  };senao:{
-   var base:d64=r.potencial[indice]+(REPOUSO-r.potencial[indice])*fuga+r.sinaptica[indice];
-   var voltagem:d64=base+r.corrente[indice]*dt_ms;
-   r.corrente[indice]=0.0;r.sinaptica[indice]=0.0;
+  var indice:u64=r.ativos[cursor];r.ativo[indice]=0;r.traco[indice]=r.traco[indice]*decaimento;
+  se(r.refratario[indice]>0.0):{r.refratario[indice]=limitar(r.refratario[indice]-dt_ms,0.0,2.0);r.potencial[indice]=REPOUSO;r.corrente[indice]=0.0;r.sinaptica[indice]=0.0;};
+  senao:{
+   var base:d64=r.potencial[indice]+(REPOUSO-r.potencial[indice])*fuga+r.sinaptica[indice];var voltagem:d64=base+r.corrente[indice]*dt_ms;r.corrente[indice]=0.0;r.sinaptica[indice]=0.0;
    se(voltagem>=LIMIAR):{
     r.potencial[indice]=PICO;r.refratario[indice]=2.0;r.traco[indice]=1.0;r.traco_passo[indice]=r.passos;disparos_no_passo=disparos_no_passo+1;
     se(indice>=INICIO_SAIDAS):{var local:u64=indice-INICIO_SAIDAS;var grupo:u64=local/64;r.disparos[grupo]=r.disparos[grupo]+1;};
-    var k:u64=0;
-    enquanto(k<FANOUT):{
-     var aresta:u64=indice*FANOUT+k;
-     var destino:u64=r.alvo[aresta];
-     r.proxima_sinaptica[destino]=r.proxima_sinaptica[destino]+r.sinal[indice]*r.peso[aresta]*(12.0/255.0);
-     r= enfileirar_proximo(r,destino);
-     var idade:u64=r.passos-r.elegibilidade_passo[aresta];
-     se(idade<=6):{
-      var traco_elegivel:d64=r.elegibilidade[aresta]*(1.0-(idade/7.0));
-      var delta:d64=r.taxa_aprendizado*limitar(dopamina,-1.0,1.0)*traco_elegivel;
-      se(delta!=0.0):{var anterior:d64=r.peso[aresta];r.peso[aresta]=limitar(anterior+delta,0.004,1.0);se(r.peso[aresta]!=anterior):{r.sinapses_modificadas=r.sinapses_modificadas+1;};};
+    se(indice<INICIO_SAIDAS):{
+     var k:u64=0;
+     enquanto(k<FANOUT):{
+      var aresta:u64=indice*FANOUT+k;var destino:u64=r.alvo[aresta];
+      var sinal:d64=1.0;se(indice%5==0):{sinal= -1.0;};
+      r.proxima_sinaptica[destino]=r.proxima_sinaptica[destino]+sinal*r.peso[aresta]*(12.0/255.0);r=enfileirar_proximo(r,destino);
+      var idade:u64=r.passos-r.elegibilidade_passo[aresta];
+      se(idade<=6):{var traco_elegivel:d64=r.elegibilidade[aresta]*(1.0-idade/7.0);var delta:d64=r.taxa_aprendizado*limitar(dopamina,-1.0,1.0)*traco_elegivel;se(delta!=0.0):{var anterior:d64=r.peso[aresta];r.peso[aresta]=limitar(anterior+delta,0.004,1.0);se(r.peso[aresta]!=anterior):{r.sinapses_modificadas=r.sinapses_modificadas+1;};};};
+      se(r.traco[destino]>0.02):{r.elegibilidade[aresta]=r.traco[destino];r.elegibilidade_passo[aresta]=r.passos;};
+      k=k+1;
      };
-     se(r.traco[destino]>0.02):{r.elegibilidade[aresta]=r.traco[destino];r.elegibilidade_passo[aresta]=r.passos;};
-     k=k+1;
     };
-   };senao:{
-    r.potencial[indice]=limitar(voltagem,-100.0,20.0);
-    se(r.potencial[indice]>REPOUSO+0.08 ou r.proxima_sinaptica[indice]!=0.0):{r= enfileirar_proximo(r,indice);};
-   };
+   };senao:{r.potencial[indice]=limitar(voltagem,-100.0,20.0);se(r.potencial[indice]>REPOUSO+0.08 ou r.proxima_sinaptica[indice]!=0.0):{r=enfileirar_proximo(r,indice);};};
   };
   cursor=cursor+1;
  };
- var temp_dados:ponteiro<d64> = r.sinaptica;r.sinaptica=r.proxima_sinaptica;r.proxima_sinaptica=temp_dados;
- var temp_ativos:ponteiro<u64> = r.ativos;r.ativos=r.proximos;r.proximos=temp_ativos;
- var temp_mascara:ponteiro<u8> = r.ativo;r.ativo=r.proximo_ativo;r.proximo_ativo=temp_mascara;
- r.quantidade_ativos=r.quantidade_proximos;r.quantidade_proximos=0;
+ var temp_sinaptica:lista_d64=r.sinaptica;r.sinaptica=r.proxima_sinaptica;r.proxima_sinaptica=temp_sinaptica;
+ var temp_ativo:lista_u64=r.ativo;r.ativo=r.proximo_ativo;r.proximo_ativo=temp_ativo;
+ r.ativos=r.proximos;r.proximos=[];r.quantidade_ativos=r.quantidade_proximos;r.quantidade_proximos=0;
  r.disparos_totais=r.disparos_totais+disparos_no_passo;
  var canal_motor:u64=0;
  enquanto(canal_motor<10):{
@@ -172,6 +133,3 @@ publico funcao passo_rede(r:RedeNeuronal,sensores:lista_d64,dt:d64,dopamina:d64)
 
 publico funcao estatistica_sinapses(r:RedeNeuronal)->u64:{retornar r.sinapses_modificadas;};
 publico funcao quantidade_disparos(r:RedeNeuronal)->u64:{retornar r.disparos_totais;};
-publico funcao liberar_rede(r:RedeNeuronal)->vazio:{
- liberar(r.potencial);liberar(r.refratario);liberar(r.corrente);liberar(r.sinaptica);liberar(r.proxima_sinaptica);liberar(r.traco);liberar(r.traco_passo);liberar(r.sinal);liberar(r.alvo);liberar(r.peso);liberar(r.elegibilidade);liberar(r.elegibilidade_passo);liberar(r.ativo);liberar(r.proximo_ativo);liberar(r.ativos);liberar(r.proximos);liberar(r.disparos);liberar(r.traco_motor);liberar(r.saidas);
-};
