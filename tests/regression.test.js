@@ -472,3 +472,12 @@ test("velocidade 3D permanece em 1x ao concluir heurística e reiniciar após mo
  assert.match(main,/speed=1,aiConnected=false/);
  assert.match(main,/fly\.setMotorConnection\(aiConnected\)/);
 });
+
+test("interface usa o cliente remoto e não inicia física local",()=>{
+  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+  const remote=fs.readFileSync(path.join(root,"src/remote.js"),"utf8");
+  assert.match(html,/src="src\\/remote\\.js"/);
+  assert.match(remote,/\/api\/simulation\/step/);
+  assert.match(remote,/simulationAuthority !== "nebula"/);
+  assert.doesNotMatch(remote,/RAPIER|tf\\.train|world\\.step/);
+});
