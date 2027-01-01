@@ -322,14 +322,14 @@ export function createAppServer(options = {}) {
 
       if (url.pathname === "/api/simulation/save" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
-        const result = await runtime.request("SAVE");
+        const result = await runtime.request(`SAVE|${stateDirectory}`);
         sendJson(res, result === "OK|SAVE" ? 200 : 502, { saved: result === "OK|SAVE" });
         return;
       }
 
       if (url.pathname === "/api/simulation/load" && req.method === "POST") {
         if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
-        const result = await runtime.request("LOAD");
+        const result = await runtime.request(`LOAD|${stateDirectory}`);
         sendJson(res, result === "OK|LOAD" ? 200 : 502, { loaded: result === "OK|LOAD" });
         return;
       }
