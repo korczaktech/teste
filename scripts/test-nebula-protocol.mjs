@@ -64,7 +64,7 @@ try {
   await send("PREDATOR|1", "SNAP|", 30_000);
   await send("STEP|2|0.0166666667", "SNAP|", 180_000);
   await send("EPISODE", "SNAP|", 180_000);
-  await send("EVOLVE|1", "EVO|", 180_000);
+  await send("EVOLVE|1", "EVOLUTION|", 180_000);
   await send("STOP", "BYE");
   child.stdin.end();
   await Promise.race([
