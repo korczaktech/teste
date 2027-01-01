@@ -44,7 +44,7 @@ jobs:
       - name: Run core smoke test
         run: |
           output="$(timeout 30s /tmp/drosophila-backend)"
-          printf '%s\\n' "$output"
+          printf '%s\n' "$output"
           grep -q '^NEBULA_CORE_OK$' <<< "$output"
           grep -q '^steps=1200$' <<< "$output"
       - name: Compile integrated autonomous simulation
@@ -54,7 +54,7 @@ jobs:
       - name: Run 150k-neuron autonomous simulation
         run: |
           output="$(timeout 120s /tmp/drosophila-autonomous)"
-          printf '%s\\n' "$output"
+          printf '%s\n' "$output"
           grep -q '^NEBULA_AUTONOMOUS_OK$' <<< "$output"
           grep -q '^steps=24$' <<< "$output"
       - name: Compile persistence roundtrip test
@@ -64,5 +64,5 @@ jobs:
       - name: Run persistence roundtrip test
         run: |
           output="$(timeout 20s /tmp/drosophila-persistence)"
-          printf '%s\\n' "$output"
+          printf '%s\n' "$output"
           grep -q '^NEBULA_PERSISTENCE_OK$' <<< "$output"
