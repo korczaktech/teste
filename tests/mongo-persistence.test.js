@@ -51,7 +51,7 @@ function createFakeMongo() {
     },
     async close() {},
   };
-  return { client, documents };
+  return { client, documents, collection };
 }
 
 test("MongoTrainingPersistence grava chunks e restaura PPO/LIF sem perda", async () => {
@@ -104,6 +104,34 @@ test("MongoTrainingPersistence rejeita estado com chunks ausentes", async () => 
     const missing = fake.documents.findIndex(document => document.kind === "chunk" && document.file === "ppo" && document.index === 1);
     fake.documents.splice(missing, 1);
     await assert.rejects(() => persistence.load(directory), /Estado de treinamento incompleto no MongoDB \(ppo\)/);
+    await persistence.close();
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("falha ao limpar chunks antigos não corrompe a versão atual confirmada", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "nebula-mongo-cleanup-"));
+  const fake = createFakeMongo();
+  const deleteMany = fake.collection.deleteMany.bind(fake.collection);
+  fake.collection.deleteMany = async query => {
+    if (query.kind === "chunk" && query.version?.$ne) throw new Error("cleanup temporarily unavailable");
+    return deleteMany(query);
+  };
+  const ppo = Buffer.from("ppo-current-version");
+  const lif = Buffer.from("lif-current-version");
+  try {
+    await writeFile(path.join(directory, "drosophila-ppo.weights"), ppo);
+    await writeFile(path.join(directory, "drosophila-lif.weights"), lif);
+    const persistence = new MongoTrainingPersistence({ uri: "mongodb://unit-test", clientFactory: () => fake.client });
+    await persistence.connect();
+    await persistence.save(directory, { learningRate: 0.0007, brainBlend: 0.4 });
+    await writeFile(path.join(directory, "drosophila-ppo.weights"), Buffer.from("overwritten"));
+    await writeFile(path.join(directory, "drosophila-lif.weights"), Buffer.from("overwritten"));
+    await persistence.load(directory);
+    assert.deepEqual(await readFile(path.join(directory, "drosophila-ppo.weights")), ppo);
+    assert.deepEqual(await readFile(path.join(directory, "drosophila-lif.weights")), lif);
     await persistence.close();
   } finally {
     await rm(directory, { recursive: true, force: true });

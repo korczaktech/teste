@@ -50,10 +50,16 @@ export class MongoTrainingPersistence {
         throw new Error(`Estado de treinamento incompleto no MongoDB (${key}).`);
       }
     }
+    const ppoBuffer = Buffer.concat(files.ppo);
+    const lifBuffer = Buffer.concat(files.lif);
+    if ((Number.isFinite(manifest.ppoBytes) && ppoBuffer.length !== manifest.ppoBytes)
+      || (Number.isFinite(manifest.lifBytes) && lifBuffer.length !== manifest.lifBytes)) {
+      throw new Error("Tamanho dos pesos persistidos não corresponde ao manifesto MongoDB.");
+    }
     await mkdir(directory, { recursive: true });
     await Promise.all([
-      writeFile(path.join(directory, FILES.ppo), Buffer.concat(files.ppo)),
-      writeFile(path.join(directory, FILES.lif), Buffer.concat(files.lif)),
+      writeFile(path.join(directory, FILES.ppo), ppoBuffer),
+      writeFile(path.join(directory, FILES.lif), lifBuffer),
     ]);
     return {
       learningRate: manifest.learningRate,
@@ -85,6 +91,7 @@ export class MongoTrainingPersistence {
         index += 1;
       }
     }
+    let committed = false;
     try {
       if (documents.length) await this.collection.insertMany(documents, { ordered: true });
       const savedAt = new Date();
@@ -101,10 +108,11 @@ export class MongoTrainingPersistence {
         savedAt,
         schemaVersion: 1,
       }, { upsert: true });
-      await this.collection.deleteMany({ kind: "chunk", version: { $ne: version } });
+      committed = true;
+      await this.collection.deleteMany({ kind: "chunk", version: { $ne: version } }).catch(() => {});
       return { savedAt: savedAt.toISOString(), ppoBytes: ppo.length, lifBytes: lif.length };
     } catch (error) {
-      await this.collection.deleteMany({ kind: "chunk", version }).catch(() => {});
+      if (!committed) await this.collection.deleteMany({ kind: "chunk", version }).catch(() => {});
       throw error;
     }
   }

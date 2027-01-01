@@ -13,6 +13,9 @@ on:
       - "scripts/build-nebula.sh"
       - "scripts/optimize-nebula-c.sh"
       - "scripts/test-nebula-protocol.mjs"
+      - "scripts/test-nebula-http.mjs"
+      - "scripts/smoke-render.mjs"
+      - "BACKEND-NEBULA.md"
       - ".github/workflows/nebula-backend.yml"
   pull_request:
     branches: ["main"]
@@ -26,6 +29,9 @@ on:
       - "scripts/build-nebula.sh"
       - "scripts/optimize-nebula-c.sh"
       - "scripts/test-nebula-protocol.mjs"
+      - "scripts/test-nebula-http.mjs"
+      - "scripts/smoke-render.mjs"
+      - "BACKEND-NEBULA.md"
       - ".github/workflows/nebula-backend.yml"
 
 permissions:
@@ -85,6 +91,9 @@ jobs:
       - name: Test persistent stdin stdout protocol and all runtime commands
         run: node scripts/test-nebula-protocol.mjs /tmp/drosophila-server
 
+      - name: Test HTTP adapter against compiled Nebula process
+        run: node scripts/test-nebula-http.mjs /tmp/drosophila-server
+
       - name: Compile core smoke test
         run: |
           timeout 300s nebula emit-c backend/main.nbx -o /tmp/drosophila-backend.c
@@ -134,3 +143,8 @@ jobs:
           output="$(timeout 180s /tmp/drosophila-persistence)"
           printf '%s\\n' "$output"
           grep -q '^NEBULA_PERSISTENCE_OK$' <<< "$output"
+
+      - name: Verify deployed Render backend
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: node scripts/smoke-render.mjs
