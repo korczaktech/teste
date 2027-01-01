@@ -53,17 +53,17 @@ try {
   if (ready !== "READY") throw new Error(`Handshake inesperado: ${ready}`);
   console.log("Handshake READY confirmado.");
 
-  await send("INIT|0.0003|0.5", "SNAP|", 180_000);
-  await send("RATE|0.001", "OK|RATE");
-  await send("BLEND|0.4", "OK|BLEND");
-  await send("FOOD", "SNAP|");
-  await send("WATER", "SNAP|");
-  await send("WIND|1|3", "SNAP|");
-  await send("PREDATOR|1", "SNAP|");
+  await send("SNAPSHOT", "SNAP|", 30_000);
+  await send("RATE|0.001", "OK|RATE", 30_000);
+  await send("INIT|0.0003|0.5", "SNAP|", 30_000);
+  await send("BLEND|0.4", "OK|BLEND", 30_000);
+  await send("FOOD", "SNAP|", 30_000);
+  await send("WATER", "SNAP|", 30_000);
+  await send("WIND|1|3", "SNAP|", 30_000);
+  await send("PREDATOR|1", "SNAP|", 30_000);
   await send("STEP|2|0.0166666667", "SNAP|", 180_000);
   await send("EPISODE", "SNAP|", 180_000);
   await send("EVOLVE|1", "EVO|", 180_000);
-  await send("SNAPSHOT", "SNAP|");
   await send("STOP", "BYE");
   child.stdin.end();
   await Promise.race([
