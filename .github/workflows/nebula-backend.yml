@@ -97,6 +97,26 @@ jobs:
           grep -q '^NEBULA_AUTONOMOUS_OK$' <<< "$output"
           grep -q '^steps=24$' <<< "$output"
 
+      - name: Compile physiology rest and lifespan test
+        run: |
+          timeout 300s nebula emit-c backend/teste_fisiologia.nbx -o /tmp/drosophila-physiology.c
+          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-physiology.c -o /tmp/drosophila-physiology -lm
+
+      - name: Run physiology rest and lifespan test
+        run: |
+          output="$(timeout 30s /tmp/drosophila-physiology)"
+          printf '%s\\n' "$output"
+          grep -q '^NEBULA_REST_OK        run: |
+          timeout 300s nebula emit-c backend/teste_persistencia.nbx -o /tmp/drosophila-persistence.c
+          cc -std=c11 -O2 -march=x86-64 -mtune=generic /tmp/drosophila-persistence.c -o /tmp/drosophila-persistence -lm
+
+      - name: Run persistence roundtrip test
+        run: |
+          output="$(timeout 180s /tmp/drosophila-persistence)"
+          printf '%s\n' "$output"
+          grep -q '^NEBULA_PERSISTENCE_OK$' <<< "$output"
+ <<< "$output"
+
       - name: Compile persistence roundtrip test
         run: |
           timeout 300s nebula emit-c backend/teste_persistencia.nbx -o /tmp/drosophila-persistence.c
