@@ -9,7 +9,7 @@
     "postinstall": "bash scripts/build-nebula.sh"
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "dependencies": {
     "mongodb": "6.22.0"

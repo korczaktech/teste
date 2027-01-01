@@ -6,6 +6,8 @@ on:
     paths:
       - "backend/**"
       - "server.js"
+      - "mongo-persistence.js"
+      - "package.json"
       - "src/remote.js"
       - "tests/**"
       - "scripts/build-nebula.sh"
@@ -41,7 +43,7 @@ jobs:
         run: node --test tests/*.test.js
 
       - name: Validar sintaxe JavaScript
-        run: node --check server.js && node --check src/remote.js
+        run: node --check server.js && node --check mongo-persistence.js && node --check src/remote.js
 
       - name: Verify native compiler
         run: cc --version
