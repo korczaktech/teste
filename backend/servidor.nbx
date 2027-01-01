@@ -28,9 +28,9 @@ funcao escrever_linha_saida(valor:texto)->vazio:{escrever_linha_saida(valor);};
 funcao campo(linha:texto,alvo:u64)->texto:{
  var posicao:u64=0;var indice:u64=0;var resultado:texto="";var tamanho:u64=tamanho_bytes_texto(linha);
  enquanto(posicao<tamanho):{
-  var byte_atual:car=caractere_em_byte(linha,posicao);
-  se(byte_atual=='|'):{se(indice==alvo):{retornar resultado;};indice=indice+1;resultado="";};
-  senao:{resultado=resultado+car_para_texto(byte_atual);};
+  var unidade:texto=car_para_texto(caractere_em_byte(linha,posicao));
+  se(unidade=="|"):{se(indice==alvo):{retornar resultado;};indice=indice+1;resultado="";};
+  senao:{resultado=resultado+unidade;};
   posicao=posicao+1;
  };
  retornar resultado;
