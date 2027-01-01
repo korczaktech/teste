@@ -23,6 +23,9 @@ test "$("$COMPILER" --version)" = "Nebula Compiler $NEBULA_VERSION"
 cd "$ROOT"
 "$COMPILER" check backend/servidor.nbx
 "$COMPILER" emit-c backend/servidor.nbx -o "$GENERATED"
+echo "Nebula stdin/stdout lowering:"
+grep -n "ler_linha_entrada" "$GENERATED" | head -10 || true
+grep -n "escrever_linha_saida" "$GENERATED" | head -10 || true
 bash scripts/optimize-nebula-c.sh "$GENERATED"
 test -s "$GENERATED"
 
