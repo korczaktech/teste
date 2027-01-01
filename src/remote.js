@@ -325,7 +325,7 @@ async function simulationLoop() {
   const maxBatch = Math.max(4, Math.min(60, Math.round(state.speed * 4)));
   const steps = Math.max(1, Math.min(maxBatch, Math.round(elapsed * 60 * state.speed)));
   try {
-    await stepBatch(steps);
+    const snapshot = await stepBatch(steps);\n    if (!snapshot.alive && state.running && !state.training) {\n      setStatus("Ciclo de vida encerrado; iniciando nova geração com os pesos aprendidos.", "ready");\n      const nextGeneration = await api("/api/simulation/episode", { method: "POST", body: "{}" });\n      updateSnapshot(nextGeneration);\n      state.lastStepAt = performance.now();\n    }
   } catch (error) {
     setStatus(`Falha no passo Nebula: ${error.message}`, "warning");
   }
@@ -381,7 +381,7 @@ async function trainEpochs(kind = "epochs") {
       let lastStepCount = state.snapshot?.steps ?? 0;
       while (remaining > 0 && !state.trainingStop) {
         while (!state.running && !state.trainingStop) await new Promise(resolve => setTimeout(resolve, 100));
-        const batch = Math.min(240, remaining);
+        const batch = Math.min(2, remaining);
         const previousAge = state.snapshot?.age ?? 0;
         const snapshot = await stepBatch(batch);
         const advanced = Math.max(0, Math.min(batch, Math.round((snapshot.age - previousAge) * 60)));
