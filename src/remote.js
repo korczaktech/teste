@@ -513,7 +513,7 @@ function wireControls() {
     catch (error) { setStatus(`Falha ao configurar vento: ${error.message}`, "warning"); }
   });
   ui.windPower.addEventListener("change", async () => {
-    if (!state.snapshot?.windActive) return;
+    if (!state.snapshot?.wind.active) return;
     try { await sendEnvironmentCommand("/api/environment/wind", { active: true, power: Number(ui.windPower.value) }); }
     catch (error) { setStatus(`Falha ao ajustar vento: ${error.message}`, "warning"); }
   });
