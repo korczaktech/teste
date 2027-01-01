@@ -1,0 +1,24 @@
+importar tipos(Fisiologia);
+importar fisiologia(passo_fisiologico);
+
+publico funcao principal()->i32:{
+ var estado:Fisiologia=Fisiologia(0.0,0.25,0.5,0.85,1.0,falso,falso,verdadeiro);
+ var passos:u64=0;
+ enquanto(passos<40 e estado.precisa_descansar):{
+  estado=passo_fisiologico(estado,1.0,0.0,falso,falso,verdadeiro);
+  passos=passos+1;
+ };
+ se(estado.energia<0.999 ou estado.fadiga>0.001 ou estado.descansando ou estado.precisa_descansar):{
+  exibir("NEBULA_REST_FAIL");retornar 1;
+ };
+ var hidratacao:Fisiologia=Fisiologia(0.0,0.9,0.1,0.1,1.0,falso,falso,verdadeiro);
+ hidratacao=passo_fisiologico(hidratacao,1.0,0.0,falso,falso,verdadeiro);
+ se(hidratacao.descansando ou hidratacao.precisa_descansar):{
+  exibir("NEBULA_REST_FAIL");retornar 1;
+ };
+ var vida:Fisiologia=Fisiologia(119.5,0.9,0.9,0.0,1.0,falso,falso,verdadeiro);
+ vida=passo_fisiologico(vida,1.0,0.0,falso,falso,verdadeiro);
+ se(vida.vivo):{exibir("NEBULA_REST_FAIL");retornar 1;};
+ exibir("NEBULA_REST_OK");
+ retornar 0;
+};
