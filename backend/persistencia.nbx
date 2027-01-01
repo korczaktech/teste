@@ -12,9 +12,9 @@ publico estrutura ResultadoLeitura:{valor:d64,proximo:u64,ok:booleano;};
 funcao ler_numero(conteudo:texto,inicio:u64)->ResultadoLeitura:{
  var posicao:u64=inicio;var numero:texto="";var tamanho:u64=tamanho_bytes_texto(conteudo);var encontrou:booleano=falso;
  enquanto(posicao<tamanho e nao encontrou):{
-  var byte_atual:car=caractere_em_byte(conteudo,posicao);
+  var unidade:texto=car_para_texto(caractere_em_byte(conteudo,posicao));
   se(byte_atual=='\n'):{encontrou=verdadeiro;};
-  senao:{numero=numero+car_para_texto(byte_atual);};
+  senao:{numero=numero+unidade;};
   posicao=posicao+1;
  };
  var numero_parseado:ResultadoDecimal=converter_d64(numero);
