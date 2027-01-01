@@ -2,11 +2,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${NEBULA_VERSION:-v0.2.11}"
-ARCHIVE="/tmp/nebula-${VERSION}.tar.gz"
-CHECKSUMS="/tmp/nebula-${VERSION}.sha256"
-DIST="/tmp/nebula-${VERSION}"
-COMPILER="${DIST}/nebula/nebula"
+NEBULA_COMPILER_COMMIT="${NEBULA_COMPILER_COMMIT:-bd63d2cacc8d2196724353c1c300b3e26267d9d4}"
+NEBULA_VERSION="${NEBULA_VERSION:-0.2.23}"
+COMPILER="/tmp/nebula-stage2-${NEBULA_COMPILER_COMMIT}"
+COMPILER_URL="https://raw.githubusercontent.com/korczaktech/Nebula/${NEBULA_COMPILER_COMMIT}/build/nebula-stage2"
 GENERATED="/tmp/drosophila-nebula-backend.c"
 
 if [[ "${SKIP_NEBULA_BUILD:-0}" == "1" ]]; then
@@ -15,25 +14,11 @@ if [[ "${SKIP_NEBULA_BUILD:-0}" == "1" ]]; then
 fi
 
 command -v curl >/dev/null
-command -v tar >/dev/null
 command -v cc >/dev/null
-command -v sha256sum >/dev/null
 
-curl --fail --location --retry 3 \
-  "https://github.com/korczaktech/Nebula/releases/download/${VERSION}/nebula-linux-x86_64.tar.gz" \
-  --output "$ARCHIVE"
-curl --fail --location --retry 3 \
-  "https://github.com/korczaktech/Nebula/releases/download/${VERSION}/SHA256SUMS" \
-  --output "$CHECKSUMS"
-
-EXPECTED="$(awk '$2 == "nebula-linux-x86_64.tar.gz" { print $1 }' "$CHECKSUMS")"
-test -n "$EXPECTED"
-printf '%s  %s\n' "$EXPECTED" "$ARCHIVE" | sha256sum --check -
-
-rm -rf "$DIST"
-mkdir -p "$DIST"
-tar -xzf "$ARCHIVE" -C "$DIST"
-test -x "$COMPILER"
+curl --fail --location --retry 3 "$COMPILER_URL" --output "$COMPILER"
+chmod 0755 "$COMPILER"
+test "$("$COMPILER" --version)" = "Nebula Compiler $NEBULA_VERSION"
 
 cd "$ROOT"
 "$COMPILER" check backend/servidor.nbx
@@ -47,4 +32,4 @@ cc -std=c11 -O3 -flto -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -
 chmod 0755 "$ROOT/bin/nebula-backend"
 
 test -x "$ROOT/bin/nebula-backend"
-echo "Nebula backend compiled successfully."
+echo "Nebula backend compiled successfully with Stage2 $NEBULA_VERSION."

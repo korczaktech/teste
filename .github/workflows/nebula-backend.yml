@@ -13,6 +13,7 @@ on:
       - "src/remote.js"
       - "tests/**"
       - "scripts/build-nebula.sh"
+      - "scripts/optimize-nebula-c.sh"
       - ".github/workflows/nebula-backend.yml"
   pull_request:
     branches: ["main"]
@@ -56,13 +57,13 @@ jobs:
       - name: Verify native compiler
         run: cc --version
 
-      - name: Install Nebula compiler
+      - name: Install Nebula Stage2 compiler
         run: |
-          mkdir -p /tmp/nebula-dist
-          curl --fail --location --retry 3 https://github.com/korczaktech/Nebula/releases/download/v0.2.11/nebula-linux-x86_64.tar.gz --output /tmp/nebula.tar.gz
-          tar -xzf /tmp/nebula.tar.gz -C /tmp/nebula-dist
-          test -x /tmp/nebula-dist/nebula/nebula
-          echo "/tmp/nebula-dist/nebula" >> "$GITHUB_PATH"
+          mkdir -p /tmp/nebula-bin
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/korczaktech/Nebula/bd63d2cacc8d2196724353c1c300b3e26267d9d4/build/nebula-stage2 --output /tmp/nebula-bin/nebula
+          chmod 0755 /tmp/nebula-bin/nebula
+          test "$(/tmp/nebula-bin/nebula --version)" = "Nebula Compiler 0.2.23"
+          echo "/tmp/nebula-bin" >> "$GITHUB_PATH"
 
       - name: Validate all Nebula modules
         run: |
