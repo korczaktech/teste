@@ -10,3 +10,7 @@ publico funcao treinar_transicao(p:PoliticaPPO,estado:lista_d64,proximo:lista_d6
  var atualizada:PoliticaPPO=registrar_transicao(amostra.politica,recompensa,proximo,terminal);
  retornar ResultadoTreino(politica=atualizada,acao=amostra.acoes,recompensa=recompensa,passos=atualizada.passos);
 };
+
+publico funcao registrar_resultado(amostra:ResultadoAcao,recompensa:d64,proximo:lista_d64,terminal:booleano)->PoliticaPPO:{
+ retornar registrar_transicao(amostra.politica,recompensa,proximo,terminal);
+};
