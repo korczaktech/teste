@@ -1,0 +1,15 @@
+importar cerebro(PoliticaPPO);
+importar cerebro(politica_nova);
+importar persistencia(salvar_cerebro);
+importar persistencia(carregar_cerebro);
+
+publico funcao principal()->i32:{
+ var politica:PoliticaPPO=politica_nova(0.0003);
+ politica.pesos_ator[0]=0.75;politica.bias_critico=1.5;
+ se(nao salvar_cerebro("/tmp/nebula-ppo-test.bin",politica)):{exibir("NEBULA_PERSISTENCE_FAIL");retornar 1;};
+ var carregada:PoliticaPPO=politica_nova(0.001);
+ carregada=carregar_cerebro("/tmp/nebula-ppo-test.bin",carregada);
+ se(carregada.pesos_ator[0]<0.749 ou carregada.pesos_ator[0]>0.751 ou carregada.bias_critico<1.49 ou carregada.bias_critico>1.51):{exibir("NEBULA_PERSISTENCE_FAIL");retornar 1;};
+ exibir("NEBULA_PERSISTENCE_OK");
+ retornar 0;
+};
