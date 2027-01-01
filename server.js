@@ -1,11 +1,18 @@
 import http from "node:http";
 import { URL } from "node:url";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import readline from "node:readline";
 
 const PORT = Number(process.env.PORT || 10000);
 const HOST = "0.0.0.0";
 const DEFAULT_LEARNING_RATE = 0.0003;
 const MIN_LEARNING_RATE = 0.000001;
 const MAX_LEARNING_RATE = 0.01;
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_BINARY = process.env.NEBULA_BACKEND_BIN || path.join(ROOT, "bin", "nebula-backend");
 
 export function normalizeLearningRate(value) {
   const rate = Number(value);
@@ -15,9 +22,127 @@ export function normalizeLearningRate(value) {
   return rate;
 }
 
-export function createAppServer() {
+function normalizeBlend(value) {
+  const blend = Number(value);
+  if (!Number.isFinite(blend) || blend < 0 || blend > 1) {
+    throw new RangeError("brainBlend deve estar entre 0 e 1.");
+  }
+  return blend;
+}
+
+export function parseNebulaSnapshot(line) {
+  const fields = String(line).split("|");
+  if (fields[0] !== "SNAP" || fields.length < 33) {
+    throw new Error("Snapshot Nebula inválido.");
+  }
+  const n = index => {
+    const value = Number(fields[index]);
+    if (!Number.isFinite(value)) throw new Error(`Campo numérico inválido no snapshot: ${index}.`);
+    return value;
+  };
+  return {
+    steps: n(1), age: n(2), energy: n(3), hydration: n(4), fatigue: n(5),
+    position: { x: n(6), y: n(7), z: n(8) },
+    rotation: { x: n(9), y: n(10), z: n(11) },
+    velocity: { x: n(12), y: n(13), z: n(14) },
+    reward: n(15), collisions: n(16), ppoUpdates: n(17), lifSpikes: n(18),
+    synapseChanges: n(19), learningRate: n(20), dopamine: n(21), alive: n(22) === 1,
+    motors: fields.slice(23, 33).map((value, index) => {
+      const number = Number(value);
+      if (!Number.isFinite(number)) throw new Error(`Canal motor inválido: ${index}.`);
+      return number;
+    }),
+  };
+}
+
+export class NebulaWorker {
+  constructor(binaryPath = DEFAULT_BINARY) {
+    if (!existsSync(binaryPath)) throw new Error(`Binário Nebula não encontrado: ${binaryPath}`);
+    this.child = spawn(binaryPath, [], { stdio: ["pipe", "pipe", "pipe"] });
+    this.responses = [];
+    this.waiters = [];
+    this.closed = false;
+    this.queue = Promise.resolve();
+    this.lines = readline.createInterface({ input: this.child.stdout });
+    this.lines.on("line", line => {
+      const waiter = this.waiters.shift();
+      if (waiter) waiter.resolve(line);
+      else this.responses.push(line);
+    });
+    this.child.stderr.on("data", chunk => process.stderr.write(`[nebula] ${chunk}`));
+    this.child.on("error", error => this.fail(error));
+    this.child.on("exit", (code, signal) => {
+      if (!this.closed) this.fail(new Error(`Processo Nebula encerrou (code=${code}, signal=${signal}).`));
+    });
+    this.ready = this.readLine().then(line => {
+      if (line !== "READY") throw new Error(`Handshake Nebula inválido: ${line}`);
+      return true;
+    });
+  }
+
+  readLine() {
+    if (this.responses.length) return Promise.resolve(this.responses.shift());
+    return new Promise((resolve, reject) => this.waiters.push({ resolve, reject }));
+  }
+
+  fail(error) {
+    while (this.waiters.length) this.waiters.shift().reject(error);
+  }
+
+  request(command) {
+    const execute = async () => {
+      if (this.closed || this.child.stdin.destroyed) throw new Error("Processo Nebula indisponível.");
+      await this.ready;
+      const response = this.readLine();
+      this.child.stdin.write(`${command}\n`);
+      return response;
+    };
+    const result = this.queue.then(execute);
+    this.queue = result.catch(() => {});
+    return result;
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    try { this.child.stdin.write("STOP\n"); } catch {}
+    this.child.stdin.end();
+    this.lines.close();
+  }
+}
+
+async function readJson(req, limit = 4096) {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > limit) throw new RangeError("Corpo da requisição excede o limite.");
+  }
+  return JSON.parse(body || "{}");
+}
+
+function sendJson(res, status, value) {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+  res.end(JSON.stringify(value));
+}
+
+export function createAppServer(options = {}) {
   let learningRate = DEFAULT_LEARNING_RATE;
-  const server = http.createServer((req, res) => {
+  let brainBlend = 0;
+  let runtime = options.worker;
+  if (runtime === undefined) {
+    try {
+      runtime = options.workerFactory ? options.workerFactory() : new NebulaWorker();
+    } catch {
+      runtime = null;
+    }
+  }
+  let runtimeReady = Promise.resolve(null);
+  if (runtime) {
+    runtimeReady = runtime.request(`INIT|${learningRate}|${brainBlend}`).then(parseNebulaSnapshot);
+    runtimeReady.catch(error => { console.error("Falha ao inicializar o núcleo Nebula:", error); });
+  }
+
+  const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || "/", "http://localhost");
     res.setHeader("access-control-allow-origin", process.env.CORS_ORIGIN || "*");
     res.setHeader("access-control-allow-methods", "GET,POST,OPTIONS");
@@ -26,38 +151,100 @@ export function createAppServer() {
       res.writeHead(204).end();
       return;
     }
-    if (url.pathname === "/healthz" && req.method === "GET") {
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ ok: true, service: "drosophila-simulation-backend", mode: "backend-bootstrap" }));
-      return;
-    }
-    if (url.pathname === "/api/config" && req.method === "GET") {
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ learningRate, learningRateRange: [MIN_LEARNING_RATE, MAX_LEARNING_RATE], simulationAuthority: "migration-pending" }));
-      return;
-    }
-    if (url.pathname === "/api/config/learning-rate" && req.method === "POST") {
-      let body = "";
-      req.on("data", chunk => {
-        body += chunk;
-        if (body.length > 4096) req.destroy();
-      });
-      req.on("end", () => {
-        try {
-          const payload = JSON.parse(body || "{}");
-          learningRate = normalizeLearningRate(payload.learningRate);
-          res.writeHead(200, { "content-type": "application/json" });
-          res.end(JSON.stringify({ learningRate }));
-        } catch (error) {
-          res.writeHead(400, { "content-type": "application/json" });
-          res.end(JSON.stringify({ error: error.message }));
+
+    try {
+      if (url.pathname === "/healthz" && req.method === "GET") {
+        sendJson(res, 200, {
+          ok: true,
+          service: "drosophila-simulation-backend",
+          mode: runtime ? "nebula-live" : "nebula-not-built",
+          simulationAuthority: runtime ? "nebula" : "unavailable",
+        });
+        return;
+      }
+
+      if (url.pathname === "/api/config" && req.method === "GET") {
+        sendJson(res, 200, {
+          learningRate,
+          learningRateRange: [MIN_LEARNING_RATE, MAX_LEARNING_RATE],
+          brainBlend,
+          simulationAuthority: runtime ? "nebula" : "unavailable",
+        });
+        return;
+      }
+
+      if (url.pathname === "/api/config/learning-rate" && req.method === "POST") {
+        const payload = await readJson(req);
+        const nextRate = normalizeLearningRate(payload.learningRate);
+        if (runtime) {
+          const result = await runtime.request(`RATE|${nextRate}`);
+          if (result !== "OK|RATE") throw new Error(`Resposta inesperada ao configurar taxa: ${result}`);
         }
-      });
-      return;
+        learningRate = nextRate;
+        sendJson(res, 200, { learningRate, applied: Boolean(runtime) });
+        return;
+      }
+
+      if (url.pathname === "/api/simulation/blend" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        const payload = await readJson(req);
+        const nextBlend = normalizeBlend(payload.brainBlend);
+        const result = await runtime.request(`BLEND|${nextBlend}`);
+        if (result !== "OK|BLEND") throw new Error(`Resposta inesperada ao configurar blend: ${result}`);
+        brainBlend = nextBlend;
+        sendJson(res, 200, { brainBlend });
+        return;
+      }
+
+      if (url.pathname === "/api/simulation/step" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        const payload = await readJson(req);
+        const steps = Number(payload.steps ?? 2);
+        if (!Number.isInteger(steps) || steps < 1 || steps > 240) {
+          return sendJson(res, 400, { error: "steps deve ser inteiro entre 1 e 240." });
+        }
+        await runtimeReady;
+        const line = await runtime.request(`STEP|${steps}|0.0166666667`);
+        sendJson(res, 200, parseNebulaSnapshot(line));
+        return;
+      }
+
+      if (url.pathname === "/api/simulation/snapshot" && req.method === "GET") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        await runtimeReady;
+        sendJson(res, 200, parseNebulaSnapshot(await runtime.request("SNAPSHOT")));
+        return;
+      }
+
+      if (url.pathname === "/api/simulation/reset" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        await runtimeReady;
+        sendJson(res, 200, parseNebulaSnapshot(await runtime.request("RESET")));
+        return;
+      }
+
+      if (url.pathname === "/api/simulation/save" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        const result = await runtime.request("SAVE");
+        sendJson(res, result === "OK|SAVE" ? 200 : 502, { saved: result === "OK|SAVE" });
+        return;
+      }
+
+      if (url.pathname === "/api/simulation/load" && req.method === "POST") {
+        if (!runtime) return sendJson(res, 503, { error: "nebula_backend_unavailable" });
+        const result = await runtime.request("LOAD");
+        sendJson(res, result === "OK|LOAD" ? 200 : 502, { loaded: result === "OK|LOAD" });
+        return;
+      }
+
+      sendJson(res, 404, { error: "not_found" });
+    } catch (error) {
+      const status = error instanceof RangeError || error instanceof SyntaxError ? 400 : 502;
+      sendJson(res, status, { error: error.message || "internal_error" });
     }
-    res.writeHead(404, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: "not_found" }));
   });
+
+  server.on("close", () => runtime?.close?.());
   return server;
 }
 
