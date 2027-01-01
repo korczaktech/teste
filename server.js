@@ -58,11 +58,6 @@ export function parseNebulaSnapshot(line) {
       if (!Number.isFinite(number)) throw new Error(`Canal motor inválido: ${index}.`);
       return number;
     }),
-    windActive: n(41) === 1,
-    windPower: n(42),
-    predatorActive: n(43) === 1,
-    predatorPosition: { x: n(44), z: n(45) },
-    resting: n(46) === 1,
   };
 }
 
