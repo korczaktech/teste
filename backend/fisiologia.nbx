@@ -17,6 +17,7 @@ publico funcao passo_fisiologico(estado:Fisiologia,dt:d64,atividade:d64,come:boo
  r.agua=limitar(estado.agua-custo_agua,0.0,1.0);
  se(come):{r.energia=limitar(r.energia+0.38,0.0,1.0);};
  se(bebe):{r.agua=limitar(r.agua+0.45,0.0,1.0);};
+ r.precisa_beber=r.agua<=LIMIAR_AGUA;
  se(esforco>0.08):{r.fadiga=limitar(estado.fadiga+esforco*0.018*dt,0.0,1.0);};
  r.precisa_descansar=estado.precisa_descansar ou estado.descansando ou r.fadiga>=LIMIAR_FADIGA ou r.energia<=LIMIAR_ENERGIA;
  r.descansando=r.precisa_descansar e no_chao;

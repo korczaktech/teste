@@ -11,6 +11,8 @@ publico funcao principal()->i32:{
  var desidratada:Fisiologia=Fisiologia(idade=10.0,energia=0.8,agua=0.1,fadiga=0.1,saude=1.0,descansando=falso,precisa_descansar=falso,precisa_beber=falso,vivo=verdadeiro);
  var precisa_agua:Fisiologia=passo_fisiologico(desidratada,0.1,0.0,falso,falso,verdadeiro);
  se(nao precisa_agua.precisa_beber ou precisa_agua.precisa_descansar ou precisa_agua.descansando):{exibir("NEBULA_HYDRATION_FAIL");retornar 1;};
+ var hidratada:Fisiologia=passo_fisiologico(precisa_agua,0.1,0.0,falso,verdadeiro,verdadeiro);
+ se(hidratada.precisa_beber ou hidratada.agua<=LIMIAR_AGUA):{exibir("NEBULA_DRINK_FAIL");retornar 1;};
  var velha:Fisiologia=Fisiologia(idade=119.9,energia=1.0,agua=1.0,fadiga=0.0,saude=1.0,descansando=falso,precisa_descansar=falso,precisa_beber=falso,vivo=verdadeiro);
  velha=passo_fisiologico(velha,0.2,0.0,falso,falso,verdadeiro);
  se(velha.vivo):{exibir("NEBULA_LIFESPAN_FAIL");retornar 1;};
