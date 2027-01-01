@@ -9,7 +9,7 @@ publico constante REPOUSO:d64= -70.0;
 publico constante LIMIAR:d64= -55.0;
 publico constante PICO:d64=30.0;
 
-funcao anexar_valor_lista_u64(valores:lista_u64,item:u64)->lista_u64:{retornar valores+[item];};
+publico funcao anexar_valor_lista_u64(valores:lista_u64,item:u64)->lista_u64:{retornar valores+[item];};
 
 
 
