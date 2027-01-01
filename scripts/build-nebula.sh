@@ -26,9 +26,9 @@ cd "$ROOT"
 bash scripts/optimize-nebula-c.sh "$GENERATED"
 test -s "$GENERATED"
 
-mkdir -p "$ROOT/bin"
+mkdir -p "$ROOT/runtime"
 cc -std=c11 -O3 -flto -march=x86-64 -mtune=generic -mno-avx -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 \
-  "$GENERATED" -o "$ROOT/bin/nebula-backend" -lm
+  "$GENERATED" -o "$ROOT/runtime/nebula-backend" -lm
 chmod 0755 "$ROOT/bin/nebula-backend"
 
 test -x "$ROOT/bin/nebula-backend"

@@ -13,7 +13,7 @@ const DEFAULT_LEARNING_RATE = 0.0003;
 const MIN_LEARNING_RATE = 0.000001;
 const MAX_LEARNING_RATE = 0.01;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_BINARY = process.env.NEBULA_BACKEND_BIN || path.join(ROOT, "bin", "nebula-backend");
+const DEFAULT_BINARY = process.env.NEBULA_BACKEND_BIN || path.join(ROOT, "runtime", "nebula-backend");
 
 export function normalizeLearningRate(value) {
   const rate = Number(value);
@@ -172,7 +172,9 @@ export function createAppServer(options = {}) {
   if (runtime === undefined) {
     try {
       runtime = options.workerFactory ? options.workerFactory() : new NebulaWorker();
-    } catch {
+      if (!options.workerFactory) console.log(`Nebula worker spawned from ${DEFAULT_BINARY}.`);
+    } catch (error) {
+      console.error("Failed to initialize Nebula worker:", error);
       runtime = null;
     }
   }
