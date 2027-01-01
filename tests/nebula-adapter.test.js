@@ -28,7 +28,7 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
       if (command.startsWith("RATE|")) return "OK|RATE";
       if (command.startsWith("BLEND|")) return "OK|BLEND";
       if (command.startsWith("STEP|")) return snapshotLine(24);
-      if (command === "SNAPSHOT" || command === "RESET" || command === "EPISODE") return snapshotLine(24);
+      if (command === "SNAPSHOT" || command === "RESET" || command === "EPISODE" || command === "FOOD" || command === "WATER" || command.startsWith("WIND|") || command.startsWith("PREDATOR|")) return snapshotLine(24);
       if (command.startsWith("EVOLVE|") || command === "EVOLUTION_BEST") return ["EVOLUTION", 12, 0.91, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].join("|");
       if (command === "FOOD" || command === "WATER" || command.startsWith("WIND|") || command.startsWith("PREDATOR|")) return snapshotLine(24);
       if (command === "SAVE") return "OK|SAVE";
@@ -99,6 +99,18 @@ test("API encaminha taxa, mistura LIF e passos ao processo Nebula", async () => 
     const evolved = await evolution.json();
     assert.equal(evolved.generation, 12);
     assert.ok(Math.abs(evolved.estimates.flight - 0.145) < 1e-9);
+    const food = await fetch(`${base}/api/environment/food`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const water = await fetch(`${base}/api/environment/water`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const wind = await fetch(`${base}/api/environment/wind`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ active: true, power: 3 }) });
+    const predator = await fetch(`${base}/api/environment/predator`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ active: true }) });
+    assert.equal(food.status, 200);
+    assert.equal(water.status, 200);
+    assert.equal(wind.status, 200);
+    assert.equal(predator.status, 200);
+    assert.ok(commands.includes("FOOD"));
+    assert.ok(commands.includes("WATER"));
+    assert.ok(commands.includes("WIND|1|3"));
+    assert.ok(commands.includes("PREDATOR|1"));
     assert.ok(commands.includes("EPISODE"));
     assert.ok(commands.includes("EVOLVE|5"));
   } finally {
