@@ -1,8 +1,135 @@
 importar matematica(limitar);
-publico estrutura ConfiguracaoAprendizado:{taxa:d64,desvio:d64,desconto:d64,clip:d64;};
-publico estrutura PoliticaLinear:{pesos:lista_d64,taxa:d64,passos:u64;};
-publico funcao configuracao_padrao()->ConfiguracaoAprendizado:{retornar ConfiguracaoAprendizado(taxa=0.0003,desvio=0.6,desconto=0.97,clip=0.2);};
-publico funcao configurar_taxa(c:ConfiguracaoAprendizado,taxa:d64)->ConfiguracaoAprendizado:{var r:ConfiguracaoAprendizado=c;r.taxa=limitar(taxa,0.000001,0.01);retornar r;};
-publico funcao politica_nova()->PoliticaLinear:{var pesos:lista_d64=[];var i:u64=0;enquanto (i<210): {pesos=pesos+[0.0];i=i+1;};retornar PoliticaLinear(pesos=pesos,taxa=0.0003,passos=0);};
-publico funcao inferir(p:PoliticaLinear,sensores:lista_d64)->lista_d64:{var a:lista_d64=[];var motor:u64=0;enquanto (motor<10): {var soma:d64=0.0;var sensor:u64=0;enquanto (sensor<21): {soma=soma+p.pesos[motor*21+sensor]*sensores[sensor];sensor=sensor+1;};a=a+[limitar(soma,-1.0,1.0)];motor=motor+1;};retornar a;};
-publico funcao atualizar_recompensa(p:PoliticaLinear,sensores:lista_d64,acoes:lista_d64,recompensa:d64)->PoliticaLinear:{var r:PoliticaLinear=p;var motor:u64=0;enquanto (motor<10): {var sensor:u64=0;enquanto (sensor<21): {var i:u64=motor*21+sensor;r.pesos[i]=limitar(p.pesos[i]+p.taxa*recompensa*sensores[sensor]*acoes[motor],-1.0,1.0);sensor=sensor+1;};motor=motor+1;};r.passos=p.passos+1;retornar r;};
+
+publico constante QUANTIDADE_SENSORES:u64=21;
+publico constante QUANTIDADE_MOTORES:u64=10;
+publico constante TAMANHO_LOTE:u64=16;
+
+funcao anexar_lista_d64(valores:lista_d64,novos:lista_d64)->lista_d64:{retornar valores+novos;};
+funcao anexar_valor_lista_u64(valores:lista_u64,valor:u64)->lista_u64:{retornar valores+[valor];};
+
+publico estrutura PoliticaPPO:{
+ pesos_ator:lista_d64,
+ bias_ator:lista_d64,
+ pesos_critico:lista_d64,
+ bias_critico:d64,
+ taxa:d64,
+ sigma:d64,
+ gamma:d64,
+ clip:d64,
+ rng:u64,
+ passos:u64,
+ recompensa_total:d64,
+ dopamina:d64,
+ ultimo_estado:lista_d64,
+ ultima_acao:lista_d64,
+ ultimo_logp:d64,
+ tem_ultima:booleano,
+ buffer_estados:lista_d64,
+ buffer_acoes:lista_d64,
+ buffer_logp:lista_d64,
+ buffer_recompensas:lista_d64,
+ buffer_proximos:lista_d64,
+ buffer_terminais:lista_u64,
+ quantidade_buffer:u64;
+};
+
+publico estrutura ResultadoAcao:{politica:PoliticaPPO,acoes:lista_d64,logp:d64;};
+publico estrutura ResultadoRuido:{politica:PoliticaPPO,valor:d64;};
+
+publico funcao politica_nova(taxa:d64)->PoliticaPPO:{
+ var pesos:lista_d64=[];var bias:lista_d64=[];var critico:lista_d64=[];
+ var indice:u64=0;enquanto(indice<210):{pesos=anexar_lista_d64(pesos,[0.0]);indice=indice+1;};
+ indice=0;enquanto(indice<10):{bias=anexar_lista_d64(bias,[0.0]);indice=indice+1;};
+ indice=0;enquanto(indice<21):{critico=anexar_lista_d64(critico,[0.0]);indice=indice+1;};
+ retornar PoliticaPPO(pesos_ator=pesos,bias_ator=bias,pesos_critico=critico,bias_critico=0.0,taxa=limitar(taxa,0.000001,0.01),sigma=0.6,gamma=0.97,clip=0.2,rng=860752,recompensa_total=0.0,dopamina=0.0,passos=0,ultimo_estado=[],ultima_acao=[],ultimo_logp=0.0,tem_ultima=falso,buffer_estados=[],buffer_acoes=[],buffer_logp=[],buffer_recompensas=[],buffer_proximos=[],buffer_terminais=[],quantidade_buffer=0);
+};
+
+publico funcao configurar_taxa(p:PoliticaPPO,taxa:d64)->PoliticaPPO:{var r:PoliticaPPO=p;r.taxa=limitar(taxa,0.000001,0.01);retornar r;};
+
+funcao media_motor(p:PoliticaPPO,estado:lista_d64,motor:u64)->d64:{
+ var soma:d64=p.bias_ator[motor];var sensor:u64=0;
+ enquanto(sensor<QUANTIDADE_SENSORES):{soma=soma+p.pesos_ator[motor*QUANTIDADE_SENSORES+sensor]*estado[sensor];sensor=sensor+1;};
+ retornar limitar(soma,-1.0,1.0);
+};
+
+funcao valor_critico(p:PoliticaPPO,estado:lista_d64)->d64:{
+ var soma:d64=p.bias_critico;var sensor:u64=0;
+ enquanto(sensor<QUANTIDADE_SENSORES):{soma=soma+p.pesos_critico[sensor]*estado[sensor];sensor=sensor+1;};
+ retornar soma;
+};
+
+publico funcao inferir(p:PoliticaPPO,estado:lista_d64)->lista_d64:{
+ var acoes:lista_d64=[];var motor:u64=0;
+ enquanto(motor<QUANTIDADE_MOTORES):{acoes=anexar_lista_d64(acoes,[media_motor(p,estado,motor)]);motor=motor+1;};
+ retornar acoes;
+};
+
+publico funcao gerar_ruido(p:PoliticaPPO)->ResultadoRuido:{
+ var r:PoliticaPPO=p;var soma:d64=0.0;var indice:u64=0;
+ enquanto(indice<12):{
+  r.rng=(r.rng*1664525+1013904223)%4294967296;
+  combinar (r.rng%11):{
+   caso 0:{soma=soma+0.0;};caso 1:{soma=soma+0.1;};caso 2:{soma=soma+0.2;};caso 3:{soma=soma+0.3;};caso 4:{soma=soma+0.4;};caso 5:{soma=soma+0.5;};caso 6:{soma=soma+0.6;};caso 7:{soma=soma+0.7;};caso 8:{soma=soma+0.8;};caso 9:{soma=soma+0.9;};caso 10:{soma=soma+1.0;};padrao:{soma=soma+0.5;};
+  };
+  indice=indice+1;
+ };
+ retornar ResultadoRuido(politica=r,valor=soma-6.0);
+};
+
+publico funcao amostrar_acao(p:PoliticaPPO,estado:lista_d64)->ResultadoAcao:{
+ var r:PoliticaPPO=p;var acoes:lista_d64=[];var logp:d64=0.0;var motor:u64=0;
+ enquanto(motor<QUANTIDADE_MOTORES):{
+  var ruido:ResultadoRuido=gerar_ruido(r);r=ruido.politica;
+  var media:d64=media_motor(r,estado,motor);var latente:d64=media+ruido.valor*r.sigma;var acao:d64=limitar(latente,-1.0,1.0);
+  var erro:d64=(acao-media)/r.sigma;logp=logp-0.5*erro*erro;
+  acoes=anexar_lista_d64(acoes,[acao]);motor=motor+1;
+ };
+ r.ultimo_estado=estado;r.ultima_acao=acoes;r.ultimo_logp=logp;r.tem_ultima=verdadeiro;
+ retornar ResultadoAcao(politica=r,acoes=acoes,logp=logp);
+};
+
+funcao atualizar_ppo(p:PoliticaPPO)->PoliticaPPO:{
+ var r:PoliticaPPO=p;var amostra:u64=0;
+ enquanto(amostra<r.quantidade_buffer):{
+  var estado:lista_d64=[];var proximo:lista_d64=[];var sensor:u64=0;
+  enquanto(sensor<QUANTIDADE_SENSORES):{
+   estado=anexar_lista_d64(estado,[r.buffer_estados[amostra*QUANTIDADE_SENSORES+sensor]]);
+   proximo=anexar_lista_d64(proximo,[r.buffer_proximos[amostra*QUANTIDADE_SENSORES+sensor]]);
+   sensor=sensor+1;
+  };
+  var valor:d64=valor_critico(r,estado);var valor_seguinte:d64=valor_critico(r,proximo);
+  var fator_terminal:d64=1.0;se(r.buffer_terminais[amostra]>0):{fator_terminal=0.0;};
+  var vantagem:d64=limitar(r.buffer_recompensas[amostra]+r.gamma*valor_seguinte*fator_terminal-valor,-3.0,3.0);
+  var motor:u64=0;
+  enquanto(motor<QUANTIDADE_MOTORES):{
+   var media:d64=media_motor(r,estado,motor);var acao:d64=r.buffer_acoes[amostra*QUANTIDADE_MOTORES+motor];var erro:d64=(acao-media)/r.sigma;var logp_novo:d64= -0.5*erro*erro;
+   var diferenca:d64=logp_novo-r.buffer_logp[amostra];var razao:d64=limitar(1.0+diferenca+0.5*diferenca*diferenca,0.0,2.0);
+   var pode_atualizar:booleano=(vantagem>=0.0 e razao<1.0+r.clip) ou (vantagem<0.0 e razao>1.0-r.clip);
+   se(pode_atualizar):{
+    var gradiente:d64=vantagem*(acao-media)/(r.sigma*r.sigma);
+    sensor=0;enquanto(sensor<QUANTIDADE_SENSORES):{var posicao:u64=motor*QUANTIDADE_SENSORES+sensor;r.pesos_ator[posicao]=r.pesos_ator[posicao]+r.taxa*gradiente*estado[sensor]/r.quantidade_buffer;sensor=sensor+1;};
+    r.bias_ator[motor]=r.bias_ator[motor]+r.taxa*gradiente/r.quantidade_buffer;
+   };
+   motor=motor+1;
+  };
+  sensor=0;enquanto(sensor<QUANTIDADE_SENSORES):{r.pesos_critico[sensor]=r.pesos_critico[sensor]+r.taxa*vantagem*estado[sensor]*0.5/r.quantidade_buffer;sensor=sensor+1;};
+  r.bias_critico=r.bias_critico+r.taxa*vantagem*0.5/r.quantidade_buffer;
+  amostra=amostra+1;
+ };
+ r.passos=r.passos+1;r.sigma=limitar(r.sigma*0.999,0.12,0.6);
+ r.buffer_estados=[];r.buffer_acoes=[];r.buffer_logp=[];r.buffer_recompensas=[];r.buffer_proximos=[];r.buffer_terminais=[];r.quantidade_buffer=0;
+ retornar r;
+};
+
+publico funcao registrar_transicao(p:PoliticaPPO,recompensa:d64,proximo:lista_d64,terminal:booleano)->PoliticaPPO:{
+ var r:PoliticaPPO=p;if(nao r.tem_ultima):{retornar r;};
+ var sensor:u64=0;enquanto(sensor<QUANTIDADE_SENSORES):{r.buffer_estados=anexar_lista_d64(r.buffer_estados,[r.ultimo_estado[sensor]]);r.buffer_proximos=anexar_lista_d64(r.buffer_proximos,[proximo[sensor]]);sensor=sensor+1;};
+ var motor:u64=0;enquanto(motor<QUANTIDADE_MOTORES):{r.buffer_acoes=anexar_lista_d64(r.buffer_acoes,[r.ultima_acao[motor]]);motor=motor+1;};
+ r.buffer_logp=anexar_lista_d64(r.buffer_logp,[r.ultimo_logp]);r.buffer_recompensas=anexar_lista_d64(r.buffer_recompensas,[limitar(recompensa,-3.0,3.0)]);
+ var fim:u64=0;se(terminal):{fim=1;};r.buffer_terminais=anexar_valor_lista_u64(r.buffer_terminais,fim);
+ r.quantidade_buffer=r.quantidade_buffer+1;r.recompensa_total=r.recompensa_total+recompensa;r.dopamina=limitar(r.dopamina+recompensa*0.025-0.001,-1.0,1.0);r.tem_ultima=falso;
+ se(r.quantidade_buffer>=TAMANHO_LOTE):{r=atualizar_ppo(r);};
+ retornar r;
+};
+
+publico funcao passos_treinamento(p:PoliticaPPO)->u64:{retornar p.passos;};
