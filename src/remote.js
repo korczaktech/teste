@@ -325,7 +325,13 @@ async function simulationLoop() {
   const maxBatch = 2;
   const steps = Math.max(1, Math.min(maxBatch, Math.round(elapsed * 60 * state.speed)));
   try {
-    const snapshot = await stepBatch(steps);\n    if (!snapshot.alive && state.running && !state.training) {\n      setStatus("Ciclo de vida encerrado; iniciando nova geração com os pesos aprendidos.", "ready");\n      const nextGeneration = await api("/api/simulation/episode", { method: "POST", body: "{}" });\n      updateSnapshot(nextGeneration);\n      state.lastStepAt = performance.now();\n    }
+    const snapshot = await stepBatch(steps);
+    if (!snapshot.alive && state.running && !state.training) {
+      setStatus("Ciclo de vida encerrado; iniciando nova geração com os pesos aprendidos.", "ready");
+      const nextGeneration = await api("/api/simulation/episode", { method: "POST", body: "{}" });
+      updateSnapshot(nextGeneration);
+      state.lastStepAt = performance.now();
+    }
   } catch (error) {
     setStatus(`Falha no passo Nebula: ${error.message}`, "warning");
   }
