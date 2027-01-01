@@ -1,4 +1,4 @@
 publico estrutura Vetor3:{x:d64,y:d64,z:d64;};
 publico estrutura Fisica:{pos:Vetor3,vel:Vetor3,rotacao:Vetor3,angular:Vetor3,contato:booleano,colisao:booleano;};
 publico estrutura Fisiologia:{idade:d64,energia:d64,agua:d64,fadiga:d64,saude:d64,descansando:booleano,precisa_descansar:booleano,vivo:booleano;};
-publico estrutura Organismo:{fisica:Fisica,fisiologia:Fisiologia,comida:Vetor3,agua:Vetor3,passos:u64,recompensa:d64,colisoes:u64;};
+publico estrutura Organismo:{fisica:Fisica,fisiologia:Fisiologia,comida:Vetor3,agua:Vetor3,vento:Vetor3,vento_ativo:booleano,potencia_vento:d64,predador:Vetor3,predador_ativo:booleano,passos:u64,recompensa:d64,colisoes:u64;};
