@@ -11,6 +11,7 @@ publico funcao passo_fisiologico(estado:Fisiologia,dt:d64,atividade:d64,come:boo
  var esforco:d64=limitar(atividade,0.0,2.0);
  var custo_energia:d64=(0.0025+esforco*0.006)*dt;
  var custo_agua:d64=(1.0/90.0+esforco*0.002)*dt;
+ se((estado.fadiga>=LIMIAR_FADIGA ou estado.energia<=LIMIAR_ENERGIA) e no_chao):{custo_agua=(1.0/360.0)*dt;};
  r.idade=estado.idade+dt;
  r.energia=limitar(estado.energia-custo_energia,0.0,1.0);
  r.agua=limitar(estado.agua-custo_agua,0.0,1.0);
