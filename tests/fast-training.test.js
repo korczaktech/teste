@@ -15,6 +15,7 @@ test("interface executa somente a renderizacao Three.js e o estado remoto Nebula
  assert.match(remote,/\/api\/simulation\/step/);
  assert.match(remote,/\/api\/simulation\/snapshot/);
  assert.doesNotMatch(remote,/import .* from ["']\.\/cerebro_ia\.js/);
+ assert.doesNotMatch(remote,/tensorflow|rapier/i);
 });
 
 test("treinamento fisico e por epocas envia lotes ao backend e preserva pesos entre episodios",()=>{
