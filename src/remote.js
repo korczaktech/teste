@@ -557,23 +557,60 @@ async function boot() {
   document.addEventListener("visibilitychange", () => {
     state.lastStepAt = performance.now();
   });
-  initScene();
+
+  // Bind controls before optional graphics initialization. A WebGL failure
+  // must never prevent the backend controls from becoming interactive.
   wireControls();
   updateNerves();
+
+  let graphicsError = null;
+  try {
+    initScene();
+  } catch (error) {
+    graphicsError = error;
+    console.error("Falha ao iniciar visualização 3D; mantendo os controles do backend ativos:", error);
+    const canvas = renderer?.domElement;
+    canvas?.remove();
+    renderer?.dispose?.();
+    renderer = null;
+    if (ui.loading) {
+      ui.loading.textContent = "Visualização 3D indisponível neste navegador. Os controles do backend continuam ativos.";
+      ui.loading.style.display = "grid";
+    }
+  }
+
   try {
     await waitForBackend();
     await requestSnapshot();
     state.lastStepAt = performance.now();
     state.connected = true;
-    setStatus("Núcleo Nebula conectado", "ready");
-    ui.loading.style.display = "none";
+    setStatus(
+      graphicsError ? "Backend Nebula conectado · visualização 3D indisponível" : "Núcleo Nebula conectado",
+      graphicsError ? "warning" : "ready",
+    );
+    if (!graphicsError && ui.loading) ui.loading.style.display = "none";
     simulationLoop();
   } catch (error) {
     setStatus(`Backend Nebula indisponível: ${error.message}`, "warning");
-    ui.loading.textContent = "Backend Nebula indisponível. A simulação local foi desativada para evitar dois estados divergentes.";
-    ui.loading.style.display = "grid";
+    if (ui.loading) {
+      ui.loading.textContent = "Backend Nebula indisponível. A simulação local foi desativada para evitar dois estados divergentes.";
+      ui.loading.style.display = "grid";
+    }
   }
   requestAnimationFrame(renderLoop);
 }
 
-boot().catch(error => setStatus(`Falha ao iniciar interface: ${error.message}`, "warning"));
+window.addEventListener("error", event => {
+  console.error("Erro não tratado na interface:", event.error || event.message);
+  setStatus(`Erro na interface: ${event.message || "verifique o console"}`, "warning");
+});
+window.addEventListener("unhandledrejection", event => {
+  const message = event.reason?.message || String(event.reason || "erro assíncrono");
+  console.error("Falha assíncrona na interface:", event.reason);
+  setStatus(`Falha assíncrona: ${message}`, "warning");
+});
+
+boot().catch(error => {
+  console.error("Falha crítica ao iniciar interface:", error);
+  setStatus(`Falha ao iniciar interface: ${error.message}`, "warning");
+});
